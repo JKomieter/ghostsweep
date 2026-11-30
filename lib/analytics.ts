@@ -1,7 +1,7 @@
 "use client";
 
 // Full funnel tracking, from the homepage teaser to purchase:
-//   teaser_scan_started → teaser_scan_completed → teaser_signup_clicked
+//   (homepage_cta_clicked / hero_breach_check_completed) → teaser_scan_started →teaser_scan_completed → teaser_signup_clicked
 //   → signup_submitted / google_auth_started → sweep_started → sweep_completed
 //   → paywall_opened → checkout_started → purchase_completed (or checkout_canceled).
 // Events go to Vercel Analytics (funnel/drop-off) and the matching Meta Pixel standard event (ad optimisation).
@@ -13,6 +13,8 @@ import { PAID_PLANS, type PaidPlanId } from "@/lib/plans";
 type Props = Record<string, string | number | boolean | null>;
 
 export type FunnelEvent =
+    | { name: "homepage_cta_clicked"; props: { placement: string } }
+    | { name: "hero_breach_check_completed"; props: { breaches_found: number } }
     | { name: "teaser_scan_started"; props: { autostart: boolean } }
     | { name: "teaser_scan_completed"; props: { profiles_found: number } }
     | { name: "teaser_signup_clicked"; props: { profiles_found: number; placement: string } }

@@ -31,6 +31,7 @@ import TeaserScan from "./teaser-scan";
 import ProductDemo from "./product-demo";
 import SiteFooter from "./site-footer";
 import { CHECKOUT_REASSURANCE, FREE_PLAN, PAID_PLANS } from "@/lib/plans";
+import { trackFunnel } from "@/lib/analytics";
 
 const SIGNUP_HREF = "/login?mode=signup";
 
@@ -220,15 +221,18 @@ function PrimaryCTA({
     href = SIGNUP_HREF,
     children,
     size = "md",
+    placement,
 }: {
     href?: string;
     children: React.ReactNode;
     size?: "md" | "lg";
+    placement: string;
 }) {
     const sizing = size === "lg" ? "px-9 py-4 text-base" : "px-7 py-3.5 text-sm";
     return (
         <Link
             href={href}
+            onClick={() => trackFunnel({ name: "homepage_cta_clicked", props: { placement } })}
             className={`group inline-flex items-center justify-center gap-2 rounded-md bg-primary font-medium text-primary-foreground transition-colors hover:bg-primary/90 ${sizing}`}
         >
             {children}
@@ -278,6 +282,8 @@ function AccessPanel() {
 }
 
 // ─── Hero: real breach check ───────────────────────────────────
+// The breach check leads because it's the smallest ask: type an email, get a personal
+// result in seconds. Connecting an inbox is the bigger ask, so it follows the result.
 type Breach = {
     Name: string | null;
     Title: string | null;
@@ -287,14 +293,63 @@ type Breach = {
 
 type HeroStatus = "idle" | "loading" | "result" | "error";
 
+// Illustrative numbers, matching the interactive demo below. Labelled as a sample on the card.
+const SAMPLE_RESULTS: { label: string; value: string; tone?: "red" | "amber" }[] = [
+    { label: "Accounts tied to the inbox", value: "134" },
+    { label: "Accounts in known breaches", value: "12", tone: "red" },
+    { label: "Shadow profiles on other sites", value: "37" },
+    { label: "Gift cards, credits & rewards", value: "$285", tone: "amber" },
+    { label: "Newsletters never opened", value: "18" },
+];
+
+function SampleResultsCard() {
+    return (
+        <aside className="rounded-lg border border-foreground/10 bg-card text-left">
+            <div className="flex items-center justify-between gap-3 border-b border-foreground/10 px-5 py-3">
+                <span className="font-mono text-xs text-foreground/60">What a scan finds</span>
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-emerald-700 dark:text-emerald-400">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    CASA Tier 2 verified
+                </span>
+            </div>
+            <dl className="divide-y divide-foreground/10">
+                {SAMPLE_RESULTS.map((r) => (
+                    <div key={r.label} className="flex items-baseline justify-between gap-4 px-5 py-3.5 text-sm">
+                        <dt className="text-foreground/65">{r.label}</dt>
+                        <dd
+                            className={`font-mono text-lg tabular-nums ${
+                                r.tone === "red"
+                                    ? "text-red-600 dark:text-red-400"
+                                    : r.tone === "amber"
+                                      ? "text-amber-700 dark:text-amber-400"
+                                      : "text-foreground"
+                            }`}
+                        >
+                            {r.value}
+                        </dd>
+                    </div>
+                ))}
+            </dl>
+            <div className="flex items-center justify-between gap-3 border-t border-foreground/10 px-5 py-3">
+                <span className="text-xs text-foreground/50">Sample results</span>
+                <a
+                    href="#demo"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                >
+                    Try the interactive demo
+                    <ArrowRight className="h-3.5 w-3.5" />
+                </a>
+            </div>
+        </aside>
+    );
+}
+
 function Hero() {
     const [email, setEmail] = useState("");
     const [status, setStatus] = useState<HeroStatus>("idle");
     const [checkedEmail, setCheckedEmail] = useState("");
     const [breaches, setBreaches] = useState<Breach[]>([]);
     const [errorMsg, setErrorMsg] = useState("");
-    // The breach check is a secondary path; its form stays tucked away until asked for
-    const [showBreachCheck, setShowBreachCheck] = useState(false);
 
     const handleCheck = async (e: FormEvent) => {
         e.preventDefault();
@@ -319,8 +374,10 @@ function Hero() {
                         : data?.error || "We couldn't run the check right now."
                 );
             }
-            setBreaches((data?.breaches ?? []) as Breach[]);
+            const found = (data?.breaches ?? []) as Breach[];
+            setBreaches(found);
             setStatus("result");
+            trackFunnel({ name: "hero_breach_check_completed", props: { breaches_found: found.length } });
         } catch (err) {
             setErrorMsg(err instanceof Error ? err.message : "Something went wrong.");
             setStatus("error");
@@ -339,11 +396,11 @@ function Hero() {
     ).slice(0, 5);
 
     return (
-        <section className="pt-14 pb-16 sm:pt-20 sm:pb-24">
+        <section className="pt-12 pb-16 sm:pt-20 sm:pb-24">
             <div className="mx-auto grid max-w-6xl items-start gap-12 px-6 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
               <div>
                 <p className="mb-6 font-mono text-xs uppercase tracking-[0.12em] text-foreground/55">
-                    Account discovery · Breach checks · Deletion
+                    Free breach check · No sign-up
                 </p>
 
                 <h1 className="text-4xl sm:text-5xl lg:text-6xl font-medium text-foreground leading-[1.05]">
@@ -352,70 +409,69 @@ function Hero() {
                 </h1>
 
                 <p className="mt-6 max-w-xl text-lg text-foreground/65 leading-relaxed">
-                    GhostSweep scans your inbox and the open web to uncover old accounts, data
-                    breaches, and forgotten gift cards — then helps you delete what you don't need.
+                    Every old account is one more place your data can leak. See which breaches
+                    your email is in, then let GhostSweep find, and help you delete, every
+                    account tied to your inbox.
                 </p>
 
                 <div className="mt-9 w-full max-w-lg">
                     {(status === "idle" || status === "loading") && (
                         <>
-                            <Link
-                                href={SIGNUP_HREF}
-                                className="group inline-flex w-full sm:w-auto items-center justify-center gap-3 rounded-md bg-primary px-7 py-3.5 text-base font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-                            >
-                                <span className="flex items-center gap-1.5">
-                                    <GmailLogo className="h-5 w-5" />
-                                    <OutLookLogo className="h-5 w-5" />
-                                </span>
-                                Connect inbox (free)
-                                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                            </Link>
+                            <form onSubmit={handleCheck}>
+                                <label htmlFor="hero-email" className="sr-only">
+                                    Email address
+                                </label>
+                                <div className="flex flex-col sm:flex-row items-stretch gap-2 rounded-md border border-foreground/15 bg-card p-1.5 focus-within:border-foreground/30 transition">
+                                    <div className="flex flex-1 items-center gap-2 px-3">
+                                        <Mail className="h-4 w-4 text-foreground/40 shrink-0" />
+                                        <input
+                                            id="hero-email"
+                                            type="email"
+                                            required
+                                            placeholder="you@email.com"
+                                            value={email}
+                                            onChange={(e) => setEmail(e.target.value)}
+                                            className="h-11 flex-1 min-w-0 bg-transparent text-base text-foreground placeholder-foreground/40 focus:outline-none"
+                                            autoComplete="email"
+                                            spellCheck={false}
+                                            disabled={status === "loading"}
+                                        />
+                                    </div>
+                                    <button
+                                        type="submit"
+                                        disabled={!email.trim() || status === "loading"}
+                                        className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-primary px-6 text-base font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60 shrink-0"
+                                    >
+                                        {status === "loading" ? (
+                                            <>
+                                                <Loader2 className="h-4 w-4 animate-spin" />
+                                                Checking…
+                                            </>
+                                        ) : (
+                                            <>
+                                                Check my email
+                                                <ArrowRight className="h-4 w-4" />
+                                            </>
+                                        )}
+                                    </button>
+                                </div>
+                            </form>
                             <p className="mt-3 text-xs text-foreground/55">
-                                Gmail or Outlook · Read-only access · Revoke anytime
+                                Free · No sign-up · We don&apos;t store what you type
                             </p>
 
-                            {showBreachCheck && (
-                                <form onSubmit={handleCheck} className="mt-8">
-                                    <label htmlFor="hero-email" className="sr-only">
-                                        Email address
-                                    </label>
-                                    <div className="flex items-stretch gap-2 rounded-md border border-foreground/10 bg-card p-1.5 focus-within:border-foreground/25 transition">
-                                        <div className="flex flex-1 items-center gap-2 px-3">
-                                            <Mail className="h-4 w-4 text-foreground/40 shrink-0" />
-                                            <input
-                                                id="hero-email"
-                                                type="email"
-                                                required
-                                                autoFocus
-                                                placeholder="you@email.com"
-                                                value={email}
-                                                onChange={(e) => setEmail(e.target.value)}
-                                                className="h-9 flex-1 min-w-0 bg-transparent text-sm text-foreground placeholder-foreground/40 focus:outline-none"
-                                                autoComplete="email"
-                                                spellCheck={false}
-                                                disabled={status === "loading"}
-                                            />
-                                        </div>
-                                        <button
-                                            type="submit"
-                                            disabled={!email.trim() || status === "loading"}
-                                            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-foreground/15 px-4 text-sm font-medium text-foreground transition hover:bg-foreground/5 disabled:opacity-50 shrink-0"
-                                        >
-                                            {status === "loading" ? (
-                                                <>
-                                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                                    Checking…
-                                                </>
-                                            ) : (
-                                                "Check breaches"
-                                            )}
-                                        </button>
-                                    </div>
-                                    <p className="mt-2 text-xs text-foreground/50">
-                                        No sign-up · We don&apos;t store what you type
-                                    </p>
-                                </form>
-                            )}
+                            <Link
+                                href={SIGNUP_HREF}
+                                onClick={() => trackFunnel({ name: "homepage_cta_clicked", props: { placement: "hero_connect_inbox" } })}
+                                className="group mt-7 inline-flex items-center gap-2.5 text-sm font-medium text-foreground/80 hover:text-foreground transition"
+                            >
+                                <span className="flex items-center gap-1">
+                                    <GmailLogo className="h-4 w-4" />
+                                    <OutLookLogo className="h-4 w-4" />
+                                </span>
+                                Or connect your inbox for the full scan (free)
+                                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                            </Link>
                         </>
                     )}
 
@@ -465,6 +521,7 @@ function Hero() {
                             )}
                             <Link
                                 href={signupWithEmail}
+                                onClick={() => trackFunnel({ name: "homepage_cta_clicked", props: { placement: "hero_breach_result" } })}
                                 className="w-full flex items-center justify-center gap-2 rounded-md bg-primary py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition"
                             >
                                 <GmailLogo className="h-4 w-4" />
@@ -489,6 +546,7 @@ function Hero() {
                             <div className="flex flex-col sm:flex-row gap-2">
                                 <Link
                                     href={signupWithEmail}
+                                    onClick={() => trackFunnel({ name: "homepage_cta_clicked", props: { placement: "hero_breach_error" } })}
                                     className="flex-1 inline-flex items-center justify-center gap-2 rounded-md bg-primary py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition"
                                 >
                                     Connect inbox (free)
@@ -506,36 +564,23 @@ function Hero() {
                 </div>
 
                 <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-foreground/60">
-                    {status === "idle" && !showBreachCheck && (
-                        <button
-                            type="button"
-                            onClick={() => setShowBreachCheck(true)}
-                            className="inline-flex items-center gap-1.5 hover:text-foreground transition"
-                        >
-                            <ShieldCheck className="h-4 w-4 text-foreground/45" />
-                            Just check an email for breaches
-                        </button>
-                    )}
-                    <a
-                        href="#demo"
-                        className="inline-flex items-center gap-1.5 hover:text-foreground transition"
-                    >
-                        <Eye className="h-4 w-4 text-foreground/45" />
-                        See the live demo
-                    </a>
+                    <span className="inline-flex items-center gap-1.5">
+                        <ShieldCheck className="h-4 w-4 text-foreground/45" />
+                        Read-only · Never stored · Never sold
+                    </span>
                     <a
                         href="#shadow-scan"
                         className="inline-flex items-center gap-1.5 hover:text-foreground transition"
                     >
                         <Fingerprint className="h-4 w-4 text-foreground/45" />
-                        Scan a username for shadow profiles
+                        Scan a username instead
                     </a>
                 </div>
 
                 <SocialProofStats />
               </div>
 
-              <AccessPanel />
+              <SampleResultsCard />
             </div>
         </section>
     );
@@ -608,7 +653,7 @@ function WhatWeDoSection() {
                 </div>
 
                 <div className="mt-12 text-center">
-                    <PrimaryCTA>Start my free scan</PrimaryCTA>
+                    <PrimaryCTA placement="what_we_do">Start my free scan</PrimaryCTA>
                 </div>
             </div>
         </section>
@@ -783,25 +828,7 @@ function PrivacySection() {
                     </div>
 
                     <div className="flex-1 w-full">
-                        <div className="rounded-2xl border border-foreground/10 bg-card overflow-hidden shadow-sm shadow-foreground/5">
-                            <div className="flex items-center gap-2 border-b border-foreground/10 px-5 py-3">
-                                <span className="text-[11px] text-foreground/50 font-mono">privacy_audit.log</span>
-                            </div>
-                            <div className="p-6 font-mono text-xs space-y-3 text-foreground/70">
-                                <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
-                                    <Check className="h-3.5 w-3.5" />
-                                    <span>Inbox scan initiated: 8,294 emails queued</span>
-                                </div>
-                                <div className="pl-5">Processing in transient memory…</div>
-                                <div className="pl-5">✓ 134 accounts discovered</div>
-                                <div className="pl-5">✓ 37 shadow profiles found</div>
-                                <div className="pl-5">✓ 12 accounts linked to breaches</div>
-                                <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 py-1.5 px-2 rounded w-fit">
-                                    <Lock className="h-3.5 w-3.5" />
-                                    <span>Raw data purged. Zero residual storage.</span>
-                                </div>
-                            </div>
-                        </div>
+                        <AccessPanel />
                     </div>
                 </div>
             </div>
@@ -844,6 +871,7 @@ function PlanButton({ href, primary, children }: { href: string; primary?: boole
     return (
         <Link
             href={href}
+            onClick={() => trackFunnel({ name: "homepage_cta_clicked", props: { placement: `pricing:${href}` } })}
             className={`mt-8 flex w-full items-center justify-center rounded-md py-2.5 text-sm font-medium transition-colors ${
                 primary
                     ? "bg-primary text-primary-foreground hover:bg-primary/90"
@@ -972,7 +1000,7 @@ function FounderSection() {
                             className="absolute -bottom-3 -right-3 flex items-center gap-1.5 rounded-md bg-[#0A66C2] px-3 py-1.5 text-xs font-medium text-white shadow-lg hover:bg-[#004182] transition-colors"
                         >
                             <Linkedin className="h-3.5 w-3.5" />
-                            <span>Verified Founder</span>
+                            <span>LinkedIn</span>
                         </a>
                     </div>
 
@@ -1012,7 +1040,7 @@ function FinalCTA() {
                     and dollar hiding in your inbox.
                 </p>
                 <div className="mt-9">
-                    <PrimaryCTA size="lg">
+                    <PrimaryCTA size="lg" placement="final_cta">
                         Get my free scan
                     </PrimaryCTA>
                 </div>
@@ -1044,6 +1072,7 @@ function StickyMobileCTA() {
             <div className="border-t border-foreground/10 bg-background px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
                 <Link
                     href={SIGNUP_HREF}
+                    onClick={() => trackFunnel({ name: "homepage_cta_clicked", props: { placement: "sticky_mobile" } })}
                     className="flex items-center justify-center gap-2 w-full rounded-md bg-primary py-3.5 text-sm font-semibold text-primary-foreground shadow-lg active:scale-[0.98] transition"
                 >
                     Start free scan
@@ -1083,13 +1112,13 @@ export default function HomePageClient({ latestBlogs }: { latestBlogs?: React.Re
             <Hero />
             <ProductDemo />
             <WhatWeDoSection />
+            <FounderSection />
             <IdentityShadowSection />
             <HowItWorksSection />
             <PrivacySection />
+            <TestimonialsSection />
             <PricingSection />
             <FAQSection />
-            <TestimonialsSection />
-            <FounderSection />
             {latestBlogs}
             <FinalCTA />
 

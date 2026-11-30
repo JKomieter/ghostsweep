@@ -81,7 +81,7 @@ export default function Header() {
                         href="/login?mode=signup"
                         className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-1.5 text-[13px] font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90"
                     >
-                        Connect inbox
+                        Start free scan
                         <ArrowRight className="h-3 w-3" />
                     </Link>
                 </div>
@@ -123,7 +123,7 @@ export default function Header() {
                                 onClick={closeMobile}
                                 className="flex items-center justify-center gap-1.5 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90"
                             >
-                                Connect inbox (free)
+                                Start free scan
                                 <ArrowRight className="h-3.5 w-3.5" />
                             </Link>
                         </div>
