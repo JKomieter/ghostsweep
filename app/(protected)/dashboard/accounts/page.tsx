@@ -15,6 +15,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 type StatusFilter = "all" | "breached" | "unused" | "deleted";
 type SortOption = "risk" | "alphabetical" | "oldest";
 
+const DELETIONS_PAGE_SIZE = 25;
+
 // Extract component that uses useSearchParams
 function AccountsPageContent() {
     const searchParams = useSearchParams();
@@ -31,6 +33,7 @@ function AccountsPageContent() {
     const [search, setSearch] = useState(searchParams.get("search") || "");
     const [emailFilter, setEmailFilter] = useState(searchParams.get("email") || "all");
     const [whitelistedFilter, setWhitelistedFilter] = useState(searchParams.get("whitelisted") || "");
+    const [deletionsPage, setDeletionsPage] = useState(1);
 
     // Sync filter changes to URL
     useEffect(() => {
@@ -67,9 +70,9 @@ function AccountsPageContent() {
 
     // Fetch deletion requests data for second tab
     const { data: deletionRequestsResult, status: deletionRequestsStatus } = useQuery({
-        queryKey: ["deletion_requests"],
+        queryKey: ["deletion_requests", deletionsPage],
         queryFn: async () => {
-            const res = await fetch("/api/deletion_requests");
+            const res = await fetch(`/api/deletion_requests?page=${deletionsPage}&pageSize=${DELETIONS_PAGE_SIZE}`);
             if (!res.ok) throw new Error("Failed to fetch deletion requests");
             return res.json();
         },
@@ -148,6 +151,9 @@ function AccountsPageContent() {
                             <DeletionRequestsTable
                                 deletionRequestsResult={deletionRequestsResult}
                                 deletionRequestsStatus={deletionRequestsStatus}
+                                page={deletionsPage}
+                                pageSize={DELETIONS_PAGE_SIZE}
+                                onPageChange={setDeletionsPage}
                             />
                         )}
                     </TabsContent>
