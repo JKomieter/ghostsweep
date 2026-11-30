@@ -13,6 +13,9 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { TableRowsSkeleton } from "@/components/ui/table-skeleton";
 import { formatDate } from "@/utils/format_date";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { useMarkDeleted } from "../../accounts/use_mark_deleted";
 
 interface DeletionRequest {
     id: string;
@@ -38,14 +41,25 @@ interface DeletionRequestsTableProps {
         total: number;
     };
     deletionRequestsStatus: "pending" | "error" | "success";
+    page: number;
+    pageSize: number;
+    onPageChange: (page: number) => void;
 }
 
 export default function DeletionRequestsTable({
     deletionRequestsResult,
     deletionRequestsStatus,
+    page,
+    pageSize,
+    onPageChange,
 }: DeletionRequestsTableProps) {
     const isLoading = deletionRequestsStatus === "pending";
     const requests = deletionRequestsResult?.requests || [];
+    const total = deletionRequestsResult?.total ?? 0;
+    const pageCount = Math.max(1, Math.ceil(total / pageSize));
+    const { restore } = useMarkDeleted();
+    // Which row's restore is in flight, so only that row shows a spinner
+    const restoringId = restore.isPending ? restore.variables?.[0] : undefined;
 
     const getStatusBadge = (status: string) => {
         const statusMap: Record<string, { label: string; className: string }> = {
@@ -78,11 +92,12 @@ export default function DeletionRequestsTable({
                             <TableHead className="text-foreground/60">Status</TableHead>
                             <TableHead className="text-foreground/60">Sent Date</TableHead>
                             <TableHead className="text-foreground/60">Last Updated</TableHead>
+                            <TableHead className="text-foreground/60 sr-only">Actions</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {isLoading ? (
-                            <TableRowsSkeleton rows={3} columns={4} />
+                            <TableRowsSkeleton rows={3} columns={5} />
                         ) : requests.length > 0 ? (
                             requests.map((request) => (
                                 <TableRow
@@ -113,11 +128,25 @@ export default function DeletionRequestsTable({
                                     <TableCell className="text-foreground/60">
                                         {formatDate(request.updated_at)}
                                     </TableCell>
+                                    <TableCell className="text-right">
+                                        {request.status === "completed" && request.user_service && (
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="text-xs text-foreground/60 hover:text-foreground"
+                                                title="Not actually deleted? Move it back to your accounts."
+                                                onClick={() => restore.mutate([request.user_service!.id])}
+                                                disabled={restore.isPending}
+                                            >
+                                                {restoringId === request.user_service.id ? <Spinner className="h-3 w-3" /> : "Restore"}
+                                            </Button>
+                                        )}
+                                    </TableCell>
                                 </TableRow>
                             ))
                         ) : (
                             <TableRow>
-                                <TableCell colSpan={4} className="h-24 text-center text-foreground/55">
+                                <TableCell colSpan={5} className="h-24 text-center text-foreground/55">
                                     No deletion requests found.
                                 </TableCell>
                             </TableRow>
@@ -125,6 +154,17 @@ export default function DeletionRequestsTable({
                     </TableBody>
                 </Table>
             </div>
+            {pageCount > 1 && (
+                <div className="flex items-center justify-end gap-3 text-xs text-foreground/60">
+                    <span>Page {page} of {pageCount}</span>
+                    <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
+                        Previous
+                    </Button>
+                    <Button variant="outline" size="sm" disabled={page >= pageCount} onClick={() => onPageChange(page + 1)}>
+                        Next
+                    </Button>
+                </div>
+            )}
         </div>
     );
 }

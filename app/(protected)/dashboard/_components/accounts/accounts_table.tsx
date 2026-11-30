@@ -24,6 +24,17 @@ import { useQueryClient, useMutation, useQuery } from "@tanstack/react-query";
 import { RowSelectionState, VisibilityState, ColumnDef, useReactTable, getCoreRowModel, flexRender } from "@tanstack/react-table";
 import { toast } from "sonner";
 import { UpgradeTrigger, usePaywall, UpgradeRequiredError, throwIfUpgradeRequired } from "../upgrade_paywall";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useMarkDeleted } from "./use_mark_deleted";
 
 type StatusFilter = "all" | "breached" | "unused" | "deleted";
 type SortOption = "risk" | "alphabetical" | "oldest";
@@ -118,29 +129,14 @@ export default function AccountsTable({
     const accounts = accountsResult?.accounts || [];
     const availableEmails = accountsResult?.availableEmails || [];
 
-    // Bulk actions mutation
-    const markAsDeleted = useMutation({
-        mutationFn: async (accountIds: string[]) => {
-            const res = await fetch("/api/dashboard/accounts", {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ ids: accountIds, status: "deleted" }),
-            });
-
-            if (!res.ok) {
-                const data = await res.json();
-                throw new Error(data.error || "Failed to update accounts");
-            }
-            return res.json();
-        },
-        onSuccess: (data) => {
-            toast.success(`Marked ${data.updated} account(s) as deleted`);
+    // Bulk "I've deleted these": the user closes the accounts themselves, GhostSweep only records it
+    const [confirmBulkOpen, setConfirmBulkOpen] = useState(false);
+    const { markDeleted: markAsDeleted, restore: restoreAccounts } = useMarkDeleted({
+        onMarked: () => {
             setRowSelection({});
-            queryClient.invalidateQueries({ queryKey: ["accounts"] });
+            setConfirmBulkOpen(false);
         },
-        onError: (error) => {
-            toast.error(error.message);
-        },
+        onRestored: () => setRowSelection({}),
     });
 
     const toggleWhitelist = useMutation({
@@ -439,23 +435,60 @@ export default function AccountsTable({
                         </DropdownMenuContent>
                     </DropdownMenu>
 
-                     {selectedIds.length > 0 && (
+                    {selectedIds.length > 0 && status === "deleted" && (
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-9"
+                            onClick={() => restoreAccounts.mutate(selectedIds)}
+                            disabled={restoreAccounts.isPending}
+                        >
+                            {restoreAccounts.isPending ? <Spinner className="h-4 w-4" /> : `Restore (${selectedIds.length})`}
+                        </Button>
+                    )}
+                    {selectedIds.length > 0 && status !== "deleted" && (
                         <Button
                             variant="ghost"
                             size="sm"
                             className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 h-9"
-                            onClick={() => markAsDeleted.mutate(selectedIds)}
+                            onClick={() => setConfirmBulkOpen(true)}
                             disabled={markAsDeleted.isPending}
                         >
                             {markAsDeleted.isPending ? (
                                 <Spinner className="h-4 w-4" />
                             ) : (
-                                `Delete (${selectedIds.length})`
+                                `I've deleted ${selectedIds.length === 1 ? "this" : "these"} (${selectedIds.length})`
                             )}
                         </Button>
                     )}
                 </div>
             </div>
+
+            <AlertDialog open={confirmBulkOpen} onOpenChange={(open) => !markAsDeleted.isPending && setConfirmBulkOpen(open)}>
+                <AlertDialogContent className="bg-card border-foreground/10">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Have you closed {selectedIds.length === 1 ? "this account" : "these accounts"}?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {selectedIds.length === 1
+                                ? "You're marking 1 account as deleted. GhostSweep doesn't delete it for you. Have you closed it on the site?"
+                                : `You're marking ${selectedIds.length} accounts as deleted. GhostSweep doesn't delete them for you. Have you closed them on each site?`}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={markAsDeleted.isPending}>Not yet</AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={(e) => {
+                                // Keep the dialog open until the request finishes
+                                e.preventDefault();
+                                markAsDeleted.mutate(selectedIds);
+                            }}
+                            disabled={markAsDeleted.isPending}
+                        >
+                            {markAsDeleted.isPending ? <Spinner className="h-4 w-4" /> : `Yes, I've closed ${selectedIds.length === 1 ? "it" : "them"}`}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
 
             {/* Table */}
             <div className="rounded-lg border border-foreground/10 bg-card overflow-hidden">

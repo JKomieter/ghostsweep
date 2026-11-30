@@ -20,6 +20,7 @@ import {
     CheckCircle2
 } from "lucide-react";
 import { toast } from "sonner";
+import { useMarkDeleted } from "./use_mark_deleted";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -134,42 +135,9 @@ export default function AccountDetailsPage({ accountId }: Props) {
         onError: () => toast.error("Failed to update status"),
     });
 
-    // Mark as deleted mutation
-    const markAsDeleted = useMutation({
-        mutationFn: async () => {
-            const res = await fetch("/api/dashboard/accounts", {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ ids: [accountId], status: "deleted" }),
-            });
-            if (!res.ok) throw new Error("Failed to mark as deleted");
-            return res.json();
-        },
-        onSuccess: () => {
-            toast.success("Account marked as deleted");
-            queryClient.invalidateQueries({ queryKey: ["account_details", accountId] });
-            queryClient.invalidateQueries({ queryKey: ["accounts"] });
-        },
-        onError: () => toast.error("Failed to mark as deleted"),
-    });
-
-    // Restore account mutation
-    const restoreAccount = useMutation({
-        mutationFn: async () => {
-            const res = await fetch("/api/dashboard/accounts", {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ ids: [accountId], status: "active" }),
-            });
-            if (!res.ok) throw new Error("Failed to restore account");
-            return res.json();
-        },
-        onSuccess: () => {
-            toast.success("Account restored");
-            queryClient.invalidateQueries({ queryKey: ["account_details", accountId] });
-            queryClient.invalidateQueries({ queryKey: ["accounts"] });
-        },
-        onError: () => toast.error("Failed to restore account"),
+    // "I've deleted this" (with Undo toast) and restore
+    const { markDeleted: markAsDeleted, restore: restoreAccount } = useMarkDeleted({
+        extraInvalidate: [["account_details", accountId]],
     });
 
     // Permanently delete account mutation
@@ -489,23 +457,23 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                         <AlertDialogTrigger asChild>
                                             <Button variant="destructive" className="w-full justify-start gap-2">
                                                 <Trash2 className="h-4 w-4" />
-                                                Mark as Deleted
+                                                I&apos;ve deleted this
                                             </Button>
                                         </AlertDialogTrigger>
                                         <AlertDialogContent className="bg-card border-foreground/10">
                                             <AlertDialogHeader>
-                                                <AlertDialogTitle>Mark account as deleted?</AlertDialogTitle>
+                                                <AlertDialogTitle>Have you closed this account?</AlertDialogTitle>
                                                 <AlertDialogDescription>
-                                                    This will mark the account as deleted in GhostSweep. Make sure you have already deleted your account on {account.name}&apos;s website.
+                                                    GhostSweep doesn&apos;t delete it for you. Only mark it as deleted once you&apos;ve closed your account on {account.name}&apos;s website.
                                                 </AlertDialogDescription>
                                             </AlertDialogHeader>
                                             <AlertDialogFooter>
                                                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                                                 <AlertDialogAction
-                                                    onClick={() => markAsDeleted.mutate()}
+                                                    onClick={() => markAsDeleted.mutate([accountId])}
                                                     className="bg-red-600 hover:bg-red-700"
                                                 >
-                                                    {markAsDeleted.isPending ? <Spinner className="h-4 w-4" /> : "Mark Deleted"}
+                                                    {markAsDeleted.isPending ? <Spinner className="h-4 w-4" /> : "Yes, I've closed it"}
                                                 </AlertDialogAction>
                                             </AlertDialogFooter>
                                         </AlertDialogContent>
@@ -515,7 +483,7 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                         <Button
                                             variant="outline"
                                             className="w-full justify-start gap-2"
-                                            onClick={() => restoreAccount.mutate()}
+                                            onClick={() => restoreAccount.mutate([accountId])}
                                             disabled={restoreAccount.isPending}
                                         >
                                             {restoreAccount.isPending ? <Spinner className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
@@ -821,7 +789,7 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                                         <AlertDialogFooter>
                                                             <AlertDialogCancel>Cancel</AlertDialogCancel>
                                                             <AlertDialogAction
-                                                                onClick={() => markAsDeleted.mutate()}
+                                                                onClick={() => markAsDeleted.mutate([accountId])}
                                                                 className="bg-primary hover:bg-primary/90"
                                                             >
                                                                 {markAsDeleted.isPending ? <Spinner className="h-4 w-4" /> : "Confirm"}

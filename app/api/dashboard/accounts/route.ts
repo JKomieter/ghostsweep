@@ -323,7 +323,17 @@ export async function PATCH(req: NextRequest) {
       }
     }
 
-    return NextResponse.json({ 
+    // Restoring (undo or "Restore" in the Deletions tab). The accounts list hides any account
+    // that has a deletion request, so the request has to be undone too, not just the status.
+    if (status === "active" && data && data.length > 0) {
+      const restoreError = await undoDeletionRequests(supabase, user.id, data.map((us) => us.id));
+      if (restoreError) {
+        console.error("Error restoring deletion requests:", restoreError);
+        return NextResponse.json({ error: "Failed to restore accounts" }, { status: 500 });
+      }
+    }
+
+    return NextResponse.json({
       success: true, 
       updated: data?.length || 0,
       message: `Successfully updated ${data?.length || 0} account(s)`
@@ -332,6 +342,47 @@ export async function PATCH(req: NextRequest) {
     console.error("Error in PATCH /api/dashboard/accounts:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
+}
+
+/**
+ * Undo "I've deleted this" for the given user_services.
+ * - A request that only exists because the user marked the account (no method, never sent) is removed.
+ * - A real email request keeps its history and goes back to where it was before being completed:
+ *   "sent" if it was sent, otherwise "drafted".
+ */
+async function undoDeletionRequests(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  userServiceIds: string[],
+) {
+  const { data: requests, error } = await supabase
+    .from("deletion_requests")
+    .select("id, deletion_method, sent_at")
+    .eq("user_id", userId)
+    .in("user_service_id", userServiceIds);
+  if (error) return error;
+
+  const markedOnly = (requests ?? []).filter((r) => !r.deletion_method && !r.sent_at).map((r) => r.id);
+  const sent = (requests ?? []).filter((r) => r.sent_at).map((r) => r.id);
+  const drafted = (requests ?? []).filter((r) => r.deletion_method && !r.sent_at).map((r) => r.id);
+  const now = new Date().toISOString();
+
+  const results = await Promise.all([
+    markedOnly.length
+      ? supabase.from("deletion_requests").delete().eq("user_id", userId).in("id", markedOnly)
+      : null,
+    sent.length
+      ? supabase.from("deletion_requests")
+          .update({ status: "sent", completed_at: null, updated_at: now })
+          .eq("user_id", userId).in("id", sent)
+      : null,
+    drafted.length
+      ? supabase.from("deletion_requests")
+          .update({ status: "drafted", completed_at: null, updated_at: now })
+          .eq("user_id", userId).in("id", drafted)
+      : null,
+  ]);
+  return results.find((r) => r?.error)?.error ?? null;
 }
 
 export async function DELETE(req: NextRequest) {
