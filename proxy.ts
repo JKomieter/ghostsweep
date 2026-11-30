@@ -348,11 +348,14 @@ export async function proxy(request: NextRequest) {
         }
     }
 
-    // redirect to /home if root path is accessed
+    // Serve the homepage at / directly. A redirect cost every new visitor an extra round trip
+    // (and a second pass through this proxy) before anything rendered. The canonical URL stays
+    // /home (set in the root layout), so search engines don't see duplicate pages.
+    // The homepage is public and static, so it needs no session refresh.
     if (pathname === '/') {
         const url = request.nextUrl.clone();
         url.pathname = '/home';
-        return NextResponse.redirect(url);
+        return addSecurityHeaders(NextResponse.rewrite(url), pathname);
     }
 
     // Short links only. Exact matches: a substring match would also catch the target pages
