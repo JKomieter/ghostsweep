@@ -46,6 +46,8 @@ import { usePrivacyReport } from "@/hooks/use-privacy-report";
 import { BUSTER_SCAN_CREDITS, PAID_PLANS, isPaidPlan, planDisplayName, scanCreditsLabel, type PlanResponse } from "@/lib/plans";
 import { usePaywall } from "../_components/upgrade_paywall";
 import CancelFlowDialog from "../_components/cancel_flow_dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { DELETE_REASONS, DELETE_REASON_DETAILS_MAX, deleteReasonText, type DeleteReasonId } from "@/lib/delete-reasons";
 
 
 // Type definitions
@@ -134,6 +136,14 @@ export default function SettingsPage() {
     // Confirmation inputs
     const [deleteConfirmText, setDeleteConfirmText] = useState("");
     const [deleteEmailConfirm, setDeleteEmailConfirm] = useState("");
+    const [deleteReason, setDeleteReason] = useState<DeleteReasonId | null>(null);
+    const [deleteReasonDetails, setDeleteReasonDetails] = useState("");
+    const deleteReasonValid = deleteReasonText(deleteReason, deleteReasonDetails) !== null;
+    const resetDeleteAccountForm = () => {
+        setDeleteEmailConfirm("");
+        setDeleteReason(null);
+        setDeleteReasonDetails("");
+    };
     
     // Account to disconnect
     const [accountToDisconnect, setAccountToDisconnect] = useState<{ 
@@ -267,6 +277,7 @@ export default function SettingsPage() {
             const res = await fetch("/api/account/delete", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ reason: deleteReason, details: deleteReasonDetails }),
             });
 
             if (!res.ok) {
@@ -878,7 +889,13 @@ export default function SettingsPage() {
             </AlertDialog>
 
             {/* Delete Account Dialog */}
-            <AlertDialog open={deleteAccountDialogOpen} onOpenChange={setDeleteAccountDialogOpen}>
+            <AlertDialog
+                open={deleteAccountDialogOpen}
+                onOpenChange={(open) => {
+                    setDeleteAccountDialogOpen(open);
+                    if (!open) resetDeleteAccountForm();
+                }}
+            >
                 <AlertDialogContent className="bg-card border border-red-500/30">
                     <AlertDialogHeader>
                         <AlertDialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
@@ -900,6 +917,44 @@ export default function SettingsPage() {
                             </div>
                         </AlertDialogDescription>
                     </AlertDialogHeader>
+                    <fieldset className="space-y-2 pt-2">
+                        <legend className="text-sm text-muted-foreground mb-2">
+                            Why are you leaving?
+                        </legend>
+                        <div className="space-y-1.5">
+                            {DELETE_REASONS.map((r) => (
+                                <label
+                                    key={r.id}
+                                    className={`flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-sm transition-colors ${
+                                        deleteReason === r.id
+                                            ? "border-red-500/50 bg-red-500/5 text-foreground"
+                                            : "border-foreground/10 text-foreground/80 hover:bg-foreground/5"
+                                    }`}
+                                >
+                                    <input
+                                        type="radio"
+                                        name="delete-reason"
+                                        value={r.id}
+                                        checked={deleteReason === r.id}
+                                        onChange={() => setDeleteReason(r.id)}
+                                        className="accent-red-500"
+                                    />
+                                    {r.label}
+                                </label>
+                            ))}
+                        </div>
+                        {deleteReason === "other" && (
+                            <Textarea
+                                id="delete-reason-details"
+                                value={deleteReasonDetails}
+                                onChange={(e) => setDeleteReasonDetails(e.target.value)}
+                                maxLength={DELETE_REASON_DETAILS_MAX}
+                                placeholder="Tell us what we could have done better"
+                                className="bg-background/40 border-foreground/10"
+                                autoFocus
+                            />
+                        )}
+                    </fieldset>
                     <div className="py-4">
                         <label className="text-sm text-muted-foreground mb-2 block">
                             Type your email <span className="font-mono text-foreground">{userEmail}</span> to confirm:
@@ -913,13 +968,13 @@ export default function SettingsPage() {
                         />
                     </div>
                     <AlertDialogFooter>
-                        <AlertDialogCancel onClick={() => setDeleteEmailConfirm("")}>
+                        <AlertDialogCancel onClick={resetDeleteAccountForm}>
                             Cancel
                         </AlertDialogCancel>
                         <AlertDialogAction
                             onClick={() => deleteAccountMutation.mutate()}
                             className="bg-red-500 hover:bg-red-600"
-                            disabled={deleteEmailConfirm !== userEmail || deleteAccountMutation.isPending}
+                            disabled={deleteEmailConfirm !== userEmail || !deleteReasonValid || deleteAccountMutation.isPending}
                         >
                             {deleteAccountMutation.isPending ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
