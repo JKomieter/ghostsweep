@@ -3,8 +3,10 @@ import { NextResponse } from "next/server";
 import stripe from "@/lib/stripe";
 import { revokeGoogleTokens } from "@/utils/google_revoke";
 import { hasRecentAuthentication, reauthRequiredResponse } from "@/utils/recent-auth";
+import { createAdminClient } from "@/utils/supabase/admin";
+import { deleteReasonText } from "@/lib/delete-reasons";
 
-export async function POST() {
+export async function POST(request: Request) {
     const supabase = await createClient();
     const {
         data: { user },
@@ -22,6 +24,12 @@ export async function POST() {
     // Irreversible: require the user to have signed in recently, not just hold an old session
     if (!(await hasRecentAuthentication(supabase))) {
         return reauthRequiredResponse();
+    }
+
+    const body = await request.json().catch(() => null);
+    const reason = deleteReasonText(body?.reason, body?.details);
+    if (!reason) {
+        return NextResponse.json({ error: "Please tell us why you're leaving." }, { status: 400 });
     }
 
     console.log("Deleting user ID:", user.id);
@@ -72,6 +80,14 @@ export async function POST() {
             { error: "Internal Server Error" },
             { status: 500 }
         );
+    }
+
+    // Record why they left. The account is already gone, so a failure here is only logged.
+    const { error: reasonError } = await createAdminClient()
+        .from("deleted_users")
+        .insert({ email: user.email ?? null, reason });
+    if (reasonError) {
+        console.error("Error saving delete reason:", reasonError.message);
     }
 
     return NextResponse.json({ message: "Account and subscription deleted successfully" });
