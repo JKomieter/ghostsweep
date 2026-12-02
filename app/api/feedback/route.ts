@@ -1,12 +1,17 @@
 import { createClient } from "@/utils/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 
-// Post-scan feedback (star rating + optional note). Stored alongside support reports so the
-// team reads it in one place. Whether to ask is tracked per account on `profiles`:
-// once feedback is sent we never ask again, and "Not now" backs off for a month.
+// Feedback (star rating + optional note): asked after a scan, after marking accounts deleted, or
+// from the account menu. Stored in our own `reports` table alongside support requests, so the
+// team reads it in one place; nothing is sent to Trustpilot (the dialog only links there
+// afterwards). Whether to ask is tracked per account on `profiles`: once feedback is sent we
+// never ask again, and "Not now" backs off for a month.
 const SNOOZE_DAYS = 30;
+// The after-cleanup prompt waits until someone has marked at least this many accounts deleted.
+const MIN_DELETED_FOR_PROMPT = 3;
+const SOURCES = ["scan", "deleted", "menu"] as const;
 
-export async function GET() {
+export async function GET(req: NextRequest) {
     const supabase = await createClient();
     const {
         data: { user },
@@ -32,7 +37,22 @@ export async function GET() {
     const snoozedUntil = profile?.feedback_snoozed_until ? new Date(profile.feedback_snoozed_until).getTime() : 0;
     const shouldAsk = Boolean(profile) && !profile?.feedback_submitted_at && Date.now() > snoozedUntil;
 
-    return NextResponse.json({ shouldAsk });
+    if (!shouldAsk || req.nextUrl.searchParams.get("moment") !== "deleted") {
+        return NextResponse.json({ shouldAsk });
+    }
+
+    const { count, error: countError } = await supabase
+        .from("user_services")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .eq("status", "deleted");
+
+    if (countError) {
+        console.error("user_services deleted count error:", countError);
+        return NextResponse.json({ shouldAsk: false });
+    }
+
+    return NextResponse.json({ shouldAsk: (count ?? 0) >= MIN_DELETED_FOR_PROMPT });
 }
 
 export async function POST(req: NextRequest) {
@@ -65,6 +85,7 @@ export async function POST(req: NextRequest) {
     const rating = Number(body?.rating);
     const note = typeof body?.note === "string" ? body.note.trim() : "";
     const sweepId = typeof body?.sweepId === "string" ? body.sweepId.slice(0, 64) : null;
+    const source = SOURCES.find((s) => s === body?.source) ?? "scan";
 
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
         return NextResponse.json({ error: "rating must be a whole number from 1 to 5" }, { status: 400 });
@@ -73,7 +94,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "note must be 2000 characters or fewer" }, { status: 400 });
     }
 
-    const summary = [`Rating: ${rating}/5`, sweepId && `Sweep: ${sweepId}`, note && `\n${note}`]
+    const summary = [`Rating: ${rating}/5`, `Source: ${source}`, sweepId && `Sweep: ${sweepId}`, note && `\n${note}`]
         .filter(Boolean)
         .join("\n");
 

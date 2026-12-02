@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { logout } from "@/utils/client-logout";
 import { Logo } from "@/svgs";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, Settings, HelpCircle, LogOut, ChevronDown, Plus, FileText, Lock } from "lucide-react";
+import { Loader2, Settings, HelpCircle, LogOut, ChevronDown, Plus, FileText, Lock, Star } from "lucide-react";
 import { GmailLogo, OutLookLogo } from "@/svgs";
 import {
     DropdownMenu,
@@ -17,6 +17,7 @@ import {
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { SupportModal } from "./support-modal";
+import { DeletionFeedbackPrompt, FeedbackDialog } from "./scan_feedback_prompt";
 import { toast } from "sonner";
 import SlidingSidebar from "./app_sidebar";
 import Notifications from "./notifications";
@@ -42,6 +43,7 @@ type LatestSweepResponse = {
 
 export default function Header() {
     const [openSupport, setOpenSupport] = useState(false)
+    const [openFeedback, setOpenFeedback] = useState(false)
     const [currentTime, setCurrentTime] = useState(() => Date.now())
     const {data: user} = useGetUser()
     const { openPaywall } = usePaywall()
@@ -230,6 +232,10 @@ export default function Header() {
                                         <HelpCircle className="mr-2 h-4 w-4" />
                                         Help & Support
                                     </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => setOpenFeedback(true)}>
+                                        <Star className="mr-2 h-4 w-4" />
+                                        Rate GhostSweep
+                                    </DropdownMenuItem>
                                     {!isPaidUser && (
                                         <DropdownMenuItem onClick={() => openPaywall("report")} className="cursor-pointer">
                                             <Lock className="mr-2 h-4 w-4" />
@@ -320,6 +326,8 @@ export default function Header() {
                 </div>
             )}
             <SupportModal open={openSupport} onOpenChangeAction={setOpenSupport} />
+            <FeedbackDialog trigger="menu" open={openFeedback} onOpenChange={setOpenFeedback} />
+            <DeletionFeedbackPrompt />
         </div>
     )
 }

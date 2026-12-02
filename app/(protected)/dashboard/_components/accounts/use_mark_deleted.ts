@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { ACCOUNTS_DELETED_EVENT } from "../scan_feedback_prompt";
 
 const UNDO_TOAST_MS = 10_000;
 
@@ -54,6 +55,8 @@ export function useMarkDeleted(
             });
             invalidate();
             options.onMarked?.();
+            // A good moment to ask for a rating; the prompt decides whether to
+            window.dispatchEvent(new Event(ACCOUNTS_DELETED_EVENT));
         },
         onError: (error: Error) => toast.error(error.message),
     });

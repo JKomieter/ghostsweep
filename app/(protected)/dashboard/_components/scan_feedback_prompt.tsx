@@ -20,6 +20,19 @@ export const TRUSTPILOT_REVIEW_URL =
 
 // Let the "Sweep complete" toast and refreshed results land before asking.
 const OPEN_DELAY_MS = 6000;
+// After marking accounts deleted, wait out the 10s Undo toast so the dialog doesn't cover it.
+const AFTER_DELETE_DELAY_MS = 11_000;
+
+// Fired by useMarkDeleted when accounts are marked deleted; DeletionFeedbackPrompt listens.
+export const ACCOUNTS_DELETED_EVENT = "ghostsweep:accounts-deleted";
+
+type FeedbackTrigger = "scan" | "deleted" | "menu";
+
+const TITLES: Record<FeedbackTrigger, string> = {
+    scan: "How was your scan?",
+    deleted: "How's the cleanup going?",
+    menu: "How are we doing?",
+};
 
 const RATING_LABELS = ["", "Not useful", "Could be better", "It was okay", "Pretty good", "Loved it"];
 
@@ -27,12 +40,6 @@ const RATING_LABELS = ["", "Not useful", "Could be better", "It was okay", "Pret
 // for us, then an invitation (to everyone, whatever they rated) to review GhostSweep on Trustpilot.
 export default function ScanFeedbackPrompt({ sweepId, servicesFound }: { sweepId: string | null; servicesFound: number }) {
     const [open, setOpen] = useState(false);
-    const [step, setStep] = useState<"rate" | "thanks">("rate");
-    const [rating, setRating] = useState(0);
-    const [hovered, setHovered] = useState(0);
-    const [note, setNote] = useState("");
-    const [submitting, setSubmitting] = useState(false);
-    const [copied, setCopied] = useState(false);
 
     // Once per account: the server decides whether this user has already answered or snoozed
     useEffect(() => {
@@ -51,17 +58,85 @@ export default function ScanFeedbackPrompt({ sweepId, servicesFound }: { sweepId
         };
     }, [sweepId, servicesFound]);
 
+    return <FeedbackDialog trigger="scan" open={open} onOpenChange={setOpen} sweepId={sweepId} servicesFound={servicesFound} />;
+}
+
+// The second moment to ask: after someone has cleaned up a few accounts, when GhostSweep has
+// actually done something for them. The server checks the deleted count and the once-per-account rule.
+export function DeletionFeedbackPrompt() {
+    const [open, setOpen] = useState(false);
+
+    useEffect(() => {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        let cancelled = false;
+        const onDeleted = () => {
+            clearTimeout(timer);
+            fetch("/api/feedback?moment=deleted")
+                .then((res) => (res.ok ? res.json() : { shouldAsk: false }))
+                .then(({ shouldAsk }: { shouldAsk: boolean }) => {
+                    if (shouldAsk && !cancelled) timer = setTimeout(() => setOpen(true), AFTER_DELETE_DELAY_MS);
+                })
+                .catch(() => {});
+        };
+        window.addEventListener(ACCOUNTS_DELETED_EVENT, onDeleted);
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+            window.removeEventListener(ACCOUNTS_DELETED_EVENT, onDeleted);
+        };
+    }, []);
+
+    return <FeedbackDialog trigger="deleted" open={open} onOpenChange={setOpen} />;
+}
+
+// The rating dialog itself. "scan" and "deleted" open on their own, so closing them unrated
+// snoozes the prompt; "menu" is the user asking, so closing it is just closing.
+export function FeedbackDialog({
+    trigger,
+    open,
+    onOpenChange,
+    sweepId = null,
+    servicesFound = 0,
+}: {
+    trigger: FeedbackTrigger;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    sweepId?: string | null;
+    servicesFound?: number;
+}) {
+    const isAutoPrompt = trigger !== "menu";
+    const [step, setStep] = useState<"rate" | "thanks">("rate");
+    const [rating, setRating] = useState(0);
+    const [hovered, setHovered] = useState(0);
+    const [note, setNote] = useState("");
+    const [submitting, setSubmitting] = useState(false);
+    const [copied, setCopied] = useState(false);
+
+    // Start fresh each time it opens, so a second visit from the menu isn't stuck on "thanks"
+    const [wasOpen, setWasOpen] = useState(open);
+    if (open !== wasOpen) {
+        setWasOpen(open);
+        if (open) {
+            setStep("rate");
+            setRating(0);
+            setHovered(0);
+            setNote("");
+            setCopied(false);
+        }
+    }
+
     const close = (nextOpen: boolean) => {
         if (nextOpen) return;
-        // Closing before rating counts as "not now"; after rating the server has marked it done
-        if (step === "rate") {
+        // Closing an automatic prompt before rating counts as "not now"; after rating the server
+        // has marked it done. Opened from the menu, closing is just closing.
+        if (step === "rate" && isAutoPrompt) {
             fetch("/api/feedback", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ dismissed: true }),
             }).catch(() => {});
         }
-        setOpen(false);
+        onOpenChange(false);
     };
 
     const submit = async () => {
@@ -71,7 +146,7 @@ export default function ScanFeedbackPrompt({ sweepId, servicesFound }: { sweepId
             const res = await fetch("/api/feedback", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ rating, note, sweepId }),
+                body: JSON.stringify({ rating, note, sweepId, source: trigger }),
             });
             if (!res.ok) throw new Error("Failed to send feedback");
             setStep("thanks");
@@ -101,16 +176,17 @@ export default function ScanFeedbackPrompt({ sweepId, servicesFound }: { sweepId
                 {step === "rate" ? (
                     <>
                         <DialogHeader>
-                            <DialogTitle>How was your scan?</DialogTitle>
+                            <DialogTitle>{TITLES[trigger]}</DialogTitle>
                             <DialogDescription>
-                                We found {servicesFound.toLocaleString("en-US")} account{servicesFound === 1 ? "" : "s"} tied to your inbox.
+                                {trigger === "scan" &&
+                                    `We found ${servicesFound.toLocaleString("en-US")} account${servicesFound === 1 ? "" : "s"} tied to your inbox. `}
                                 Your feedback helps us make GhostSweep better.
                             </DialogDescription>
                         </DialogHeader>
 
                         <div className="space-y-4">
                             <div className="flex flex-col items-center gap-2">
-                                <div role="radiogroup" aria-label="Rate your scan" className="flex gap-1" onMouseLeave={() => setHovered(0)}>
+                                <div role="radiogroup" aria-label={trigger === "scan" ? "Rate your scan" : "Rate GhostSweep"} className="flex gap-1" onMouseLeave={() => setHovered(0)}>
                                     {[1, 2, 3, 4, 5].map((value) => (
                                         <button
                                             key={value}
@@ -181,11 +257,11 @@ export default function ScanFeedbackPrompt({ sweepId, servicesFound }: { sweepId
                         )}
 
                         <DialogFooter>
-                            <Button variant="ghost" onClick={() => setOpen(false)} className="text-muted-foreground">
+                            <Button variant="ghost" onClick={() => onOpenChange(false)} className="text-muted-foreground">
                                 Close
                             </Button>
                             <Button asChild>
-                                <a href={TRUSTPILOT_REVIEW_URL} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
+                                <a href={TRUSTPILOT_REVIEW_URL} target="_blank" rel="noopener noreferrer" onClick={() => onOpenChange(false)}>
                                     Review on Trustpilot <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
                                 </a>
                             </Button>
