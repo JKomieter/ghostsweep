@@ -32,6 +32,14 @@ function makeRawEmail(opts: { from: string; to: string; subject: string; body: s
 }
 
 
+/** Gmail API rejected the send. 401/403 mean the token was revoked or lacks the gmail.send scope. */
+export class GmailSendError extends Error {
+    constructor(public status: number, message: string) {
+        super(message);
+        this.name = "GmailSendError";
+    }
+}
+
 export default async function sendEmail({
     accessToken,
     from,
@@ -63,7 +71,7 @@ export default async function sendEmail({
 
     if (!sendRes.ok) {
         console.error("Failed to send email:", await sendRes.text());
-        throw new Error(`Failed to send email: ${sendRes.status} ${sendRes.statusText}`);
+        throw new GmailSendError(sendRes.status, `Failed to send email: ${sendRes.status} ${sendRes.statusText}`);
     }
 
     const data = await sendRes.json();

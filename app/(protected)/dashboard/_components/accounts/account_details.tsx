@@ -68,7 +68,16 @@ type DeletionRequest = {
     completed_at: string | null;
     follow_up_count: number | null;
     deletion_method: string | null;
+    next_follow_up_at: string | null;
+    receiver_email: string | null;
 };
+
+/** A request that's already out (or the account is marked deleted), so it shouldn't be sent again. */
+function isRequestActive(r: DeletionRequest | null | undefined) {
+    if (!r) return false;
+    if (["sent", "received", "needs_verification", "completed"].includes(r.status)) return true;
+    return r.status === "in_progress" && r.deletion_method === "email";
+}
 
 type AccountDetails = {
     id: string;
@@ -83,6 +92,8 @@ type AccountDetails = {
     last_seen_at: string | null;
     status: string | null;
     email: string | null;
+    email_provider: "gmail" | "outlook" | null;
+    sender_connected: boolean;
     is_whitelisted: boolean;
     days_since_last_seen: number | null;
     risk_level: "high" | "medium" | "low";
@@ -572,7 +583,18 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                             <p className="text-foreground">{account.deletion_request.follow_up_count}</p>
                                         </div>
                                     )}
+                                    {account.deletion_request.status === "sent" && account.deletion_request.next_follow_up_at && (
+                                        <div>
+                                            <p className="text-foreground/50">Next follow-up</p>
+                                            <p className="text-foreground">{formatDate(account.deletion_request.next_follow_up_at)}</p>
+                                        </div>
+                                    )}
                                 </div>
+                                {account.deletion_request.receiver_email && (
+                                    <p className="text-xs text-foreground/50">
+                                        Sent to <span className="font-mono text-foreground/70">{account.deletion_request.receiver_email}</span>
+                                    </p>
+                                )}
                             </CardContent>
                         </Card>
                     )}
@@ -653,7 +675,7 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                                     Open Deletion Page
                                                 </Button>
                                             )}
-                                            {account.playbook.deletion_email && (
+                                            {account.playbook.deletion_email && !isRequestActive(account.deletion_request) && (
                                                 <Button
                                                     variant="outline"
                                                     className="gap-2"
@@ -891,6 +913,8 @@ export default function AccountDetailsPage({ accountId }: Props) {
                     category={account.category}
                     isBreached={account.is_breached}
                     userEmail={account.email}
+                    emailProvider={account.email_provider}
+                    senderConnected={account.sender_connected}
                     playbook={account.playbook ?? null}
                 />
             )}

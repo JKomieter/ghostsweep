@@ -22,6 +22,7 @@ export async function GET(
       last_seen_at,
       status,
       email,
+      email_provider,
       is_spam,
       is_whitelisted,
       services!inner (
@@ -43,7 +44,7 @@ export async function GET(
   }
 
   // Check if user has breaches for this service
-  const [breachesRes, playbookRes, deletionRequestRes] = await Promise.all([
+  const [breachesRes, playbookRes, deletionRequestRes, gmailAccountsRes] = await Promise.all([
     supabase
       .from("user_breaches")
       .select(`
@@ -76,10 +77,15 @@ export async function GET(
       .maybeSingle(),
     supabase
       .from("deletion_requests")
-      .select("id, status, created_at, sent_at, completed_at, follow_up_count, deletion_method")
+      .select("id, status, created_at, sent_at, completed_at, follow_up_count, deletion_method, next_follow_up_at, receiver_email")
       .eq("user_id", user.id)
       .eq("user_service_id", id)
-      .maybeSingle()
+      .maybeSingle(),
+    // Which Gmail addresses GhostSweep can send deletion requests from
+    supabase
+      .from("gmail_accounts")
+      .select("gmail_address")
+      .eq("user_id", user.id),
   ]);
 
   const userBreaches = breachesRes.data;
@@ -125,6 +131,14 @@ export async function GET(
     last_seen_at: userService.last_seen_at,
     status: userService.status,
     email: userService.email,
+    email_provider: userService.email_provider ?? null,
+    // True when this account's address is a connected Gmail mailbox, so GhostSweep can send from it
+    sender_connected:
+      userService.email_provider === "gmail" &&
+      !!userService.email &&
+      (gmailAccountsRes.data ?? []).some(
+        (a) => a.gmail_address?.toLowerCase() === userService.email!.toLowerCase()
+      ),
     is_whitelisted: userService.is_whitelisted || false,
     days_since_last_seen: daysSinceLastSeen,
     risk_level: isBreached ? "high" : (daysSinceLastSeen && daysSinceLastSeen > 365 ? "medium" : "low"),
@@ -150,6 +164,8 @@ export async function GET(
       completed_at: deletionRequest.completed_at,
       follow_up_count: deletionRequest.follow_up_count,
       deletion_method: deletionRequest.deletion_method,
+      next_follow_up_at: deletionRequest.next_follow_up_at,
+      receiver_email: deletionRequest.receiver_email,
     } : null,
   };
 

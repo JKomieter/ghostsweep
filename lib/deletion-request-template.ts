@@ -1,0 +1,103 @@
+// Deletion request emails. The legal wording is fixed text chosen by the user's country, never
+// generated, so every request cites the right law correctly. Safe to import from client components.
+
+export type Jurisdiction = "gdpr" | "uk_gdpr" | "us" | "canada" | "brazil" | "india" | "generic";
+
+const EEA = [
+    "Austria", "Belgium", "Bulgaria", "Croatia", "Cyprus", "Czechia", "Denmark", "Estonia", "Finland",
+    "France", "Germany", "Greece", "Hungary", "Iceland", "Ireland", "Italy", "Latvia", "Liechtenstein",
+    "Lithuania", "Luxembourg", "Malta", "Netherlands", "Norway", "Poland", "Portugal", "Romania",
+    "Slovakia", "Slovenia", "Spain", "Sweden",
+];
+
+const OTHER_COUNTRIES = [
+    "Argentina", "Australia", "Brazil", "Canada", "Chile", "China", "Colombia", "Egypt", "Ghana",
+    "Hong Kong", "India", "Indonesia", "Israel", "Japan", "Kenya", "Malaysia", "Mexico", "Morocco",
+    "New Zealand", "Nigeria", "Pakistan", "Peru", "Philippines", "Saudi Arabia", "Singapore",
+    "South Africa", "South Korea", "Switzerland", "Taiwan", "Thailand", "Turkey", "Ukraine",
+    "United Arab Emirates", "United Kingdom", "United States", "Vietnam",
+];
+
+/** Countries offered in the deletion profile form, alphabetical, with "Other" last. */
+export const COUNTRIES: string[] = [...EEA, ...OTHER_COUNTRIES].sort((a, b) => a.localeCompare(b)).concat("Other");
+
+export function jurisdictionFor(country: string | null | undefined): Jurisdiction {
+    if (!country) return "generic";
+    if (EEA.includes(country)) return "gdpr";
+    switch (country) {
+        case "United Kingdom":
+            return "uk_gdpr";
+        case "United States":
+            return "us";
+        case "Canada":
+            return "canada";
+        case "Brazil":
+            return "brazil";
+        case "India":
+            return "india";
+        default:
+            return "generic";
+    }
+}
+
+const LEGAL_BASIS: Record<Jurisdiction, string> = {
+    gdpr:
+        "I am making this request under Article 17 of the General Data Protection Regulation (GDPR), the right to erasure. " +
+        "Under Article 12(3) GDPR, please respond without undue delay and within one month of receiving this request.",
+    uk_gdpr:
+        "I am making this request under Article 17 of the UK GDPR, the right to erasure. " +
+        "Under Article 12(3) of the UK GDPR, please respond without undue delay and within one month of receiving this request.",
+    us:
+        "I am making this request under applicable US state privacy laws, including the right to delete under the " +
+        "California Consumer Privacy Act (Cal. Civ. Code § 1798.105) where it applies. " +
+        "Under the CCPA, businesses must respond to a request to delete within 45 days.",
+    canada:
+        "Under the Personal Information Protection and Electronic Documents Act (PIPEDA), I withdraw my consent to the " +
+        "collection, use and disclosure of my personal information. Personal information that is no longer required " +
+        "for an identified purpose should be destroyed, erased or made anonymous (PIPEDA Principle 4.5.3).",
+    brazil:
+        "I am making this request under Article 18 of Brazil's General Personal Data Protection Law " +
+        "(LGPD, Law No. 13,709/2018), which gives me the right to have my personal data deleted.",
+    india:
+        "I am making this request under Section 12 of India's Digital Personal Data Protection Act, 2023, " +
+        "which gives me the right to have my personal data erased.",
+    generic:
+        "I am making this request under applicable data protection law, including Article 17 of the " +
+        "General Data Protection Regulation (GDPR) where it applies.",
+};
+
+export type DeletionEmailInput = {
+    serviceName: string;
+    /** The address the account is registered to. */
+    accountEmail: string | null;
+    fullName: string | null;
+    country: string | null;
+};
+
+export function buildDeletionEmail({ serviceName, accountEmail, fullName, country }: DeletionEmailInput) {
+    const name = fullName?.trim() || null;
+    const details = [
+        ...(name ? [`- Name: ${name}`] : []),
+        ...(accountEmail ? [`- Email address on the account: ${accountEmail}`] : []),
+    ];
+
+    const subject = `Request to delete my ${serviceName} account and personal data`;
+    const body = [
+        `Hello ${serviceName} team,`,
+        "",
+        `I am writing to request that you delete my ${serviceName} account and all personal data you hold about me.`,
+        ...(details.length ? ["", "Account details:", ...details] : []),
+        "",
+        LEGAL_BASIS[jurisdictionFor(country)],
+        "",
+        "Please:",
+        "- Delete my account and all personal data associated with it, including copies held by any processors or third parties you have shared it with",
+        "- Confirm in writing once the deletion is complete",
+        "- If you need to verify my identity, reply to this email and tell me what you need",
+        "",
+        "Thank you,",
+        ...(name ? [name] : []),
+    ].join("\n");
+
+    return { subject, body };
+}
