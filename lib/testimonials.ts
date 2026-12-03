@@ -28,5 +28,6 @@ export const TESTIMONIALS: Testimonial[] = [
         titleLinkText: "PlanIT",
         titleUrl: "https://planitinnovate.com/",
         disclosure: "Joel's employer",
+        avatarUrl: "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/1745310322918.jpeg",
     },
 ];
