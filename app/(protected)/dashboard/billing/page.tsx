@@ -10,6 +10,8 @@ import { ANNUAL_SAVINGS_PERCENT, PAID_PLANS, scanCreditsLabel } from "@/lib/plan
 import { resolvePlan } from "@/lib/entitlements";
 import { billingPathForPlan } from "@/lib/pending-plan";
 import TrackFunnelEvent from "@/components/track-funnel-event";
+import Testimonials from "@/components/testimonials";
+import { TESTIMONIALS } from "@/lib/testimonials";
 import { ShieldCheck, CalendarClock, Zap, Check } from "lucide-react";
 
 type PlanTab = "buster" | "pro" | "sentinel";
@@ -282,6 +284,8 @@ export default async function BillingPage({ searchParams }: PageProps) {
                                 </ul>
                             </div>
                         </section>
+
+                        <Testimonials testimonials={TESTIMONIALS} compact />
 
                         {/* Checkout */}
                         <section className="space-y-3">

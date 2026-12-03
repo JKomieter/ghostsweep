@@ -30,6 +30,8 @@ import { GmailLogo, OutLookLogo } from "@/svgs";
 import TeaserScan from "./teaser-scan";
 import ProductDemo from "./product-demo";
 import SiteFooter from "./site-footer";
+import Testimonials from "@/components/testimonials";
+import { TESTIMONIALS } from "@/lib/testimonials";
 import { CHECKOUT_REASSURANCE, FREE_PLAN, PAID_PLANS } from "@/lib/plans";
 import { trackFunnel } from "@/lib/analytics";
 
@@ -151,32 +153,16 @@ function SocialProofStats() {
     );
 }
 
-// Only real customers, quoted with their permission. The section stays hidden while empty.
-const TESTIMONIALS: { quote: string; name: string; detail: string }[] = [];
-
+// Testimonials live in lib/testimonials.ts. The section stays hidden while that list is empty.
+// A single quote sits in a narrower column; more than one widens to fit the grid.
 function TestimonialsSection() {
     if (TESTIMONIALS.length === 0) return null;
 
     return (
         <section className="py-20 sm:py-28 border-t border-foreground/10" id="testimonials">
-            <div className="mx-auto max-w-5xl px-6">
-                <SectionHeading eyebrow="Testimonials" title="What users found" />
-                <div className="grid gap-6 md:grid-cols-3">
-                    {TESTIMONIALS.map((t) => (
-                        <figure
-                            key={t.name}
-                            className="flex flex-col rounded-2xl border border-foreground/10 bg-foreground/2 p-6"
-                        >
-                            <blockquote className="flex-1 text-sm text-foreground/80 leading-relaxed">
-                                &ldquo;{t.quote}&rdquo;
-                            </blockquote>
-                            <figcaption className="mt-5">
-                                <p className="text-sm font-semibold text-foreground">{t.name}</p>
-                                <p className="text-xs text-foreground/60">{t.detail}</p>
-                            </figcaption>
-                        </figure>
-                    ))}
-                </div>
+            <div className={`mx-auto px-6 ${TESTIMONIALS.length === 1 ? "max-w-3xl" : "max-w-5xl"}`}>
+                <SectionHeading eyebrow="Testimonials" title="What users say" />
+                <Testimonials testimonials={TESTIMONIALS} className="max-w-none" />
             </div>
         </section>
     );
@@ -1116,10 +1102,10 @@ export default function HomePageClient({ latestBlogs }: { latestBlogs?: React.Re
             <IdentityShadowSection />
             <HowItWorksSection />
             <PrivacySection />
-            <TestimonialsSection />
             <PricingSection />
             <FAQSection />
             {latestBlogs}
+            <TestimonialsSection />
             <FinalCTA />
 
             <SiteFooter />
