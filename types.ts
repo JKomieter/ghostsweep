@@ -35,7 +35,7 @@ export interface UserService {
 }
 
 export type Category =
-    "Social Media" | "Streaming & Entertainment" | "Shopping & E-commerce" | "Financial & Payments" | "Productivity & Work" | "Travel & Transportation" | "Food & Delivery" | "Gaming" | "Health & Fitness" | "News & Media" | "Email & Communication" | "Other" | "All" | "Newsletter"
+    "Social Media" | "Streaming & Entertainment" | "Shopping & E-commerce" | "Financial & Payments" | "Productivity & Work" | "Travel & Transportation" | "Food & Delivery" | "Gaming" | "Health & Fitness" | "News & Media" | "Email & Communication" | "Cloud & Storage" | "Developer & Tech" | "AI Tools" | "Security & Privacy" | "Dating" | "Education" | "Government & Identity" | "Telecom & Utilities" | "Other" | "All" | "Newsletter"
 
 
 export type NotificationType =
