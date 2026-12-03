@@ -1,8 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { refreshAccessToken, tokenStillValid } from "@/utils/refresh_access_token";
-import sendEmail from "@/utils/send_email";
+import sendEmail, { GmailSendError } from "@/utils/send_email";
 import { createClient } from "@/utils/supabase/server";
-import { decryptToken, encryptToken } from "@/utils/token_crypto";
+import { getUserPlan } from "@/lib/entitlements";
+import { upgradeRequired } from "@/lib/free-preview";
+import { getGmailSender, GmailSenderError } from "@/lib/gmail-sender";
+import { getThread, inboundSince, replyHeaders, type ThreadMessage } from "@/lib/gmail-thread";
 import { NextRequest, NextResponse } from "next/server";
 
 const ALLOWED_FOLLOWUP_STATUSES = ["sent", "received", "needs_verification", "in_progress"] as const;
@@ -21,6 +23,9 @@ export async function POST(req: NextRequest) {
     if (userError || !user) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const { hasPaidAccess } = await getUserPlan(supabase, user.id);
+    if (!hasPaidAccess) return upgradeRequired("Follow-ups are available on Buster and Pro plans.");
 
     let body: any;
     try {
@@ -48,7 +53,7 @@ export async function POST(req: NextRequest) {
     const { data: deletionRequest, error: drError } = await supabase
         .from("deletion_requests")
         .select(
-            "id, user_id, user_service_id, deletion_method, receiver_email, template_used, status, follow_up_count, thread_id, sent_at, next_follow_up_at"
+            "id, user_id, user_service_id, deletion_method, sender_email, receiver_email, template_used, status, follow_up_count, thread_id, sent_at, next_follow_up_at, last_follow_up_at, last_reply_check_at"
         )
         .eq("id", deletion_request_id)
         .eq("user_id", user.id)
@@ -94,23 +99,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Send the initial deletion request before following up" }, { status: 400 });
     }
 
-    // 3) Load Gmail connection
-    const { data: gmailAccount, error: gaError } = await supabase
-        .from("gmail_accounts")
-        .select("user_id, gmail_address, access_token_encrypted, refresh_token_encrypted, token_expires_at")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-    if (gaError) {
-        console.error("Failed to load gmail account:", gaError);
-        return NextResponse.json({ error: "Failed to load Gmail connection" }, { status: 500 });
-    }
-
-    if (!gmailAccount) {
-        return NextResponse.json({ error: "Reconnect Gmail to send follow-ups" }, { status: 400 });
-    }
-
-    // 4) Load playbook (still useful to validate that service supports email + has deletion_email)
+    // 4) Load the service name for the subject line
     const { data: userService, error: usErr } = await supabase
         .from("user_services")
         .select("id, service_id, service:services(id, name, domain)")
@@ -127,55 +116,20 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Service not found for this request" }, { status: 400 });
     }
 
-    const { data: playbook, error: pbErr } = await supabase
-        .from("service_deletion_playbooks")
-        .select("service_id, deletion_method, deletion_email")
-        .eq("service_id", userService.service_id)
-        .maybeSingle();
-
-    if (pbErr) {
-        console.error("Failed to load playbook:", pbErr);
-        return NextResponse.json({ error: "Failed to load deletion playbook" }, { status: 500 });
+    // 5) Send from the mailbox the original request came from (thread IDs belong to one mailbox)
+    if (!deletionRequest.sender_email) {
+        return NextResponse.json({ error: "This request wasn't sent from GhostSweep, so it can't be followed up here" }, { status: 400 });
     }
 
-    if (!playbook || playbook.deletion_method !== "email" || !playbook.deletion_email) {
-        return NextResponse.json(
-            { error: "This service does not support email follow-ups yet" },
-            { status: 400 }
-        );
-    }
-
-    // 5) Decrypt tokens + refresh if needed
-    let accessToken: string;
-    let refreshToken: string;
-
+    let sender: { gmailAddress: string; accessToken: string };
     try {
-        accessToken = decryptToken(gmailAccount.access_token_encrypted);
-        refreshToken = decryptToken(gmailAccount.refresh_token_encrypted);
+        sender = await getGmailSender(supabase, user.id, deletionRequest.sender_email);
     } catch (e) {
-        console.error("Token decrypt failed:", e);
-        return NextResponse.json({ error: "Reconnect Gmail to continue" }, { status: 400 });
-    }
-
-    if (!tokenStillValid(gmailAccount.token_expires_at)) {
-        try {
-            const refreshed = await refreshAccessToken(refreshToken);
-            accessToken = refreshed.access_token;
-            
-            // Persist the refreshed access token and new expiry time
-            const newExpiresAt = new Date(Date.now() + Number(refreshed.expires_in) * 1000).toISOString();
-            await supabase
-                .from("gmail_accounts")
-                .update({ 
-                    token_expires_at: newExpiresAt,
-                    access_token_encrypted: encryptToken(accessToken),
-                })
-                .eq("user_id", user.id)
-                .eq("gmail_address", gmailAccount.gmail_address);
-        } catch (e) {
-            console.error("Token refresh failed:", e);
-            return NextResponse.json({ error: "Reconnect Gmail to continue" }, { status: 400 });
+        if (e instanceof GmailSenderError) {
+            return NextResponse.json({ error: e.message, code: e.code }, { status: 400 });
         }
+        console.error("Failed to load Gmail sender:", e);
+        return NextResponse.json({ error: "Failed to load Gmail connection" }, { status: 500 });
     }
 
     // 6) Build follow-up email (NOW uses the edited body from the dialog)
@@ -186,21 +140,48 @@ export async function POST(req: NextRequest) {
 
     const followUpNumber = (deletionRequest.follow_up_count ?? 0) + 1;
 
-    const subject = `Follow-up: Data deletion request (${serviceName})`;
+    // Read the thread: don't nudge a service that has answered, and reply in-thread
+    let thread: ThreadMessage[] = [];
+    try {
+        thread = await getThread(sender.accessToken, deletionRequest.thread_id);
+    } catch (e) {
+        console.warn("Couldn't read deletion request thread, sending unthreaded:", e);
+    }
+    const seenUntil = Math.max(
+        Date.parse(deletionRequest.last_follow_up_at || deletionRequest.sent_at || "") || 0,
+        Date.parse(deletionRequest.last_reply_check_at || "") || 0,
+    );
+    if (inboundSince(thread, sender.gmailAddress, seenUntil).length > 0) {
+        return NextResponse.json(
+            { error: `${serviceName} has replied. Check your inbox before following up.`, code: "SERVICE_REPLIED" },
+            { status: 409 }
+        );
+    }
+    const reply = thread.length
+        ? replyHeaders(thread)
+        : { subject: `Follow-up: Data deletion request (${serviceName})`, inReplyTo: undefined, references: undefined };
 
     const followUpBody = providedBody.trim();
 
     // 7) Send the follow-up
     try {
         await sendEmail({
-            accessToken,
-            from: gmailAccount.gmail_address,
-            to: playbook.deletion_email,
-            subject,
+            accessToken: sender.accessToken,
+            from: sender.gmailAddress,
+            to: deletionRequest.receiver_email, // whoever received the original request
+            subject: reply.subject,
             body: followUpBody,
-            threadId: deletionRequest.thread_id,
+            threadId: thread.length ? deletionRequest.thread_id : undefined,
+            inReplyTo: reply.inReplyTo,
+            references: reply.references,
         });
     } catch (e: any) {
+        if (e instanceof GmailSendError && (e.status === 401 || e.status === 403)) {
+            return NextResponse.json(
+                { error: `Reconnect ${sender.gmailAddress} to give GhostSweep permission to send.`, code: "RECONNECT_GMAIL" },
+                { status: 400 }
+            );
+        }
         console.error("sendEmail failed:", e);
         return NextResponse.json({ error: "Failed to send follow-up email" }, { status: 500 });
     }
@@ -213,6 +194,7 @@ export async function POST(req: NextRequest) {
         .update({
             follow_up_count: followUpNumber,
             status: "sent",
+            last_follow_up_at: now,
             updated_at: now,
             next_follow_up_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // e.g., 7 days later
         })

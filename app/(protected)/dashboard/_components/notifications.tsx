@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { Bell, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,7 @@ type NotificationsResponse = {
 
 export default function NotificationDropdown() {
     const queryClient = useQueryClient()
+    const router = useRouter();
 
     const { data, isLoading, isError } = useQuery<NotificationsResponse>({
         queryKey: ["notifications", "latest"],
@@ -133,8 +135,15 @@ export default function NotificationDropdown() {
                                 "flex flex-col items-start gap-1 px-3 py-2.5 focus:bg-foreground/5",
                                 !n.read && "bg-foreground/3"
                             )}
-                            // later you can onClick → open details / mark as read
-                            onSelect={(e) => e.preventDefault()}
+                            // Deletion updates open their account page; others stay put
+                            onSelect={(e) => {
+                                const accountId = n.metadata?.user_service_id;
+                                if (n.type === "deletion_status_update" && accountId) {
+                                    router.push(`/dashboard/accounts/${accountId}`);
+                                } else {
+                                    e.preventDefault();
+                                }
+                            }}
                         >
                             <div className="flex w-full items-start justify-between gap-2">
                                 <div className="text-xs font-medium text-foreground">
@@ -176,6 +185,8 @@ function prettyTypeLabel(type: string): string {
             return "New account detected";
         case "privacy_status_changed":
             return "Privacy request updated";
+        case "deletion_status_update":
+            return "Deletion request";
         case "gmail_disconnected":
             return "Gmail disconnected";
         case "plan_upgraded":
