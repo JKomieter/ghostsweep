@@ -45,6 +45,7 @@ import { formatDate } from "@/utils/format_date";
 import DeletionEmailModal from "./deletion_email_modal";
 import DeletionRequestCard, { type DeletionRequestDetails } from "../deletion_requests/deletion_request_card";
 import { emailDeadEnd } from "@/lib/deletion-status";
+import type { EmailTrust } from "@/lib/playbook-trust";
 import { usePaywall, UpgradeRequiredError, throwIfUpgradeRequired } from "../upgrade_paywall";
 
 type DeletionPlaybook = {
@@ -60,6 +61,9 @@ type DeletionPlaybook = {
     identity_verification_notes: string | null;
     subject_suggestion: string | null;
     confidence: number | null;
+    verified_at: string | null;
+    email_status: "unchecked" | "confirmed" | "bounced" | "unmonitored" | null;
+    email_trust: EmailTrust | null;
 };
 
 type DeletionRequest = DeletionRequestDetails;
@@ -590,7 +594,7 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                                     {account.playbook.deletion_difficulty === "hard" && "Hard"}
                                                 </Badge>
                                             )}
-                                            {account.playbook.confidence !== null && account.playbook.confidence >= 0.8 && (
+                                            {(account.playbook.verified_at || account.playbook.email_status === "confirmed") && (
                                                 <Badge variant="outline" className="border-emerald-500/30 text-emerald-600 dark:text-emerald-400">
                                                     Verified
                                                 </Badge>
@@ -611,7 +615,10 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                                     Open Deletion Page
                                                 </Button>
                                             )}
-                                            {account.playbook.deletion_email && !isRequestActive(account.deletion_request) && !emailDeadEnd(account.deletion_request) && (
+                                            {account.playbook.deletion_email &&
+                                                account.playbook.email_trust !== "dead" &&
+                                                !isRequestActive(account.deletion_request) &&
+                                                !emailDeadEnd(account.deletion_request) && (
                                                 <Button
                                                     variant="outline"
                                                     className="gap-2"

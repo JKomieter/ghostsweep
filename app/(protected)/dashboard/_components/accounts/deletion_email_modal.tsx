@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { AlertTriangle } from "lucide-react";
 import {
     Dialog,
     DialogContent,
@@ -19,6 +20,7 @@ import Input from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { buildDeletionEmail, COUNTRIES } from "@/lib/deletion-request-template";
 import { usePaywall } from "../upgrade_paywall";
+import { canSendTo, type EmailTrust } from "@/lib/playbook-trust";
 
 type DeletionPlaybook = {
     id: string;
@@ -33,6 +35,9 @@ type DeletionPlaybook = {
     identity_verification_notes: string | null;
     subject_suggestion: string | null;
     confidence: number | null;
+    verified_at: string | null;
+    email_status: "unchecked" | "confirmed" | "bounced" | "unmonitored" | null;
+    email_trust: EmailTrust | null;
 };
 
 interface Props {
@@ -234,7 +239,10 @@ export default function DeletionEmailModal({
     const showProfileStep = !profileQuery.isPending && !profileQuery.isError && (!profile || editingProfile);
     const hasDraft = !!subject.trim() && !!body.trim();
     const compose = toAddress && hasDraft ? composeLink(emailProvider, userEmail, toAddress, subject, body) : null;
-    const canSend = senderConnected && !!toAddress && hasDraft && !send.isPending;
+    // An address we can't vouch for is the user's call to send, not ours
+    const trusted = canSendTo(playbook?.email_trust ?? null);
+    const unverified = !!toAddress && !trusted;
+    const canSend = senderConnected && trusted && !!toAddress && hasDraft && !send.isPending;
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -309,6 +317,15 @@ export default function DeletionEmailModal({
                                 <div className="rounded-md border border-foreground/10 bg-background/60 px-3 py-2 font-mono text-[11px] text-emerald-800 dark:text-emerald-200">
                                     {toAddress || "No deletion email in playbook yet"}
                                 </div>
+                                {unverified && (
+                                    <p className="flex items-start gap-1.5 rounded-md border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-[11px] leading-relaxed text-amber-800 dark:text-amber-300">
+                                        <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
+                                        <span>
+                                            We haven&apos;t confirmed this address belongs to {serviceName}. Check it on their privacy
+                                            policy before you send.
+                                        </span>
+                                    </p>
+                                )}
                             </div>
 
                             <div className="space-y-1">
@@ -346,7 +363,9 @@ export default function DeletionEmailModal({
                         {/* Actions */}
                         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <p className="text-[11px] text-muted-foreground max-w-xs">
-                                {senderConnected
+                                {unverified
+                                    ? "Once you've checked the address, send this yourself from your email app."
+                                    : senderConnected
                                     ? `Sent from ${userEmail}. If they don't reply, we'll follow up after 7, 14 and 30 days.`
                                     : emailProvider === "gmail"
                                       ? `${userEmail ?? "This address"} isn't connected to GhostSweep, so we can't send from it. Reconnect it in Settings, or send this yourself.`
@@ -365,7 +384,7 @@ export default function DeletionEmailModal({
                                         {emailProvider === "gmail" ? "Open in Gmail" : "Open in email app"}
                                     </Button>
                                 )}
-                                {senderConnected && (
+                                {senderConnected && trusted && (
                                     <Button size="sm" onClick={() => send.mutate()} disabled={!canSend}>
                                         {send.isPending ? (
                                             <span className="flex items-center gap-2">

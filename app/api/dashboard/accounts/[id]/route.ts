@@ -1,5 +1,6 @@
 import { createClient } from "@/utils/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
+import { emailTrust } from "@/lib/playbook-trust";
 
 export async function GET(
   req: NextRequest,
@@ -71,7 +72,9 @@ export async function GET(
         data_deletion_info,
         identity_verification_notes,
         subject_suggestion,
-        confidence
+        confidence,
+        verified_at,
+        email_status
       `)
       .eq("service_id", userService.service_id)
       .maybeSingle(),
@@ -155,6 +158,9 @@ export async function GET(
       identity_verification_notes: playbook.identity_verification_notes,
       subject_suggestion: playbook.subject_suggestion,
       confidence: playbook.confidence,
+      verified_at: playbook.verified_at,
+      email_status: playbook.email_status,
+      email_trust: emailTrust(playbook, service?.domain),
     } : null,
     deletion_request: deletionRequest ? {
       id: deletionRequest.id,

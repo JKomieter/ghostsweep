@@ -6,6 +6,7 @@ import sendEmail, { GmailSendError } from "@/utils/send_email";
 import { getUserPlan } from "@/lib/entitlements";
 import { upgradeRequired } from "@/lib/free-preview";
 import { getGmailSender, GmailSenderError } from "@/lib/gmail-sender";
+import { canSendTo, emailTrust } from "@/lib/playbook-trust";
 
 const MAX_SUBJECT = 300;
 const MAX_BODY = 10_000;
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
     // The service must belong to this user; it also tells us which mailbox the account uses
     const { data: userService } = await supabase
         .from("user_services")
-        .select("id, service_id, email, email_provider")
+        .select("id, service_id, email, email_provider, services(domain)")
         .eq("id", userServiceId)
         .eq("user_id", user.id)
         .maybeSingle();
@@ -73,12 +74,22 @@ export async function POST(req: NextRequest) {
     // The recipient always comes from the playbook, never from the client
     const { data: playbook } = await supabase
         .from("service_deletion_playbooks")
-        .select("deletion_email")
+        .select("deletion_email, verified_at, email_status")
         .eq("service_id", userService.service_id)
         .maybeSingle();
     const receiver = playbook?.deletion_email?.trim();
     if (!receiver || !EMAIL_RE.test(receiver)) {
         return fail(400, "We don't have a deletion email address for this service yet.", "NO_DELETION_EMAIL");
+    }
+    // Never send on the user's behalf to an address that bounced or that we can't vouch for
+    const service = userService.services as { domain?: string | null } | { domain?: string | null }[] | null;
+    const serviceDomain = (Array.isArray(service) ? service[0] : service)?.domain ?? null;
+    const trust = emailTrust(playbook, serviceDomain);
+    if (trust === "dead") {
+        return fail(400, "That address doesn't take deletion requests. Use their deletion page or account settings instead.", "EMAIL_DEAD");
+    }
+    if (!canSendTo(trust)) {
+        return fail(400, "We haven't confirmed this address belongs to the service, so we won't send from your Gmail. You can still send it yourself.", "UNTRUSTED_EMAIL");
     }
 
     let sender: { gmailAddress: string; accessToken: string };
