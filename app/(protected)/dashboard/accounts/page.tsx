@@ -9,7 +9,10 @@ import AccountsPageTitle from "../_components/accounts/accounts_page_title";
 import AccountsMetrics from "../_components/accounts/accounts_metrics";
 import PrivacyScoreCard from "../_components/accounts/privacy_score_card";
 import AccountsOverviewSkeleton from "../_components/accounts/accounts_overview_skeleton";
-import DeletionRequestsTable from "../_components/user_services/service_tabs/deletion_requests_table";
+import DeletionRequestsTable, {
+    type DeletionFilter,
+    type DeletionRequestsResult,
+} from "../_components/user_services/service_tabs/deletion_requests_table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type StatusFilter = "all" | "breached" | "unused" | "deleted";
@@ -34,6 +37,10 @@ function AccountsPageContent() {
     const [emailFilter, setEmailFilter] = useState(searchParams.get("email") || "all");
     const [whitelistedFilter, setWhitelistedFilter] = useState(searchParams.get("whitelisted") || "");
     const [deletionsPage, setDeletionsPage] = useState(1);
+    const [deletionsFilter, setDeletionsFilter] = useState<DeletionFilter>(() => {
+        const f = searchParams.get("deletions");
+        return f === "attention" || f === "open" || f === "done" ? f : "all";
+    });
 
     // Sync filter changes to URL
     useEffect(() => {
@@ -44,10 +51,11 @@ function AccountsPageContent() {
         if (search) params.set("search", search);
         if (emailFilter !== "all") params.set("email", emailFilter);
         if (whitelistedFilter) params.set("whitelisted", whitelistedFilter);
+        if (activeTab === "deletions" && deletionsFilter !== "all") params.set("deletions", deletionsFilter);
         
         const newUrl = params.toString() ? `?${params.toString()}` : "";
         router.replace(`/dashboard/accounts${newUrl}`, { scroll: false });
-    }, [activeTab, status, sort, search, emailFilter, whitelistedFilter, router]);
+    }, [activeTab, status, sort, search, emailFilter, whitelistedFilter, deletionsFilter, router]);
 
     // Fetch accounts data
     const { data: accountsResult, status: accountsStatus } = useQuery({
@@ -69,10 +77,12 @@ function AccountsPageContent() {
     });
 
     // Fetch deletion requests data for second tab
-    const { data: deletionRequestsResult, status: deletionRequestsStatus } = useQuery({
-        queryKey: ["deletion_requests", deletionsPage],
+    const { data: deletionRequestsResult, status: deletionRequestsStatus } = useQuery<DeletionRequestsResult>({
+        queryKey: ["deletion_requests", deletionsFilter, deletionsPage],
         queryFn: async () => {
-            const res = await fetch(`/api/deletion_requests?page=${deletionsPage}&pageSize=${DELETIONS_PAGE_SIZE}`);
+            const res = await fetch(
+                `/api/deletion_requests?page=${deletionsPage}&pageSize=${DELETIONS_PAGE_SIZE}&filter=${deletionsFilter}`
+            );
             if (!res.ok) throw new Error("Failed to fetch deletion requests");
             return res.json();
         },
@@ -154,6 +164,11 @@ function AccountsPageContent() {
                                 page={deletionsPage}
                                 pageSize={DELETIONS_PAGE_SIZE}
                                 onPageChange={setDeletionsPage}
+                                filter={deletionsFilter}
+                                onFilterChange={(f) => {
+                                    setDeletionsFilter(f);
+                                    setDeletionsPage(1);
+                                }}
                             />
                         )}
                     </TabsContent>

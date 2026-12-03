@@ -77,7 +77,7 @@ export async function GET(
       .maybeSingle(),
     supabase
       .from("deletion_requests")
-      .select("id, status, created_at, sent_at, completed_at, follow_up_count, deletion_method, next_follow_up_at, receiver_email")
+      .select("id, status, created_at, sent_at, completed_at, follow_up_count, deletion_method, next_follow_up_at, receiver_email, sender_email, last_follow_up_at, last_reply_at, last_reply_category, last_reply_message_id, thread_id")
       .eq("user_id", user.id)
       .eq("user_service_id", id)
       .maybeSingle(),
@@ -166,6 +166,12 @@ export async function GET(
       deletion_method: deletionRequest.deletion_method,
       next_follow_up_at: deletionRequest.next_follow_up_at,
       receiver_email: deletionRequest.receiver_email,
+      sender_email: deletionRequest.sender_email,
+      last_follow_up_at: deletionRequest.last_follow_up_at,
+      last_reply_at: deletionRequest.last_reply_at,
+      last_reply_category: deletionRequest.last_reply_category,
+      last_reply_message_id: deletionRequest.last_reply_message_id,
+      thread_id: deletionRequest.thread_id,
     } : null,
   };
 

@@ -43,6 +43,8 @@ import {
 
 import { formatDate } from "@/utils/format_date";
 import DeletionEmailModal from "./deletion_email_modal";
+import DeletionRequestCard, { type DeletionRequestDetails } from "../deletion_requests/deletion_request_card";
+import { emailDeadEnd } from "@/lib/deletion-status";
 import { usePaywall, UpgradeRequiredError, throwIfUpgradeRequired } from "../upgrade_paywall";
 
 type DeletionPlaybook = {
@@ -60,17 +62,7 @@ type DeletionPlaybook = {
     confidence: number | null;
 };
 
-type DeletionRequest = {
-    id: string;
-    status: string;
-    created_at: string;
-    sent_at: string | null;
-    completed_at: string | null;
-    follow_up_count: number | null;
-    deletion_method: string | null;
-    next_follow_up_at: string | null;
-    receiver_email: string | null;
-};
+type DeletionRequest = DeletionRequestDetails;
 
 /** A request that's already out (or the account is marked deleted), so it shouldn't be sent again. */
 function isRequestActive(r: DeletionRequest | null | undefined) {
@@ -535,68 +527,12 @@ export default function AccountDetailsPage({ accountId }: Props) {
 
                 {/* Deletion Tab */}
                 <TabsContent value="deletion" className="space-y-6 mt-6">
-                    {/* Deletion Request Status Banner */}
                     {account.deletion_request && (
-                        <Card className="border-foreground/10 bg-card">
-                            <CardHeader className="pb-3">
-                                <CardTitle className="text-lg flex items-center gap-2">
-                                    Deletion Request
-                                    <Badge variant="outline" className={`ml-2 ${
-                                        account.deletion_request.status === "completed" ? "border-emerald-500/30 text-emerald-600 dark:text-emerald-400" :
-                                        account.deletion_request.status === "sent" || account.deletion_request.status === "received" ? "border-blue-500/30 text-blue-600 dark:text-blue-400" :
-                                        account.deletion_request.status === "in_progress" || account.deletion_request.status === "needs_verification" ? "border-amber-500/30 text-amber-700 dark:text-amber-400" :
-                                        account.deletion_request.status === "failed" || account.deletion_request.status === "expired" ? "border-red-500/30 text-red-600 dark:text-red-400" :
-                                        "border-foreground/30 text-muted-foreground"
-                                    }`}>
-                                        {account.deletion_request.status === "drafted" && "Drafted"}
-                                        {account.deletion_request.status === "sent" && "Sent"}
-                                        {account.deletion_request.status === "received" && "Received"}
-                                        {account.deletion_request.status === "needs_verification" && "Needs Verification"}
-                                        {account.deletion_request.status === "in_progress" && "In Progress"}
-                                        {account.deletion_request.status === "completed" && "Completed"}
-                                        {account.deletion_request.status === "failed" && "Failed"}
-                                        {account.deletion_request.status === "expired" && "Expired"}
-                                    </Badge>
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-3">
-                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                                    <div>
-                                        <p className="text-foreground/50">Created</p>
-                                        <p className="text-foreground">{formatDate(account.deletion_request.created_at)}</p>
-                                    </div>
-                                    {account.deletion_request.sent_at && (
-                                        <div>
-                                            <p className="text-foreground/50">Sent</p>
-                                            <p className="text-foreground">{formatDate(account.deletion_request.sent_at)}</p>
-                                        </div>
-                                    )}
-                                    {account.deletion_request.completed_at && (
-                                        <div>
-                                            <p className="text-foreground/50">Completed</p>
-                                            <p className="text-foreground">{formatDate(account.deletion_request.completed_at)}</p>
-                                        </div>
-                                    )}
-                                    {account.deletion_request.follow_up_count !== null && account.deletion_request.follow_up_count > 0 && (
-                                        <div>
-                                            <p className="text-foreground/50">Follow-ups</p>
-                                            <p className="text-foreground">{account.deletion_request.follow_up_count}</p>
-                                        </div>
-                                    )}
-                                    {account.deletion_request.status === "sent" && account.deletion_request.next_follow_up_at && (
-                                        <div>
-                                            <p className="text-foreground/50">Next follow-up</p>
-                                            <p className="text-foreground">{formatDate(account.deletion_request.next_follow_up_at)}</p>
-                                        </div>
-                                    )}
-                                </div>
-                                {account.deletion_request.receiver_email && (
-                                    <p className="text-xs text-foreground/50">
-                                        Sent to <span className="font-mono text-foreground/70">{account.deletion_request.receiver_email}</span>
-                                    </p>
-                                )}
-                            </CardContent>
-                        </Card>
+                        <DeletionRequestCard
+                            request={account.deletion_request}
+                            serviceName={account.name}
+                            deletionUrl={account.playbook?.deletion_url ?? null}
+                        />
                     )}
 
                     <Card className="border-foreground/10 bg-card">
@@ -675,7 +611,7 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                                     Open Deletion Page
                                                 </Button>
                                             )}
-                                            {account.playbook.deletion_email && !isRequestActive(account.deletion_request) && (
+                                            {account.playbook.deletion_email && !isRequestActive(account.deletion_request) && !emailDeadEnd(account.deletion_request) && (
                                                 <Button
                                                     variant="outline"
                                                     className="gap-2"
