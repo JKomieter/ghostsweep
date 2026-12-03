@@ -49,8 +49,9 @@ type DeletionPlaybook = {
     id: string;
     deletion_url: string | null;
     deletion_email: string | null;
-    deletion_method: "self_service" | "email" | "form" | "support" | "not_possible" | "manual" | null;
-    deletion_difficulty: "easy" | "medium" | "hard" | "very_hard" | null;
+    // Mirrors the deletion_method / deletion_difficulty enums in the database
+    deletion_method: "email" | "link" | "manual" | null;
+    deletion_difficulty: "easy" | "medium" | "hard" | null;
     steps: Array<string | { step: number; title: string; description: string }> | null;
     data_retention_notes: string | null;
     data_deletion_info: string | null;
@@ -615,11 +616,8 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                     {account.playbook && (
                                         <div className="flex flex-wrap items-center gap-3 p-4 rounded-lg bg-blue-500/10 border border-blue-500/20">
                                             <Badge variant="outline" className="border-blue-500/30 text-blue-600 dark:text-blue-400">
-                                                {account.playbook.deletion_method === "self_service" && "Self Service"}
+                                                {account.playbook.deletion_method === "link" && "Self Service"}
                                                 {account.playbook.deletion_method === "email" && "Email Required"}
-                                                {account.playbook.deletion_method === "form" && "Form Submission"}
-                                                {account.playbook.deletion_method === "support" && "Contact Support"}
-                                                {account.playbook.deletion_method === "not_possible" && "Not Possible"}
                                                 {account.playbook.deletion_method === "manual" && "Manual Process"}
                                                 {!account.playbook.deletion_method && "Unknown Method"}
                                             </Badge>
@@ -628,12 +626,10 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                                     ${account.playbook.deletion_difficulty === "easy" ? "border-emerald-500/30 text-emerald-600 dark:text-emerald-400" : ""}
                                                     ${account.playbook.deletion_difficulty === "medium" ? "border-amber-500/30 text-amber-700 dark:text-amber-400" : ""}
                                                     ${account.playbook.deletion_difficulty === "hard" ? "border-orange-500/30 text-orange-700 dark:text-orange-400" : ""}
-                                                    ${account.playbook.deletion_difficulty === "very_hard" ? "border-red-500/30 text-red-600 dark:text-red-400" : ""}
                                                 `}>
                                                     {account.playbook.deletion_difficulty === "easy" && "Easy"}
                                                     {account.playbook.deletion_difficulty === "medium" && "Medium Difficulty"}
                                                     {account.playbook.deletion_difficulty === "hard" && "Hard"}
-                                                    {account.playbook.deletion_difficulty === "very_hard" && "Very Hard"}
                                                 </Badge>
                                             )}
                                             {account.playbook.confidence !== null && account.playbook.confidence >= 0.8 && (

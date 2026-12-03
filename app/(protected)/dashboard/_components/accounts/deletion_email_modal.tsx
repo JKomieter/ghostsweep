@@ -12,17 +12,15 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
-import { Spinner } from "@/components/ui/spinner";
 import Input from "@/components/ui/input";
 
 type DeletionPlaybook = {
     id: string;
     deletion_url: string | null;
     deletion_email: string | null;
-    deletion_method: "self_service" | "email" | "form" | "support" | "not_possible" | "manual" | null;
-    deletion_difficulty: "easy" | "medium" | "hard" | "very_hard" | null;
+    // Mirrors the deletion_method / deletion_difficulty enums in the database
+    deletion_method: "email" | "link" | "manual" | null;
+    deletion_difficulty: "easy" | "medium" | "hard" | null;
     steps: Array<string | { step: number; title: string; description: string }> | null;
     data_retention_notes: string | null;
     data_deletion_info: string | null;
@@ -43,15 +41,31 @@ interface Props {
     playbook: DeletionPlaybook | null;
 }
 
-type TemplateQueryResult = {
-    subject: string;
-    body: string;
-};
+// A plain draft the user reviews and sends from Gmail themselves.
+// To be replaced by a jurisdiction-specific template once GhostSweep sends requests itself.
+function buildDraft(serviceName: string, accountEmail: string | null, subjectSuggestion: string | null) {
+    const subject = subjectSuggestion?.trim() || `Request to delete my ${serviceName} account and personal data`;
+    const body = [
+        `Hello ${serviceName} team,`,
+        "",
+        `I'm writing to request that you delete my ${serviceName} account and all personal data you hold about me.`,
+        ...(accountEmail ? ["", `The account is registered to this email address: ${accountEmail}`] : []),
+        "",
+        "I'm making this request under applicable data protection law, including Article 17 of the GDPR (right to erasure) and the California Consumer Privacy Act (right to delete), where they apply.",
+        "",
+        "Please:",
+        "- Delete my account and the personal data associated with it",
+        "- Confirm in writing once the deletion is complete",
+        "- Let me know if you need anything further to verify my identity",
+        "",
+        "Thank you,",
+    ].join("\n");
+    return { subject, body };
+}
 
 export default function DeletionEmailModal({
     open,
     onOpenChange,
-    accountId,
     serviceName,
     domain,
     category,
@@ -61,101 +75,36 @@ export default function DeletionEmailModal({
 }: Props) {
     const toAddress = playbook?.deletion_email ?? "";
 
-    // Fetch email template
-    const { data: template, status } = useQuery<TemplateQueryResult>({
-        queryKey: ["deletion_template", accountId],
-        enabled: open && !!accountId,
-        queryFn: async () => {
-            const res = await fetch(`/api/template/${accountId}`);
-            if (!res.ok) throw new Error("Failed to fetch deletion email template");
-            return res.json();
-        },
-        refetchOnWindowFocus: false,
-    });
-
-    const isLoadingTemplate = status === "pending";
-    const isErrorTemplate = status === "error";
-
-    // Editable fields
+    // Editable fields, re-seeded from the draft each time the dialog opens (edits survive re-renders)
     const [subject, setSubject] = React.useState("");
     const [body, setBody] = React.useState("");
+    const [wasOpen, setWasOpen] = React.useState(false);
 
-    // Prevent overwriting user edits if template refetches
-    const didInitRef = React.useRef(false);
-
-    React.useEffect(() => {
-        if (!open) {
-            didInitRef.current = false;
-            setSubject("");
-            setBody("");
-            return;
+    if (open !== wasOpen) {
+        setWasOpen(open);
+        if (open) {
+            const draft = buildDraft(serviceName, userEmail, playbook?.subject_suggestion ?? null);
+            setSubject(draft.subject);
+            setBody(draft.body);
         }
+    }
 
-        if (!template) return;
-        if (didInitRef.current) return;
-
-        setSubject(template.subject ?? "");
-        setBody(template.body ?? "");
-        didInitRef.current = true;
-    }, [open, template]);
-
-    // Gmail compose URL fallback
+    // Gmail compose URL. authuser opens the compose window in the account that owns
+    // this service, not whichever Google account is the browser's default.
     const composeUrl =
-        subject && body && toAddress
+        subject.trim() && body.trim() && toAddress
             ? (() => {
                   const params = new URLSearchParams({
+                      view: "cm",
+                      fs: "1",
                       to: toAddress,
                       su: subject,
                       body: body,
+                      ...(userEmail ? { authuser: userEmail } : {}),
                   });
-                  return `https://mail.google.com/mail/?view=cm&fs=1&${params.toString()}`;
+                  return `https://mail.google.com/mail/?${params.toString()}`;
               })()
             : "";
-
-    // Send email via API
-    // const sendMutation = useMutation({
-    //     mutationFn: async () => {
-    //         if (!accountId) throw new Error("Missing account ID");
-    //         if (!subject.trim() || !body.trim()) throw new Error("Subject/body required");
-    //         if (!toAddress) throw new Error("No deletion email found in playbook");
-
-    //         const res = await fetch("/api/gmail/send_deletion_email", {
-    //             method: "POST",
-    //             headers: { "Content-Type": "application/json" },
-    //             body: JSON.stringify({
-    //                 user_service_id: accountId,
-    //                 receiver_email: toAddress,
-    //                 subject: subject,
-    //                 template_used: body,
-    //             }),
-    //         });
-
-    //         const j = await res.json().catch(() => ({}));
-    //         if (!res.ok) throw new Error(j?.error || "Failed to send email");
-    //         return j;
-    //     },
-    //     onSuccess: async () => {
-    //         toast.success("Sent! We'll track replies for you.");
-    //         onOpenChange(false);
-
-    //         await queryClient.invalidateQueries({ queryKey: ["account_details", accountId] });
-    //         await queryClient.invalidateQueries({ queryKey: ["accounts"] });
-    //         await queryClient.invalidateQueries({ queryKey: ["deletion_requests"] });
-    //     },
-    //     onError: (e) => {
-    //         toast.error("Couldn't send email", {
-    //             description: e?.message ?? "Try again.",
-    //         });
-    //     },
-    // });
-
-    // const canSend =
-    //     !!accountId &&
-    //     !!toAddress &&
-    //     !isLoadingTemplate &&
-    //     !sendMutation.isPending &&
-    //     !!subject.trim() &&
-    //     !!body.trim();
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -194,12 +143,6 @@ export default function DeletionEmailModal({
                         <p className="text-xs text-muted-foreground">
                             We&apos;ve drafted this deletion request for you. Review it, then open it in Gmail and send it yourself.
                         </p>
-
-                        {isErrorTemplate && (
-                            <p className="text-[11px] text-red-600 dark:text-red-400">
-                                Couldn&apos;t load template. Try again, or use &quot;Open in Gmail&quot;.
-                            </p>
-                        )}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -228,21 +171,13 @@ export default function DeletionEmailModal({
                         <div className="text-xs text-muted-foreground">
                             Subject (editable)
                         </div>
-                        {isLoadingTemplate ? (
-                            <div className="rounded-md border border-foreground/10 bg-background/60 px-3 py-2 font-mono text-[11px] text-foreground">
-                                <div className="flex flex-row gap-2 items-center">
-                                    <Spinner className="h-3 w-3" /> Generating subject…
-                                </div>
-                            </div>
-                        ) : (
-                            <Input
-                                id="subject"
-                                value={subject}
-                                onChange={setSubject}
-                                className="bg-background/60 border-foreground/10 text-[11px] font-mono"
-                                placeholder="Subject will appear here"
-                            />
-                        )}
+                        <Input
+                            id="subject"
+                            value={subject}
+                            onChange={setSubject}
+                            className="bg-background/60 border-foreground/10 text-[11px] font-mono"
+                            placeholder="Subject"
+                        />
                     </div>
                 </div>
 
@@ -252,20 +187,12 @@ export default function DeletionEmailModal({
                         Email body (editable)
                     </div>
 
-                    {isLoadingTemplate ? (
-                        <div className="rounded-md border border-foreground/10 bg-background/70 p-3 text-[11px] text-foreground font-mono">
-                            <div className="flex flex-row items-center gap-2">
-                                <Spinner className="h-4 w-4" /> Generating deletion request template…
-                            </div>
-                        </div>
-                    ) : (
-                        <Textarea
-                            value={body}
-                            onChange={(e) => setBody(e.target.value)}
-                            className="min-h-[220px] max-h-64 bg-background/70 border-foreground/10 text-[11px] font-mono leading-relaxed text-foreground"
-                            placeholder="Email body will appear here."
-                        />
-                    )}
+                    <Textarea
+                        value={body}
+                        onChange={(e) => setBody(e.target.value)}
+                        className="min-h-[220px] max-h-64 bg-background/70 border-foreground/10 text-[11px] font-mono leading-relaxed text-foreground"
+                        placeholder="Email body"
+                    />
                 </div>
 
                 {/* Actions */}
@@ -275,26 +202,17 @@ export default function DeletionEmailModal({
                     </p>
 
                     <div className="flex gap-2">
-                        {/* <Button
-                            size="sm"
-                            className="shrink-0 bg-primary text-black hover:bg-primary/80"
-                            onClick={() => sendMutation.mutate()}
-                            disabled={!canSend}
-                        >
-                            {sendMutation.isPending ? (
-                                <div className="flex flex-row gap-2 items-center">
-                                    <Spinner className="h-4 w-4" /> Sending…
-                                </div>
-                            ) : (
-                                "Send with GhostSweep"
-                            )}
-                        </Button> */}
-
-                        <Link href={composeUrl || "#"} target="_blank" rel="noreferrer">
-                            <Button size="sm" variant="outline" disabled={!composeUrl}>
+                        {composeUrl ? (
+                            <Button size="sm" variant="outline" asChild>
+                                <a href={composeUrl} target="_blank" rel="noopener noreferrer">
+                                    Open in Gmail
+                                </a>
+                            </Button>
+                        ) : (
+                            <Button size="sm" variant="outline" disabled>
                                 Open in Gmail
                             </Button>
-                        </Link>
+                        )}
                     </div>
                 </div>
             </DialogContent>
