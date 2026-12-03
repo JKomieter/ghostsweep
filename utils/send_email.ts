@@ -12,15 +12,25 @@ function encodeSubject(subject: string): string {
         : `=?UTF-8?B?${Buffer.from(clean, "utf8").toString("base64")}?=`;
 }
 
-function makeRawEmail(opts: { from: string; to: string; subject: string; body: string }) {
-    // Minimal RFC 2822 email
+function makeRawEmail(opts: {
+    from: string;
+    to: string;
+    subject: string;
+    body: string;
+    inReplyTo?: string;
+    references?: string;
+}) {
+    // Minimal RFC 2822 email. In-Reply-To/References (plus a matching subject) keep replies in the thread.
     const lines = [
         `From: ${headerValue(opts.from)}`,
         `To: ${headerValue(opts.to)}`,
         `Subject: ${encodeSubject(opts.subject)}`,
+        ...(opts.inReplyTo ? [`In-Reply-To: ${headerValue(opts.inReplyTo)}`] : []),
+        ...(opts.references ? [`References: ${headerValue(opts.references)}`] : []),
         "MIME-Version: 1.0",
         'Content-Type: text/plain; charset="UTF-8"',
-        "Content-Transfer-Encoding: 7bit",
+        // 8bit: bodies can contain non-ASCII (names, "§" in the US legal wording)
+        "Content-Transfer-Encoding: 8bit",
         "",
         opts.body,
     ];
@@ -46,16 +56,20 @@ export default async function sendEmail({
     to,
     subject,
     body,
-    threadId, // Add threadId as an optional parameter
+    threadId,
+    inReplyTo,
+    references,
 }: {
     accessToken: string;
     from: string;
     to: string;
     subject: string;
     body: string;
-    threadId?: string; // Optional threadId for threading
+    threadId?: string;
+    inReplyTo?: string;
+    references?: string;
 }) {
-    const raw = makeRawEmail({ from, to, subject, body });
+    const raw = makeRawEmail({ from, to, subject, body, inReplyTo, references });
 
     const sendRes = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
         method: "POST",

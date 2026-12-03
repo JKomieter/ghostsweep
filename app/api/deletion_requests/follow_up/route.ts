@@ -4,6 +4,7 @@ import { createClient } from "@/utils/supabase/server";
 import { getUserPlan } from "@/lib/entitlements";
 import { upgradeRequired } from "@/lib/free-preview";
 import { getGmailSender, GmailSenderError } from "@/lib/gmail-sender";
+import { getThread, inboundSince, replyHeaders, type ThreadMessage } from "@/lib/gmail-thread";
 import { NextRequest, NextResponse } from "next/server";
 
 const ALLOWED_FOLLOWUP_STATUSES = ["sent", "received", "needs_verification", "in_progress"] as const;
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
     const { data: deletionRequest, error: drError } = await supabase
         .from("deletion_requests")
         .select(
-            "id, user_id, user_service_id, deletion_method, sender_email, receiver_email, template_used, status, follow_up_count, thread_id, sent_at, next_follow_up_at"
+            "id, user_id, user_service_id, deletion_method, sender_email, receiver_email, template_used, status, follow_up_count, thread_id, sent_at, next_follow_up_at, last_follow_up_at, last_reply_check_at"
         )
         .eq("id", deletion_request_id)
         .eq("user_id", user.id)
@@ -139,7 +140,26 @@ export async function POST(req: NextRequest) {
 
     const followUpNumber = (deletionRequest.follow_up_count ?? 0) + 1;
 
-    const subject = `Follow-up: Data deletion request (${serviceName})`;
+    // Read the thread: don't nudge a service that has answered, and reply in-thread
+    let thread: ThreadMessage[] = [];
+    try {
+        thread = await getThread(sender.accessToken, deletionRequest.thread_id);
+    } catch (e) {
+        console.warn("Couldn't read deletion request thread, sending unthreaded:", e);
+    }
+    const seenUntil = Math.max(
+        Date.parse(deletionRequest.last_follow_up_at || deletionRequest.sent_at || "") || 0,
+        Date.parse(deletionRequest.last_reply_check_at || "") || 0,
+    );
+    if (inboundSince(thread, sender.gmailAddress, seenUntil).length > 0) {
+        return NextResponse.json(
+            { error: `${serviceName} has replied. Check your inbox before following up.`, code: "SERVICE_REPLIED" },
+            { status: 409 }
+        );
+    }
+    const reply = thread.length
+        ? replyHeaders(thread)
+        : { subject: `Follow-up: Data deletion request (${serviceName})`, inReplyTo: undefined, references: undefined };
 
     const followUpBody = providedBody.trim();
 
@@ -149,9 +169,11 @@ export async function POST(req: NextRequest) {
             accessToken: sender.accessToken,
             from: sender.gmailAddress,
             to: deletionRequest.receiver_email, // whoever received the original request
-            subject,
+            subject: reply.subject,
             body: followUpBody,
-            threadId: deletionRequest.thread_id,
+            threadId: thread.length ? deletionRequest.thread_id : undefined,
+            inReplyTo: reply.inReplyTo,
+            references: reply.references,
         });
     } catch (e: any) {
         if (e instanceof GmailSendError && (e.status === 401 || e.status === 403)) {
