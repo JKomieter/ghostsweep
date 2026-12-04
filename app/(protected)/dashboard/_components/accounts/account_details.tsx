@@ -43,6 +43,7 @@ import {
 
 import { formatDate } from "@/utils/format_date";
 import DeletionEmailModal from "./deletion_email_modal";
+import ReportPlaybookDialog from "./report_playbook_dialog";
 import DeletionRequestCard, { type DeletionRequestDetails } from "../deletion_requests/deletion_request_card";
 import { emailDeadEnd } from "@/lib/deletion-status";
 import type { EmailTrust } from "@/lib/playbook-trust";
@@ -64,6 +65,7 @@ type DeletionPlaybook = {
     verified_at: string | null;
     email_status: "unchecked" | "confirmed" | "bounced" | "unmonitored" | null;
     email_trust: EmailTrust | null;
+    reported_by_me: boolean;
 };
 
 type DeletionRequest = DeletionRequestDetails;
@@ -721,6 +723,14 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                                 <p className="font-medium text-blue-600 dark:text-blue-400 mb-1">Identity Verification</p>
                                                 <p className="text-sm text-foreground/70">{account.playbook.identity_verification_notes}</p>
                                             </div>
+                                        )}
+
+                                        {account.playbook && (
+                                            <ReportPlaybookDialog
+                                                accountId={account.id}
+                                                serviceName={account.name || account.domain}
+                                                reported={account.playbook.reported_by_me}
+                                            />
                                         )}
 
                                         {/* Mark as deleted step */}
