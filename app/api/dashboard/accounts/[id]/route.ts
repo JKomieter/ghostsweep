@@ -74,7 +74,8 @@ export async function GET(
         subject_suggestion,
         confidence,
         verified_at,
-        email_status
+        email_status,
+        updated_at
       `)
       .eq("service_id", userService.service_id)
       .maybeSingle(),
@@ -93,6 +94,21 @@ export async function GET(
 
   const userBreaches = breachesRes.data;
   const playbook = playbookRes.data;
+
+  // Whether this user already said this version of the playbook didn't work
+  let reportedByMe = false;
+  if (playbook) {
+    let reportQuery = supabase
+      .from("playbook_reports")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .eq("playbook_id", playbook.id);
+    reportQuery = playbook.updated_at
+      ? reportQuery.eq("playbook_updated_at", playbook.updated_at)
+      : reportQuery.is("playbook_updated_at", null);
+    const { count } = await reportQuery;
+    reportedByMe = (count ?? 0) > 0;
+  }
   const deletionRequest = deletionRequestRes.data;
 
   const isBreached = (userBreaches?.length ?? 0) > 0;
@@ -161,6 +177,7 @@ export async function GET(
       verified_at: playbook.verified_at,
       email_status: playbook.email_status,
       email_trust: emailTrust(playbook, service?.domain),
+      reported_by_me: reportedByMe,
     } : null,
     deletion_request: deletionRequest ? {
       id: deletionRequest.id,
