@@ -10,7 +10,7 @@ import {
     Suspense,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, MailIcon, Lock, Shield, Gift, Check, Circle, ArrowLeft } from "lucide-react";
+import { Eye, EyeOff, MailIcon, Lock, Shield, Gift, Check, Circle, ArrowLeft, BadgeCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import Input from "@/components/ui/input";
@@ -560,6 +560,113 @@ function SignupSteps() {
 }
 
 
+// Illustrative rows for the preview card on the brand panel (not real data)
+const EXAMPLE_FINDINGS = [
+    { initial: "F", name: "Fitness tracking app", detail: "Signed up 2016", tag: "In a breach", tone: "red" },
+    { initial: "P", name: "Photo printing site", detail: "Last email 2018", tag: "Unused", tone: "amber" },
+    { initial: "R", name: "Recipe newsletter", detail: "Signed up 2019", tag: "Deletion sent", tone: "pine" },
+] as const;
+
+const TAG_TONES = {
+    red: "bg-red-400/15 text-red-200 ring-red-300/20",
+    amber: "bg-amber-400/15 text-amber-200 ring-amber-300/20",
+    pine: "bg-emerald-400/15 text-emerald-200 ring-emerald-300/20",
+} as const;
+
+const TRUST_POINTS = [
+    { icon: Shield, title: "Read-only inbox access", body: "We never send, move, or delete your email." },
+    { icon: Lock, title: "Disconnect anytime", body: "Your tokens are erased and scanning stops." },
+    { icon: BadgeCheck, title: "CASA Tier 2 verified", body: "Independently security-assessed." },
+] as const;
+
+// Desktop-only left panel. It stays dark in both themes, so its colours are fixed rather than theme tokens.
+function BrandPanel() {
+    return (
+        <aside className="relative hidden lg:flex flex-col overflow-hidden bg-[#0e1613] text-[#e8e8e3]">
+            {/* Pine glow and a faint dot grid */}
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                    background:
+                        "radial-gradient(ellipse 90% 60% at 0% 0%, rgba(31,95,74,0.55), transparent 70%), radial-gradient(ellipse 70% 50% at 100% 100%, rgba(127,184,162,0.14), transparent 70%)",
+                }}
+            />
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-60"
+                style={{
+                    backgroundImage: "radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px)",
+                    backgroundSize: "22px 22px",
+                    maskImage: "linear-gradient(to bottom, black, transparent 85%)",
+                    WebkitMaskImage: "linear-gradient(to bottom, black, transparent 85%)",
+                }}
+            />
+
+            <div className="relative flex flex-1 flex-col justify-between gap-12 p-12 xl:p-16 [@media(max-height:820px)]:gap-8 [@media(max-height:820px)]:py-8">
+                <Link href="/home" className="flex w-fit items-center gap-3">
+                    <Logo className="h-9 w-9" />
+                    <span className="text-lg font-medium tracking-tight">GhostSweep</span>
+                </Link>
+
+                <div className="max-w-lg space-y-10 [@media(max-height:820px)]:space-y-6">
+                    <div className="space-y-5">
+                        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-emerald-300/80">
+                            Your inbox remembers everything
+                        </p>
+                        <h1 className="text-4xl xl:text-5xl font-medium leading-[1.1] text-white">
+                            Sweep your digital footprint clean.
+                        </h1>
+                        <p className="text-base leading-relaxed text-white/65">
+                            Connect your inbox, see every company that has your data, and get the links
+                            and contacts to delete them, without hunting through old emails.
+                        </p>
+                    </div>
+
+                    {/* Product preview */}
+                    <div
+                        aria-hidden="true"
+                        className="rounded-md border border-white/10 bg-white/4 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.6)] backdrop-blur-sm"
+                    >
+                        <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+                            <span className="text-xs font-medium text-white/80">Accounts found in your inbox</span>
+                            <span className="font-mono text-[10px] uppercase tracking-wider text-white/35">Example</span>
+                        </div>
+                        <ul className="divide-y divide-white/6">
+                            {EXAMPLE_FINDINGS.map((row) => (
+                                <li key={row.name} className="flex items-center gap-3 px-4 py-3">
+                                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-white/8 text-xs font-medium text-white/70">
+                                        {row.initial}
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate text-sm text-white/90">{row.name}</p>
+                                        <p className="text-[11px] text-white/45">{row.detail}</p>
+                                    </div>
+                                    <span
+                                        className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${TAG_TONES[row.tone]}`}
+                                    >
+                                        {row.tag}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                </div>
+
+                <ul className="grid max-w-lg grid-cols-3 gap-6 border-t border-white/10 pt-8 [@media(max-height:820px)]:pt-6">
+                    {TRUST_POINTS.map(({ icon: Icon, title, body }) => (
+                        <li key={title} className="space-y-2">
+                            <Icon className="h-4 w-4 text-emerald-300" />
+                            <p className="text-sm font-medium text-white/90">{title}</p>
+                            <p className="text-xs leading-relaxed text-white/50 [@media(max-height:820px)]:hidden">{body}</p>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+        </aside>
+    );
+}
+
 function LoginContent() {
     const searchParams = useSearchParams();
     const referralCode = searchParams.get("ref");
@@ -592,81 +699,7 @@ function LoginContent() {
     return (
         <div className="relative flex min-h-screen w-full overflow-hidden bg-background">
             <div className="relative z-10 grid flex-1 grid-cols-1 lg:grid-cols-2">
-                {/* Left side */}
-                {/* Left Side - Branding */}
-                <div className="hidden lg:flex relative overflow-hidden border-r border-foreground/5">
-                    {/* Background */}
-                    <div
-                        className="absolute inset-0 opacity-80"
-                        style={{
-                            background:
-                                "linear-gradient(to bottom, rgba(31,95,74,0.35), rgba(17,19,21,0.92)), url('security.png')",
-                            backgroundSize: "cover",
-                            backgroundPosition: "center",
-                        }}
-                    />
-
-
-                    <div className="relative flex flex-col justify-between p-12 xl:p-16 2xl:p-20">
-                        <div className="space-y-10">
-                            {/* Logo */}
-                            <Link href="/home" className="flex items-center gap-3 w-fit">
-                                <Logo className="h-11 w-11" />
-                                <div>
-                                    <h2 className="text-2xl font-light text-foreground">GhostSweep</h2>
-                                    <p className="text-xs text-foreground/60">
-                                        Privacy, visibility, and control.
-                                    </p>
-                                </div>
-                            </Link>
-
-                            {/* Hero copy */}
-                            <div className="space-y-5 max-w-lg">
-                                <h1 className="text-4xl xl:text-5xl font-medium leading-tight text-foreground">
-                                    Sweep your digital footprint clean.
-                                </h1>
-                                <p className="text-sm md:text-base text-foreground/60 leading-relaxed">
-                                    Connect your inbox, see every company that has your data, and
-                                    get the links and contacts to delete them—without hunting through old
-                                    emails.
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Trust / security badges */}
-                        <div className="space-y-4 max-w-sm">
-                            <div className="flex items-center gap-3 text-foreground/80">
-                                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-background border border-foreground/5">
-                                    <Shield className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-                                </div>
-                                <div className="space-y-0.5">
-                                    <p className="text-sm font-light text-foreground">
-                                        Read-only inbox access
-                                    </p>
-                                    <p className="text-[11px] text-foreground/55">
-                                        GhostSweep never sends emails or deletes messages on your
-                                        behalf.
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="flex items-center gap-3 text-foreground/80">
-                                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-background border border-foreground/5">
-                                    <Lock className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-                                </div>
-                                <div className="space-y-0.5">
-                                    <p className="text-sm font-light text-foreground">
-                                        Your data, your control
-                                    </p>
-                                    <p className="text-[11px] text-foreground/55">
-                                        Disconnect with a click. GhostSweep forgets your tokens and
-                                        stops scanning.
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <BrandPanel />
 
                 {/* Right side unchanged except it uses updated forms */}
                 <div className="relative col-span-1 flex items-center justify-center px-5 py-10 sm:px-8 lg:px-12">
