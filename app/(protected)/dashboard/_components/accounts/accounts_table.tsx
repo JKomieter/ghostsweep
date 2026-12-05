@@ -35,6 +35,8 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useMarkDeleted } from "./use_mark_deleted";
+import DeletionRouteChip from "./deletion_route_chip";
+import type { DeletionRoute } from "@/lib/deletion-route";
 
 type StatusFilter = "all" | "breached" | "unused" | "deleted";
 type SortOption = "risk" | "alphabetical" | "oldest";
@@ -62,6 +64,7 @@ type AccountRow = {
     days_since_last_seen: number | null;
     risk_level: "high" | "medium" | "low";
     deletion_request: DeletionRequestInfo | null;
+    deletion_route?: DeletionRoute;
 };
 
 interface AccountsTableProps {
@@ -237,6 +240,9 @@ export default function AccountsTable({
                             </div>
                             {email && (
                                 <div className="text-xs text-foreground/50">{email}</div>
+                            )}
+                            {row.original.deletion_route && !row.original.deletion_request && (
+                                <DeletionRouteChip route={row.original.deletion_route} />
                             )}
                         </div>
                     </div>

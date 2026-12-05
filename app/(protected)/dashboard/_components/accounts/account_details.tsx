@@ -44,6 +44,8 @@ import {
 import { formatDate } from "@/utils/format_date";
 import DeletionEmailModal from "./deletion_email_modal";
 import ReportPlaybookDialog from "./report_playbook_dialog";
+import DeletionRouteChip from "./deletion_route_chip";
+import { DELETION_ROUTE_LABELS, type DeletionRoute } from "@/lib/deletion-route";
 import DeletionRequestCard, { type DeletionRequestDetails } from "../deletion_requests/deletion_request_card";
 import { emailDeadEnd } from "@/lib/deletion-status";
 import type { EmailTrust } from "@/lib/playbook-trust";
@@ -92,6 +94,8 @@ type AccountDetails = {
     email: string | null;
     email_provider: "gmail" | "outlook" | null;
     sender_connected: boolean;
+    deletion_route: DeletionRoute;
+    has_paid_access: boolean;
     is_whitelisted: boolean;
     days_since_last_seen: number | null;
     risk_level: "high" | "medium" | "low";
@@ -576,6 +580,27 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                 </div>
                             ) : (
                                 <>
+                                    {/* How this account gets deleted, said plainly up front */}
+                                    <div className="rounded-lg border border-foreground/10 bg-foreground/[0.02] p-4">
+                                        <DeletionRouteChip route={account.deletion_route} />
+                                        <p className="mt-2 font-medium text-foreground">
+                                            {DELETION_ROUTE_LABELS[account.deletion_route].title}
+                                        </p>
+                                        <p className="mt-1 text-sm text-foreground/60">
+                                            {DELETION_ROUTE_LABELS[account.deletion_route].description}
+                                        </p>
+                                        {account.deletion_route === "send" && !account.has_paid_access && (
+                                            <p className="mt-2 text-sm text-foreground/60">
+                                                Sending for you is part of the Buster and Pro plans. On the free plan you can copy the request and send it yourself.
+                                            </p>
+                                        )}
+                                        {account.deletion_route === "send" && account.has_paid_access && !account.sender_connected && (
+                                            <p className="mt-2 text-sm text-foreground/60">
+                                                Connect the Gmail account this was found in to send it from there.
+                                            </p>
+                                        )}
+                                    </div>
+
                                     {/* Playbook info banner */}
                                     {account.playbook && (
                                         <div className="flex flex-wrap items-center gap-3 p-4 rounded-lg bg-blue-500/10 border border-blue-500/20">

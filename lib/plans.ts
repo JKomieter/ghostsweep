@@ -78,7 +78,8 @@ export const PAID_PLANS: Record<PaidPlanId, PaidPlan> = {
             "Every ghost account & gift card unlocked",
             "Deep-web shadow profile search",
             "Downloadable PDF privacy report",
-            "Deletion links & contacts for every account",
+            "Deletion page, contact or step-by-step guide for every account",
+            "We send email deletion requests for you, follow up, and track every reply",
         ],
     },
     pro: {
