@@ -64,7 +64,7 @@ export default function SweepDialog({
       <DialogContent className="bg-background border border-foreground/10 sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-base md:text-lg">
-            {isInProgress ? "Sweep In Progress" : "Run a GhostSweep"}
+            {isInProgress ? "Scan in progress" : "Run a GhostSweep"}
           </DialogTitle>
           <DialogDescription className="text-xs text-foreground/60 md:text-sm">
             {isInProgress ? (
@@ -138,7 +138,7 @@ export default function SweepDialog({
                   <span className="font-medium text-foreground truncate max-w-[200px] sm:max-w-[260px]">{selectedEmail}</span>
                 </p>
               )}
-              <p className="text-foreground/50">The sweep runs in the background and typically takes 10-20 minutes. You&apos;ll be notified when it completes.</p>
+              <p className="text-foreground/50">The scan runs in the background and typically takes 10-20 minutes. You&apos;ll be notified when it completes.</p>
               
               {/* Scan Depth Indicator - Value Discovery */}
               <div className={`rounded-lg border p-3 ${planIsFree ? 'border-foreground/10 bg-foreground/5' : 'border-emerald-500/30 bg-emerald-500/10'}`}>
@@ -293,7 +293,7 @@ export default function SweepDialog({
             <>
               {connectedEmail ? (
                 <Button size="sm" onClick={onSweepAction} disabled={!selectedEmail} className="w-full sm:w-auto min-w-[140px]">
-                  Start Sweep
+                  Start scan
                 </Button>
               ) : (
                 <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
@@ -334,7 +334,7 @@ export default function SweepDialog({
 
           {isInProgress && (
             <Button size="sm" variant="destructive" onClick={onCancelAction} disabled={isCancelling || latestSweep?.status === "cancelled"} className="w-full sm:w-auto">
-              {latestSweep?.status === "cancelled" ? "Stopping…" : "Cancel sweep"}
+              {latestSweep?.status === "cancelled" ? "Stopping…" : "Cancel scan"}
             </Button>
           )}
         </DialogFooter>

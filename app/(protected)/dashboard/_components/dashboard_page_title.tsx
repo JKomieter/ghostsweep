@@ -184,6 +184,8 @@ export default function DashboardTitle() {
     const totalAccountsCount = (gmailData?.accounts?.length || 0) + (microsoftData?.accounts?.length || 0);
     const isInProgress =
         latestSweep?.status === "pending" || latestSweep?.status === "processing";
+    const failedSweep = latestSweep?.status === "failed";
+    const needsReconnect = failedSweep && isReconnectError(latestSweep?.errorMessage);
 
     // Set default selected email when accounts load
     useEffect(() => {
@@ -219,7 +221,7 @@ export default function DashboardTitle() {
                 queryClient.invalidateQueries({ queryKey: ["plan"] }),
             ]);
 
-            toast.success("Sweep complete — here's what has your data", {
+            toast.success("Scan complete: here's what has your data", {
                 description: `Detected ${latestSweep.servicesFound || 0} accounts${latestSweep.breachesFound
                     ? `, including ${latestSweep.breachesFound} breached`
                     : ""
@@ -259,7 +261,7 @@ export default function DashboardTitle() {
                 breaches_found: latestSweep.breachesFound || 0,
             });
 
-            toast("Sweep cancelled", {
+            toast("Scan cancelled", {
                 description: "No more inbox processing will occur.",
             });
         }
@@ -267,14 +269,7 @@ export default function DashboardTitle() {
         if (latestSweep.status === "failed") {
             setLastNotifiedStatus(sweepKey);
 
-            // Check if it's an OAuth/token error
-            const isOAuthError = latestSweep.errorMessage?.toLowerCase().includes('token') ||
-                                 latestSweep.errorMessage?.toLowerCase().includes('expired') ||
-                                 latestSweep.errorMessage?.toLowerCase().includes('revoked') ||
-                                 latestSweep.errorMessage?.toLowerCase().includes('oauth') ||
-                                 latestSweep.errorMessage?.toLowerCase().includes('reconnect');
-            
-            if (isOAuthError) {
+            if (isReconnectError(latestSweep.errorMessage)) {
                 toast.error("Account reconnection required", {
                     description: "Your email access has expired. Please reconnect your account to continue.",
                     duration: 10000,
@@ -292,8 +287,8 @@ export default function DashboardTitle() {
                     },
                 });
             } else {
-                toast.error("Sweep failed", {
-                    description: latestSweep.errorMessage || "Your inbox sweep encountered an error. Please try again later.",
+                toast.error("Your scan didn't finish", {
+                    description: "Nothing was lost, and it didn't count toward your scans. Try again from the dashboard.",
                 });
             }
         }
@@ -323,7 +318,7 @@ export default function DashboardTitle() {
 
         if (elapsedMinutes >= 3 && !sweepLongNotified) {
             setSweepLongNotified(true);
-            toast.info("Sweep in progress", {
+            toast.info("Scan in progress", {
                 description: "Processing your inbox. This can take up to 20 minutes depending on your email volume. You can leave this window open and we'll keep working.",
             });
         }
@@ -335,8 +330,8 @@ export default function DashboardTitle() {
 
     const onSweep = async () => {
         if (isInProgress) {
-            toast.info("Sweep already running", {
-                description: `Your sweep is ${latestSweep?.status}. Check the banner above for progress.`,
+            toast.info("Scan already running", {
+                description: `Your scan is ${latestSweep?.status}. Check the banner above for progress.`,
             });
             setSweepDialogOpen(false);
             return;
@@ -349,7 +344,7 @@ export default function DashboardTitle() {
             return;
         }
 
-        toast.info("Starting your GhostSweep in the background…", {
+        toast.info("Starting your scan in the background…", {
             description: "Processing your inbox. This typically takes 10-20 minutes depending on your email volume. You can close this window and we'll keep working.",
         });
 
@@ -368,7 +363,7 @@ export default function DashboardTitle() {
                     });
                     return;
                 } else if (json.code === "MONTHLY_LIMIT_REACHED") {
-                    toast.error("Monthly sweep limit reached", {
+                    toast.error("You've used this month's free scan", {
                         description: "Upgrade to Pro for unlimited scans.",
                         action: {
                             label: "Upgrade",
@@ -379,7 +374,7 @@ export default function DashboardTitle() {
                     });
                     return;
                 } else if (json.code === "SWEEP_IN_PROGRESS") {
-                    toast.warning("Sweep already in progress", {
+                    toast.warning("Scan already in progress", {
                         description: json.message,
                     });
                     refetchLatestSweep();
@@ -394,18 +389,18 @@ export default function DashboardTitle() {
             setSweepDialogOpen(false);
         } catch (error) {
             console.error("Error starting sweep:", error);
-            toast.error("Failed to start sweep", {
+            toast.error("Couldn't start your scan", {
                 description: "Please try again later.",
             });
         }
     };
 
     const getButtonText = () => {
-        if (!latestSweep?.status) return "Run Sweep";
+        if (!latestSweep?.status) return "Run scan";
 
         switch (latestSweep.status) {
             case "pending":
-                return "Sweep Queued…";
+                return "Scan queued…";
             case "processing":
                 return latestSweep.progress
                     ? `Processing ${latestSweep.progress}%`
@@ -413,7 +408,7 @@ export default function DashboardTitle() {
             case "completed":
             case "failed":
             default:
-                return "Run Sweep";
+                return "Run scan";
         }
     };
 
@@ -424,7 +419,7 @@ export default function DashboardTitle() {
             });
             const json = await res.json();
             if (!res.ok) {
-                throw new Error(json.error || "Failed to cancel sweep");
+                throw new Error(json.error || "Couldn't cancel your scan");
             }
             return json;
         },
@@ -432,14 +427,14 @@ export default function DashboardTitle() {
             setIsCancelling(true);
         },
         onSuccess: () => {
-            toast.success("Sweep cancellation requested", {
-                description: "The sweep will stop shortly.",
+            toast.success("Stopping your scan", {
+                description: "It will stop in a moment.",
             });
             queryClient.invalidateQueries({ queryKey: ["latestSweep"] });
         },
         onError: (error) => {
             console.error("Error cancelling sweep:", error);
-            toast.error("Failed to cancel sweep", {
+            toast.error("Couldn't cancel your scan", {
                 description: error.message || "Please try again later.",
             });
         },
@@ -630,18 +625,34 @@ export default function DashboardTitle() {
                                 ? "Stopping…"
                                 : isCancelling
                                     ? "Stopping…"
-                                    : "Cancel sweep"}
+                                    : "Cancel scan"}
                         </Button>
                     </div>
                 </div>
             )}
 
             {/* OAuth Error Banner - shows when last sweep failed due to token issue */}
-            {latestSweep?.status === "failed" && latestSweep?.errorMessage && 
-             (latestSweep.errorMessage.toLowerCase().includes('token') ||
-              latestSweep.errorMessage.toLowerCase().includes('expired') ||
-              latestSweep.errorMessage.toLowerCase().includes('revoked') ||
-              latestSweep.errorMessage.toLowerCase().includes('reconnect')) && (
+            {/* Failed for another reason: say so plainly and put the retry right here */}
+            {failedSweep && !needsReconnect && (
+                <div className="mb-4 flex flex-col gap-3 rounded-lg border border-foreground/10 bg-card px-4 py-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-start gap-3">
+                        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+                        <div>
+                            <p className="font-medium text-foreground">Your last scan didn&apos;t finish</p>
+                            <p className="mt-0.5 text-xs text-foreground/60">
+                                {latestSweep?.errorMessage ?? "Something went wrong on our side."} Nothing was lost, and a scan
+                                that doesn&apos;t finish never counts toward your {plan?.current_plan === "free" ? "free scan" : "scans"}.
+                            </p>
+                        </div>
+                    </div>
+                    <Button size="sm" onClick={onSweep} className="ml-8 shrink-0 gap-1.5 sm:ml-0">
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Scan again
+                    </Button>
+                </div>
+            )}
+
+            {needsReconnect && (
                 <div className="mb-4 flex flex-col gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-start gap-3">
                         <AlertTriangle className="h-5 w-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
@@ -703,4 +714,10 @@ export default function DashboardTitle() {
             <ScanFeedbackPrompt sweepId={completedSweep?.id ?? null} servicesFound={completedSweep?.servicesFound ?? 0} />
         </>
     );
+}
+
+/** A failed scan whose fix is reconnecting the inbox (expired or revoked access). */
+function isReconnectError(message: string | null | undefined): boolean {
+    const m = message?.toLowerCase() ?? "";
+    return ["token", "expired", "revoked", "oauth", "reconnect", "permission"].some((w) => m.includes(w));
 }
