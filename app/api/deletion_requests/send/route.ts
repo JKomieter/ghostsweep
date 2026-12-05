@@ -2,6 +2,7 @@
 // (ghostsweep-api scripts/send-deletion-follow.ts) and reply tracking can pick it up.
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
+import { createAdminClient } from "@/utils/supabase/admin";
 import sendEmail, { GmailSendError } from "@/utils/send_email";
 import { getUserPlan } from "@/lib/entitlements";
 import { upgradeRequired } from "@/lib/free-preview";
@@ -45,8 +46,11 @@ export async function POST(req: NextRequest) {
     if (!subject || subject.length > MAX_SUBJECT) return fail(400, `Subject must be 1–${MAX_SUBJECT} characters`);
     if (body.length < 20 || body.length > MAX_BODY) return fail(400, `Message must be 20–${MAX_BODY} characters`);
 
+    // Free users get one send, follow-ups included; it's claimed just before sending
     const { hasPaidAccess } = await getUserPlan(supabase, user.id);
-    if (!hasPaidAccess) return upgradeRequired("Sending deletion requests is available on Buster and Pro plans.");
+    if (!hasPaidAccess && (await freeSendUsed(user.id))) {
+        return upgradeRequired("You've used your free deletion request. Upgrade to Buster or Pro and we'll send the rest for you.");
+    }
 
     // The service must belong to this user; it also tells us which mailbox the account uses
     const { data: userService } = await supabase
@@ -101,6 +105,12 @@ export async function POST(req: NextRequest) {
         return fail(500, "Couldn't load your Gmail connection");
     }
 
+    // Claim the free send atomically, so two quick clicks can't both use it
+    const usingFreeSend = !hasPaidAccess;
+    if (usingFreeSend && !(await claimFreeSend(user.id))) {
+        return upgradeRequired("You've used your free deletion request. Upgrade to Buster or Pro and we'll send the rest for you.");
+    }
+
     let sent: { id?: string; threadId?: string };
     try {
         sent = await sendEmail({
@@ -111,6 +121,8 @@ export async function POST(req: NextRequest) {
             body,
         });
     } catch (e) {
+        // Nothing went out: give the free send back
+        if (usingFreeSend) await releaseFreeSend(user.id);
         if (e instanceof GmailSendError && (e.status === 401 || e.status === 403)) {
             return fail(400, `Reconnect ${sender.gmailAddress} to give GhostSweep permission to send.`, "RECONNECT_GMAIL");
         }
@@ -148,6 +160,15 @@ export async function POST(req: NextRequest) {
         .select("id, status, sent_at, next_follow_up_at, sender_email, receiver_email")
         .single();
 
+    // Follow-ups for a free user run for this request only (send-deletion-follow.ts)
+    if (usingFreeSend && deletionRequest) {
+        const { error: linkError } = await createAdminClient()
+            .from("user_subscriptions")
+            .update({ free_send_request_id: deletionRequest.id })
+            .eq("user_id", user.id);
+        if (linkError) console.error("Couldn't record the free send's request:", linkError);
+    }
+
     if (saveError) {
         // The email went out; say so, so the user doesn't send it twice
         console.error("Deletion request sent but not saved:", saveError, { userServiceId, messageId: sent.id });
@@ -155,4 +176,38 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({ ok: true, deletionRequest });
+}
+
+// The free send lives on user_subscriptions, which users can't write, so it's changed with the admin client.
+async function freeSendUsed(userId: string): Promise<boolean> {
+    const { data } = await createAdminClient()
+        .from("user_subscriptions")
+        .select("free_send_used_at")
+        .eq("user_id", userId)
+        .maybeSingle();
+    return !!data?.free_send_used_at;
+}
+
+/** True when this call took the user's free send; false when it was already used. */
+async function claimFreeSend(userId: string): Promise<boolean> {
+    const { data, error } = await createAdminClient()
+        .from("user_subscriptions")
+        .update({ free_send_used_at: new Date().toISOString() })
+        .eq("user_id", userId)
+        .is("free_send_used_at", null)
+        .select("user_id");
+    if (error) {
+        console.error("Couldn't claim free send:", error);
+        return false;
+    }
+    return (data?.length ?? 0) > 0;
+}
+
+async function releaseFreeSend(userId: string) {
+    const { error } = await createAdminClient()
+        .from("user_subscriptions")
+        .update({ free_send_used_at: null })
+        .eq("user_id", userId)
+        .is("free_send_request_id", null);
+    if (error) console.error("Couldn't release free send:", error);
 }

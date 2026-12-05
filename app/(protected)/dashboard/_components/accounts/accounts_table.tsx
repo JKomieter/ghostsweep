@@ -23,6 +23,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { useQueryClient, useMutation, useQuery } from "@tanstack/react-query";
 import { RowSelectionState, VisibilityState, ColumnDef, useReactTable, getCoreRowModel, flexRender } from "@tanstack/react-table";
 import { toast } from "sonner";
+import LockedAccountsTeaser, { type LockedSummary } from "./locked_accounts_teaser";
 import { UpgradeTrigger, usePaywall, UpgradeRequiredError, throwIfUpgradeRequired } from "../upgrade_paywall";
 import {
     AlertDialog,
@@ -79,6 +80,7 @@ interface AccountsTableProps {
         blurred: boolean;
         previewOnly: boolean;
         previewCount: number | null;
+        locked?: LockedSummary | null;
         availableEmails: string[];
     };
     accountsStatus: "pending" | "error" | "success";
@@ -556,7 +558,14 @@ export default function AccountsTable({
             </div>
 
             {/* Free tier teaser */}
-            {accountsResult?.previewOnly && (
+            {accountsResult?.previewOnly && accountsResult.locked && (
+                <LockedAccountsTeaser
+                    locked={accountsResult.locked}
+                    previewCount={accountsResult.previewCount}
+                    totalCount={accountsResult.totalCount}
+                />
+            )}
+            {accountsResult?.previewOnly && !accountsResult.locked && (
                 <div className="rounded-lg border border-purple-500/30 bg-purple-500/5 p-8 text-center">
                     <div className="text-5xl mb-4">👻</div>
                     <h3 className="text-xl text-foreground font-semibold mb-3">Your Digital Shadow Is Bigger</h3>

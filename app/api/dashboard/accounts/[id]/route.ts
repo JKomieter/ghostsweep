@@ -97,6 +97,12 @@ export async function GET(
   const userBreaches = breachesRes.data;
   const playbook = playbookRes.data;
 
+  const [plan, { data: subscription }] = await Promise.all([
+    getUserPlan(supabase, user.id),
+    supabase.from("user_subscriptions").select("free_send_used_at").eq("user_id", user.id).maybeSingle(),
+  ]);
+  const freeSendUsedAt = subscription?.free_send_used_at ?? null;
+
   // Whether this user already said this version of the playbook didn't work
   let reportedByMe = false;
   if (playbook) {
@@ -155,8 +161,9 @@ export async function GET(
     email_provider: userService.email_provider ?? null,
     // True when this account's address is a connected Gmail mailbox, so GhostSweep can send from it
     deletion_route: deletionRoute(playbook, service?.domain),
-    // Sending requests is a paid feature: the page says so before the user tries
-    has_paid_access: (await getUserPlan(supabase, user.id)).hasPaidAccess,
+    // Sending requests is a paid feature with one free send: the page says which applies
+    has_paid_access: plan.hasPaidAccess,
+    free_send_available: !plan.hasPaidAccess && !freeSendUsedAt,
     sender_connected:
       userService.email_provider === "gmail" &&
       !!userService.email &&
