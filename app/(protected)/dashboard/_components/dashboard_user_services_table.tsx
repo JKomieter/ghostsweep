@@ -102,7 +102,7 @@ function riskCopy(totals: UrgencyResponse["totals"]) {
     }
     return {
         title: `Footprint discovered: ${totals.totalServices}`,
-        desc: "Next step: run a sweep and start cleaning up accounts you don’t need.",
+        desc: "Next step: run a scan and start cleaning up accounts you don’t need.",
         tone: "info" as const,
         icon: Info,
     };

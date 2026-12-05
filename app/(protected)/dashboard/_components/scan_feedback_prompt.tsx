@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 export const TRUSTPILOT_REVIEW_URL =
     process.env.NEXT_PUBLIC_TRUSTPILOT_REVIEW_URL ?? "https://www.trustpilot.com/evaluate/ghostsweep.com";
 
-// Let the "Sweep complete" toast and refreshed results land before asking.
+// Let the "Scan complete" toast and refreshed results land before asking.
 const OPEN_DELAY_MS = 6000;
 // After marking accounts deleted, wait out the 10s Undo toast so the dialog doesn't cover it.
 const AFTER_DELETE_DELAY_MS = 11_000;
