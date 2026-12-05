@@ -1,6 +1,8 @@
 import { createClient } from "@/utils/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 import { emailTrust } from "@/lib/playbook-trust";
+import { deletionRoute } from "@/lib/deletion-route";
+import { getUserPlan } from "@/lib/entitlements";
 
 export async function GET(
   req: NextRequest,
@@ -152,6 +154,9 @@ export async function GET(
     email: userService.email,
     email_provider: userService.email_provider ?? null,
     // True when this account's address is a connected Gmail mailbox, so GhostSweep can send from it
+    deletion_route: deletionRoute(playbook, service?.domain),
+    // Sending requests is a paid feature: the page says so before the user tries
+    has_paid_access: (await getUserPlan(supabase, user.id)).hasPaidAccess,
     sender_connected:
       userService.email_provider === "gmail" &&
       !!userService.email &&

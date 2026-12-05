@@ -5,6 +5,7 @@ import { getUserPlan } from "@/lib/entitlements";
 import { pickPreviewIds, upgradeRequired } from "@/lib/free-preview";
 import { compareRisk, isAccountRow, unusedCutoff } from "@/lib/account-risk";
 import { NextRequest, NextResponse } from "next/server";
+import { deletionRoute, type RoutePlaybook } from "@/lib/deletion-route";
 
 export async function GET(req: NextRequest) {
   const supabase = await createClient();
@@ -46,7 +47,13 @@ export async function GET(req: NextRequest) {
           domain,
           category,
           logo_url,
-          is_breached
+          is_breached,
+          service_deletion_playbooks (
+            deletion_url,
+            deletion_email,
+            verified_at,
+            email_status
+          )
         )
       `)
       .eq("user_id", user.id),
@@ -225,6 +232,7 @@ export async function GET(req: NextRequest) {
       is_whitelisted: us.is_whitelisted || false,
       days_since_last_seen: daysSinceLastSeen,
       risk_level: isBreached ? "high" : (daysSinceLastSeen && daysSinceLastSeen > 365 ? "medium" : "low"),
+      deletion_route: deletionRoute(firstPlaybook(service?.service_deletion_playbooks), service?.domain),
       deletion_request: deletionRequest ? {
         status: deletionRequest.status,
         created_at: deletionRequest.created_at,
@@ -426,4 +434,9 @@ export async function DELETE(req: NextRequest) {
     console.error("Error in DELETE /api/dashboard/accounts:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
+}
+
+/** The embedded playbook arrives as an object (one per service), but older typings say array. */
+function firstPlaybook(p: RoutePlaybook | RoutePlaybook[] | null | undefined): RoutePlaybook | null {
+  return Array.isArray(p) ? p[0] ?? null : p ?? null;
 }

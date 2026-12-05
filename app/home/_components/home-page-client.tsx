@@ -77,7 +77,7 @@ const FAQS = [
     },
     {
         q: "Can GhostSweep help me delete old accounts?",
-        a: "Yes. GhostSweep discovers accounts through your inbox and shadow profile scans, then provides direct links and step-by-step instructions to delete them. You can track deletion status and permanently remove entries from your dashboard.",
+        a: "Yes. Every account shows how it gets deleted. When a company only accepts deletion requests by email, GhostSweep sends the request from your own Gmail, follows up if they don't answer and tracks their reply (Buster and Pro). When deletion happens on the company's website, you get the direct page and step-by-step instructions. You can track every deletion from your dashboard.",
     },
     {
         q: "How does GhostSweep find hidden value in my inbox?",
@@ -597,7 +597,7 @@ function WhatWeDoSection() {
             icon: Trash2,
             title: "Delete what you don't need",
             description:
-                "Direct links and step-by-step guides to close old accounts for good — and track every request.",
+                "Every account tells you how it's deleted. When a company only takes requests by email, we send it from your Gmail and follow up until they answer. When it's done on their site, you get the exact page and steps.",
         },
         {
             icon: MailX,
@@ -885,7 +885,7 @@ function PricingSection() {
                     eyebrow="Pricing"
                     title="Start free."
                     muted="Pay only to clean up."
-                    description="Your first scan costs nothing. Upgrade if you want the full list and the tools to act on it."
+                    description="Your first scan costs nothing. Upgrade if you want the full list and the tools to act on it. Deletion requests go from your own Gmail, so every reply lands in your inbox, not ours."
                 />
 
                 <div className="grid grid-cols-1 overflow-hidden rounded-lg border border-foreground/10 bg-card md:grid-cols-3 md:divide-x divide-y md:divide-y-0 divide-foreground/10">
