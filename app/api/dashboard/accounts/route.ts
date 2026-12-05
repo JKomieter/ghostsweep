@@ -130,6 +130,34 @@ export async function GET(req: NextRequest) {
     ? pickPreviewIds(allAccounts, FREE_ACCOUNT_PREVIEW, { id: (us) => us.id, compare: byRisk })
     : null;
 
+  // What the free preview leaves out, as numbers only: no names, domains or logos of hidden accounts.
+  const locked = previewIds ? summarizeHidden() : null;
+  function summarizeHidden() {
+    const hidden = allAccounts.filter(
+      us => !previewIds!.has(us.id) && !deletionRequestMap.has(us.id) && us.is_whitelisted !== true,
+    );
+    const categories = new Map<string, number>();
+    let breached = 0, unused = 0, sendable = 0;
+    for (const us of hidden) {
+      const service = Array.isArray(us.services) ? us.services[0] : us.services;
+      if (breachedServiceIds.has(us.service_id)) breached++;
+      if (us.last_seen_at && us.last_seen_at < oneYearAgoIso) unused++;
+      if (deletionRoute(firstPlaybook(service?.service_deletion_playbooks), service?.domain) === "send") sendable++;
+      const category = service?.category;
+      if (category && category !== "Other") categories.set(category, (categories.get(category) ?? 0) + 1);
+    }
+    return {
+      count: hidden.length,
+      breached,
+      unused,
+      sendable,
+      topCategories: [...categories.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([category, count]) => ({ category, count })),
+    };
+  }
+
   // 4. Apply View Filters (Status & Category)
   let filteredAccounts = previewIds ? allAccounts.filter(us => previewIds.has(us.id)) : allAccounts;
 
@@ -257,6 +285,7 @@ export async function GET(req: NextRequest) {
     blurred: isFree,
     previewOnly: isFree, // New flag to indicate limited data
     previewCount: isFree ? FREE_ACCOUNT_PREVIEW : null,
+    locked, // free only: what the preview hides, counted
     privacyScore,
     totalCount: totalCount || 0,
     breachedCount: breachedCount || 0,

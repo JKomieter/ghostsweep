@@ -54,6 +54,8 @@ interface Props {
     /** True when userEmail is a connected Gmail mailbox GhostSweep can send from. */
     senderConnected: boolean;
     playbook: DeletionPlaybook | null;
+    /** Free plan with its one free send left: the button says it's free */
+    freeSendAvailable?: boolean;
 }
 
 type DeletionProfile = { full_name: string; country: string };
@@ -173,6 +175,7 @@ export default function DeletionEmailModal({
     emailProvider,
     senderConnected,
     playbook,
+    freeSendAvailable = false,
 }: Props) {
     const queryClient = useQueryClient();
     const { openPaywall } = usePaywall();
@@ -391,7 +394,7 @@ export default function DeletionEmailModal({
                                                 <Spinner className="h-4 w-4" /> Sending…
                                             </span>
                                         ) : (
-                                            "Send with GhostSweep"
+                                            freeSendAvailable ? "Send free with GhostSweep" : "Send with GhostSweep"
                                         )}
                                     </Button>
                                 )}

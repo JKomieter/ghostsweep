@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useCheckout } from "@/hooks/use-checkout";
-import { CHECKOUT_REASSURANCE, PAID_PLANS, type PaidPlanId, type PlanResponse } from "@/lib/plans";
+import { CHECKOUT_REASSURANCE, FREE_ACCOUNT_PREVIEW, PAID_PLANS, type PaidPlanId, type PlanResponse } from "@/lib/plans";
 import { trackFunnel } from "@/lib/analytics";
 
 export type PaywallReason = "report" | "accounts" | "value" | "generic";
@@ -87,13 +87,19 @@ function UpgradePaywall({ reason, onClose }: { reason: PaywallReason | null; onC
 
     // Money is the strongest reason to upgrade: lead with the user's own total whenever there is one
     const claimable = Math.round(overview?.totalValue ?? 0);
+    const accountsFound = overview?.oldAccounts ?? 0;
     const copy =
         reason === "value" && claimable > 0
             ? {
                   title: `$${claimable.toLocaleString()} found — unlock to claim it`,
                   subtitle: "Get every code, PIN and redemption link, plus the rest of what your scan found.",
               }
-            : COPY[reason ?? "generic"];
+            : reason === "accounts" && accountsFound > FREE_ACCOUNT_PREVIEW
+              ? {
+                    title: `${accountsFound.toLocaleString()} accounts hold your data. You've seen ${FREE_ACCOUNT_PREVIEW}.`,
+                    subtitle: "Unlock the full list, see which ones were breached, and let us send the deletion requests for you.",
+                }
+              : COPY[reason ?? "generic"];
 
     const stats = [
         { icon: Ghost, value: overview?.oldAccounts ?? 0, label: "accounts found", tone: "text-purple-600 dark:text-purple-400" },

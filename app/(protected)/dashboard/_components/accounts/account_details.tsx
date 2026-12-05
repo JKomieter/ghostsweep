@@ -96,6 +96,7 @@ type AccountDetails = {
     sender_connected: boolean;
     deletion_route: DeletionRoute;
     has_paid_access: boolean;
+    free_send_available: boolean;
     is_whitelisted: boolean;
     days_since_last_seen: number | null;
     risk_level: "high" | "medium" | "low";
@@ -589,9 +590,14 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                         <p className="mt-1 text-sm text-foreground/60">
                                             {DELETION_ROUTE_LABELS[account.deletion_route].description}
                                         </p>
-                                        {account.deletion_route === "send" && !account.has_paid_access && (
+                                        {account.deletion_route === "send" && account.free_send_available && (
+                                            <p className="mt-2 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                                                Your first request is on us. We&apos;ll send it from your Gmail and follow up until they answer.
+                                            </p>
+                                        )}
+                                        {account.deletion_route === "send" && !account.has_paid_access && !account.free_send_available && (
                                             <p className="mt-2 text-sm text-foreground/60">
-                                                Sending for you is part of the Buster and Pro plans. On the free plan you can copy the request and send it yourself.
+                                                You&apos;ve used your free request. Buster and Pro send the rest for you, with follow-ups. You can still copy the request and send it yourself.
                                             </p>
                                         )}
                                         {account.deletion_route === "send" && account.has_paid_access && !account.sender_connected && (
@@ -893,6 +899,7 @@ export default function AccountDetailsPage({ accountId }: Props) {
                     userEmail={account.email}
                     emailProvider={account.email_provider}
                     senderConnected={account.sender_connected}
+                    freeSendAvailable={account.free_send_available}
                     playbook={account.playbook ?? null}
                 />
             )}
