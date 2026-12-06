@@ -33,7 +33,19 @@ export type FoundValue = {
     // Free tier: code/pin/link withheld until upgrade (has_secret says whether there's anything to unlock)
     locked?: boolean;
     has_secret?: boolean;
+    // Value Recovery rules (ghostsweep-api/src/utils/value-rules.ts)
+    confidence?: "high" | "medium" | "low" | null;
+    match_rule?: string | null;
+    expiry_state?: "active" | "expired" | "unknown" | "likely_expired" | null;
+    merged_into?: string | null;
+    user_label?: "not_recoverable" | "already_used" | "correct" | null;
+    /** Counts in the headline total */
+    counted?: boolean;
+    /** Earlier emails merged into this one (repeat reminders) */
+    duplicate_count?: number;
 };
+
+export type ValueView = "open" | "recoverable" | "possible" | "expired" | "hidden" | "recovered";
 
 export interface ValueRecoveryQueryResult {
     plan: "free" | "pro";
@@ -42,6 +54,8 @@ export interface ValueRecoveryQueryResult {
     previewCount: number | null;
     totalValue: number | null;
     recoveredValue: number | null;
+    /** Medium items and likely-expired ones: "Possible: $X to check" */
+    possibleValue: number | null;
     totalCount: number;
     recoveredCount: number;
     values: FoundValue[];

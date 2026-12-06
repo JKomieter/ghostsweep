@@ -1,6 +1,6 @@
 import { createClient } from "@/utils/supabase/server";
 import { NextResponse } from "next/server";
-import { RECOVERABLE_VALUE_TYPES } from "@/lib/found-values";
+import { RECOVERABLE_VALUE_TYPES, VALUE_TOTAL_COLUMNS, isCounted } from "@/lib/found-values";
 import { isAccountRow, isBreached, isUnused, unusedCutoff } from "@/lib/account-risk";
 
 // Cleanup progress for the dashboard: what the user has finished, what's left, and this month's wins.
@@ -42,7 +42,7 @@ export async function GET() {
     supabase.from("deletion_requests").select("user_service_id, created_at").eq("user_id", user.id),
     supabase
       .from("found_values")
-      .select("amount, status, risk_level, recovered_at")
+      .select(`${VALUE_TOTAL_COLUMNS}, recovered_at`)
       .eq("user_id", user.id)
       .in("type", [...RECOVERABLE_VALUE_TYPES]),
     supabase.from("gmail_accounts").select("id", { count: "exact", head: true }).eq("user_id", user.id),
@@ -79,7 +79,7 @@ export async function GET() {
   // Money: claimable now vs already claimed
   const valueRows = (values.data ?? []).filter((v) => v.risk_level !== "high_risk");
   const claimedRows = valueRows.filter((v) => v.status === "recovered");
-  const claimableRows = valueRows.filter((v) => v.status === "active");
+  const claimableRows = valueRows.filter(isCounted);
 
   const inboxes = (gmail.count ?? 0) + (outlook.count ?? 0);
 

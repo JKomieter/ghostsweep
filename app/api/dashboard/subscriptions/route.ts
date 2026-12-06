@@ -4,6 +4,8 @@ import { FREE_SUBSCRIPTION_PREVIEW } from "@/lib/plans";
 import { getUserPlan } from "@/lib/entitlements";
 import { newestFirst, pickPreviewIds, upgradeRequired } from "@/lib/free-preview";
 import { NextRequest, NextResponse } from "next/server";
+import { isCountedSubscription, isPossibleSubscription, type ValueUserLabel } from "@/lib/found-values";
+import { saveValueLabels, VALUE_LABELS } from "@/lib/value-feedback";
 
 /** "Netflix <info@mailer.netflix.com>" → "mailer.netflix.com" */
 function senderDomain(from?: string | null): string | null {
@@ -22,14 +24,14 @@ export async function GET(req: NextRequest) {
 
   // Filters
   const { searchParams } = new URL(req.url);
-  const status = searchParams.get("status"); // active (detected), canceled, kept
+  const status = searchParams.get("status"); // active (detected), canceled, kept, not_subscription
   const frequency = searchParams.get("frequency"); // daily, monthly, annual, etc.
   const sort = searchParams.get("sort"); // cost, recent, unused
 
   // Map status parameter to database status
-  const dbStatus = status === "canceled" ? "canceled" : 
-                   status === "kept" ? "kept" : 
-                   "active"; // active = active
+  const dbStatus = status === "canceled" ? "canceled" :
+                   status === "kept" ? "kept" :
+                   "active"; // active and not_subscription both read active rows
 
   let query = supabase
     .from("found_values")
@@ -55,11 +57,19 @@ export async function GET(req: NextRequest) {
   } else if (sort === "unused") {
     query = query.order("email_date", { ascending: true, nullsFirst: false });
   } else {
-    // Default to recent (most recent detected_at)
-    query = query.order("detected_at", { ascending: false });
+    // Default: the most recently received billing email first (not the scan date)
+    query = query.order("email_date", { ascending: false, nullsFirst: false });
   }
 
-  const { data: subscriptions } = await query;
+  const { data: rawSubscriptions } = await query;
+  // Older emails for the same service are merged into the newest one. Active lists show what
+  // the rules believe (High) or want checked (Medium); "Not a subscription" shows the rest.
+  const subscriptions = (rawSubscriptions || []).filter((sub) => {
+    if (sub.merged_into) return false;
+    if (status === "not_subscription") return sub.user_label === "not_recoverable" || sub.confidence === "low";
+    if (dbStatus === "active") return isCountedSubscription(sub) || isPossibleSubscription(sub);
+    return true;
+  });
 
   // The same service is often detected in several emails — count each service once, the same way
   // the money totals below are deduplicated, so "N subscriptions" matches the dollar figures
@@ -102,13 +112,17 @@ export async function GET(req: NextRequest) {
   // Only calculate totals for active subscriptions
   const { data: activeSubscriptions } = await supabase
     .from("found_values")
-    .select("id, amount, billing_frequency, service_name")
+    .select("id, type, status, amount, billing_frequency, service_name, confidence, merged_into, user_label")
     .eq("user_id", user.id)
     .eq("type", "subscription")
     .eq("status", "active");
-  // Deduplicate active subscriptions by normalized `service_name` (fallback to id) and convert from cents to dollars
+  // Only High-confidence (or user-confirmed) subscriptions with a price count; Medium ones are
+  // "possible". Deduplicated by normalized `service_name` (fallback to id), cents to dollars.
+  const countedSubs = (activeSubscriptions || []).filter(isCountedSubscription);
+  const possibleSubs = (activeSubscriptions || []).filter(isPossibleSubscription);
+  const possibleMonthlyTotal = possibleSubs.reduce((sum, sub) => sum + getMonthlyAmount(sub.amount, sub.billing_frequency || "monthly"), 0) / 100;
   const seenActive = new Set<string>();
-  const monthlyCents = (activeSubscriptions || []).reduce((sum, sub) => {
+  const monthlyCents = countedSubs.reduce((sum, sub) => {
     const keyRaw = (sub.service_name || "") .toString();
     const key = keyRaw.trim().length ? keyRaw.toLowerCase().trim() : sub.id;
     if (seenActive.has(key)) return sum;
@@ -151,10 +165,13 @@ export async function GET(req: NextRequest) {
   if (isFree) {
     const { data: universe } = await supabase
       .from("found_values")
-      .select("id, service_name, detected_at")
+      .select("id, type, status, amount, service_name, detected_at, confidence, merged_into, user_label")
       .eq("user_id", user.id)
       .eq("type", "subscription");
-    previewIds = pickPreviewIds(universe || [], FREE_SUBSCRIPTION_PREVIEW, {
+    // Only real (or possible) subscriptions can be previewed, never ones the rules threw out
+    const previewable = (universe || []).filter((row) =>
+      !row.merged_into && row.confidence !== "low" && row.user_label !== "not_recoverable" && (row.status !== "active" || (Number(row.amount) || 0) > 0 || row.confidence === "medium"));
+    previewIds = pickPreviewIds(previewable, FREE_SUBSCRIPTION_PREVIEW, {
       id: (row) => row.id,
       group: serviceKey,
       compare: (a, b) => newestFirst(a.detected_at, b.detected_at),
@@ -186,6 +203,8 @@ export async function GET(req: NextRequest) {
     const service = sub.service_id ? servicesById.get(sub.service_id) : undefined;
     return {
       ...sub,
+      confidence: sub.confidence ?? "high", // saved before the rules: treated as before until re-assessed
+      counted: isCountedSubscription(sub),
       amount: Number(sub.amount) / 100,
       logo_url: sub.logo_url || service?.logo_url || null,
       domain: service?.domain || senderDomain(sub.email_from),
@@ -200,6 +219,9 @@ export async function GET(req: NextRequest) {
     // Real totals for everyone (computed over all active subscriptions, not just the preview)
     monthlyTotal,
     annualTotal,
+    /** Medium subscriptions (and trials) worth checking, per month */
+    possibleMonthlyTotal,
+    possibleCount: possibleSubs.length,
     totalCount: uniqueSubs.length, // Show count so they know what they're missing
     canceledCount: countUnique(canceledRows),
     keptCount: countUnique(keptRows),
@@ -213,11 +235,24 @@ export async function PATCH(req: NextRequest) {
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await req.json();
-  const { ids, status } = body;
+  const body = await req.json().catch(() => ({}));
+  const { ids, status, action, label } = body;
 
-  if (!ids || !Array.isArray(ids) || ids.length === 0) {
+  if (!ids || !Array.isArray(ids) || ids.length === 0 || ids.length > 500 || !ids.every((id: unknown) => typeof id === "string")) {
     return NextResponse.json({ error: "Invalid request: ids array required" }, { status: 400 });
+  }
+
+  // "Not a subscription" (stored as not_recoverable) / "Correct" / undo, logged to tune the rules
+  if (action === "label" || action === "unlabel") {
+    if (action === "label" && !VALUE_LABELS.includes(label as ValueUserLabel)) {
+      return NextResponse.json({ error: "Invalid label" }, { status: 400 });
+    }
+    const result = await saveValueLabels(supabase, user.id, ids, action === "label" ? (label as ValueUserLabel) : null, "subscription");
+    if (result.error) {
+      console.error("Error labeling subscriptions:", result.error);
+      return NextResponse.json({ error: "Failed to save" }, { status: 500 });
+    }
+    return NextResponse.json({ success: true, updated: result.updated });
   }
 
   if (!["canceled", "kept", "active"].includes(status)) {

@@ -3,7 +3,47 @@ import { FREE_VALUE_PREVIEW } from "@/lib/plans";
 import { getUserPlan } from "@/lib/entitlements";
 import { newestFirst, pickPreviewIds } from "@/lib/free-preview";
 import { NextRequest, NextResponse } from "next/server";
-import { RECOVERABLE_VALUE_TYPES, claimableCents } from "@/lib/found-values";
+import { saveValueLabels, VALUE_LABELS } from "@/lib/value-feedback";
+import { RECOVERABLE_VALUE_TYPES, claimableCents, isCounted, isPossible, possibleCents, type ValueUserLabel } from "@/lib/found-values";
+
+type Row = Record<string, unknown> & {
+  id: string;
+  type: string;
+  amount: unknown;
+  status: string | null;
+  risk_level: string | null;
+  confidence?: string | null;
+  expiry_state?: string | null;
+  merged_into?: string | null;
+  user_label?: string | null;
+  email_date: string | null;
+  detected_at: string | null;
+  expiry_date: string | null;
+  code: string | null;
+  pin: string | null;
+  redemption_url: string | null;
+};
+
+const VIEWS = ["open", "recoverable", "possible", "expired", "hidden", "recovered"] as const;
+type View = (typeof VIEWS)[number];
+
+const isExpired = (v: Row) => v.status === "expired" || v.expiry_state === "expired";
+const isHidden = (v: Row) =>
+  v.user_label === "not_recoverable" || v.user_label === "already_used" || (v.confidence === "low" && v.user_label !== "correct");
+
+/** Which list a row belongs in. "open" = what's worth claiming or checking. */
+function inView(v: Row, view: View): boolean {
+  switch (view) {
+    case "recoverable": return isCounted(v);
+    case "possible": return isPossible(v);
+    case "expired": return isExpired(v) && !isHidden(v);
+    case "hidden": return isHidden(v);
+    case "recovered": return v.status === "recovered";
+    default: return isCounted(v) || isPossible(v);
+  }
+}
+
+const time = (s: string | null) => (s ? new Date(s).getTime() || 0 : 0);
 
 export async function GET(req: NextRequest) {
   const supabase = await createClient();
@@ -14,84 +54,65 @@ export async function GET(req: NextRequest) {
   const { hasPaidAccess } = await getUserPlan(supabase, user.id);
   const plan = hasPaidAccess ? "pro" : "free";
 
-  // Filters
   const { searchParams } = new URL(req.url);
   const type = searchParams.get("type"); // gift_card, coupon, rewards, refund, or null for all
-  const status = searchParams.get("status"); // detected, recovered, expired, ignored
-  const sort = searchParams.get("sort"); // value, expiry, recent
+  const viewParam = searchParams.get("view") ?? searchParams.get("status"); // status kept for old links
+  const view: View = (VIEWS as readonly string[]).includes(viewParam ?? "") ? (viewParam as View) : "open";
+  const sort = searchParams.get("sort"); // value, expiry, recent (received date)
 
   const allowedTypes: string[] = [...RECOVERABLE_VALUE_TYPES];
-  const allowedStatuses = ["active", "recovered", "expired", "ignored"];
-
-  let query = supabase
+  const { data } = await supabase
     .from("found_values")
-    .select("*", { count: "exact" })
+    .select("*")
     .eq("user_id", user.id)
     .in("type", allowedTypes)
-    .in("status", allowedStatuses);
+    .in("status", ["active", "recovered", "expired", "ignored"]);
+  const all = (data ?? []) as Row[];
 
-  if (type && allowedTypes.includes(type)) {
-    query = query.eq("type", type);
-  }
-  if (status && allowedStatuses.includes(status)) {
-    query = query.eq("status", status);
-  }
-  if (sort === "value") {
-    query = query.order("amount", { ascending: false });
-  } else if (sort === "expiry") {
-    query = query.order("expires_at", { ascending: true, nullsFirst: false });
-  } else {
-    query = query.order("detected_at", { ascending: false });
-  }
+  // Duplicates (repeat reminders) are folded into the item they merged into
+  const duplicates = new Map<string, number>();
+  for (const v of all) if (v.merged_into) duplicates.set(v.merged_into, (duplicates.get(v.merged_into) ?? 0) + 1);
+  const items = all.filter((v) => !v.merged_into);
 
-  const { data: values, count: totalCount } = await query;
-
-  // Progress
-  const { count: recoveredCount } = await supabase
-    .from("found_values")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", user.id)
-    .in("type", allowedTypes)
-    .eq("status", "recovered");
-
-  // Convert from cents to dollars. "Recoverable" = claimable items (same rule as the dashboard overview);
-  // already-recovered value is reported separately.
+  // Totals over everything, not just the current view or preview
   const centsOf = (v: { amount: unknown }) => Number(v.amount) || 0;
-  const totalValue = claimableCents(values || []) / 100;
-  const recoveredValue = (values || []).filter(v => v.status === "recovered").reduce((sum, v) => sum + centsOf(v), 0) / 100;
+  const totalValue = claimableCents(items) / 100;
+  const possibleValue = possibleCents(items) / 100;
+  const recoveredRows = items.filter((v) => v.status === "recovered");
+  const recoveredValue = recoveredRows.reduce((sum, v) => sum + centsOf(v), 0) / 100;
+  const openCount = items.filter((v) => inView(v, "open")).length;
 
-  // Free tier: preview slice only, with codes/links locked
+  let list = items.filter((v) => inView(v, view) && (!type || v.type === type));
+  list.sort((a, b) => {
+    if (sort === "value") return centsOf(b) - centsOf(a) || time(b.email_date) - time(a.email_date);
+    if (sort === "expiry") {
+      const ea = time(a.expiry_date), eb = time(b.expiry_date);
+      if (!ea !== !eb) return ea ? -1 : 1; // items with an expiry date first
+      return ea - eb || time(b.email_date) - time(a.email_date);
+    }
+    return time(b.email_date) - time(a.email_date); // most recently received first
+  });
+
+  // Free tier: a fixed preview of the newest FREE_VALUE_PREVIEW items worth claiming or checking,
+  // chosen across ALL types so recovering/ignoring items can't pull hidden ones (or their codes) into view.
   const isFree = plan === "free";
-
-  // Free tier: a fixed preview of the newest FREE_VALUE_PREVIEW items, chosen across ALL types and statuses
-  // so recovering/ignoring items can't pull hidden ones (or their codes) into view.
-  let previewIds: Set<string> | null = null;
   let freeRevealId: string | null = null;
   if (isFree) {
-    const { data: universe } = await supabase
-      .from("found_values")
-      .select("id, detected_at, amount, code, pin, redemption_url, risk_level")
-      .eq("user_id", user.id)
-      .in("type", allowedTypes)
-      .in("status", allowedStatuses);
-    const rows = universe || [];
-    previewIds = pickPreviewIds(rows, FREE_VALUE_PREVIEW, {
+    const universe = items.filter((v) => inView(v, "open") || v.status === "recovered");
+    const previewIds = pickPreviewIds(universe, FREE_VALUE_PREVIEW, {
       id: (v) => v.id,
       compare: (a, b) => newestFirst(a.detected_at, b.detected_at),
     });
-
     // Free users get the code for their single most valuable safe preview item, so they can redeem
     // something real and see the product works. Chosen regardless of status, so it never moves on.
-    freeRevealId = rows
-      .filter(v => previewIds!.has(v.id) && v.risk_level !== "high_risk" && (v.code || v.pin || v.redemption_url))
+    freeRevealId = universe
+      .filter((v) => previewIds.has(v.id) && v.risk_level !== "high_risk" && (v.code || v.pin || v.redemption_url))
       .sort((x, y) => centsOf(y) - centsOf(x) || x.id.localeCompare(y.id))[0]?.id ?? null;
+    list = list.filter((v) => previewIds.has(v.id));
   }
 
-  const allValues = values || [];
-  const valuesToReturn = previewIds ? allValues.filter(v => previewIds.has(v.id)) : allValues;
-
-  // Amounts are stored in cents — convert for every plan so free and paid users see the same numbers
-  const processedValues = valuesToReturn.map(val => {
+  // Amounts are stored in cents: convert for every plan so free and paid users see the same numbers
+  const values = list.map((val) => {
     const locked = isFree && val.id !== freeRevealId;
     return {
       ...val,
@@ -100,6 +121,9 @@ export async function GET(req: NextRequest) {
       risk_level: val.risk_level || "unknown",
       is_verified: val.is_verified ?? false,
       warning_message: val.warning_message,
+      confidence: val.confidence ?? "medium", // not yet assessed: treated as Medium
+      counted: isCounted(val),
+      duplicate_count: duplicates.get(val.id) ?? 0,
       locked,
       has_secret: Boolean(val.code || val.pin || val.redemption_url),
       // Locked items keep the amount, type and dates (the hook) but not where the money is.
@@ -120,13 +144,14 @@ export async function GET(req: NextRequest) {
     blurred: isFree,
     previewOnly: isFree,
     previewCount: isFree ? FREE_VALUE_PREVIEW : null,
-    // Real totals for everyone (computed over all items, not just the preview) — seeing the full
-    // amount is what makes the upgrade worth it; paying unlocks the rest of the list and recovery
+    // Real totals for everyone (over all items, not just the preview): seeing the full amount is
+    // what makes the upgrade worth it; paying unlocks the rest of the list and recovery
     totalValue,
+    possibleValue,
     recoveredValue,
-    totalCount: totalCount || 0, // Show count so they know what they're missing
-    recoveredCount: recoveredCount || 0,
-    values: processedValues,
+    totalCount: openCount,
+    recoveredCount: recoveredRows.length,
+    values,
   });
 }
 
@@ -135,41 +160,39 @@ export async function PATCH(req: NextRequest) {
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await req.json();
-  const { ids, action } = body;
+  const body = await req.json().catch(() => ({}));
+  const { ids, action, label } = body as { ids?: unknown; action?: string; label?: string };
 
-  if (!ids || !Array.isArray(ids) || ids.length === 0) {
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 500 || !ids.every((id) => typeof id === "string")) {
     return NextResponse.json({ error: "Invalid request: ids array required" }, { status: 400 });
   }
 
-  if (action !== "recover") {
-    return NextResponse.json({ error: "Invalid action: only 'recover' is supported" }, { status: 400 });
-  }
-
-  try {
-    // Update the status to 'recovered' and set recovered_at timestamp
+  if (action === "recover") {
     const { data, error } = await supabase
       .from("found_values")
-      .update({ 
-        status: "recovered", 
-        recovered_at: new Date().toISOString() 
-      })
+      .update({ status: "recovered", recovered_at: new Date().toISOString() })
       .eq("user_id", user.id)
       .in("id", ids)
-      .select();
-
+      .select("id");
     if (error) {
       console.error("Error updating values:", error);
       return NextResponse.json({ error: "Failed to update values" }, { status: 500 });
     }
-
-    return NextResponse.json({ 
-      success: true, 
-      updated: data?.length || 0,
-      message: `Successfully marked ${data?.length || 0} item(s) as recovered`
-    });
-  } catch (error) {
-    console.error("Error in PATCH /api/dashboard/value-recovery:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json({ success: true, updated: data?.length || 0 });
   }
+
+  // "Not recoverable", "Already used", "Correct", and undo (logged to tune the rules, no email content)
+  if (action === "label" || action === "unlabel") {
+    if (action === "label" && !VALUE_LABELS.includes(label as ValueUserLabel)) {
+      return NextResponse.json({ error: "Invalid label" }, { status: 400 });
+    }
+    const result = await saveValueLabels(supabase, user.id, ids as string[], action === "label" ? (label as ValueUserLabel) : null);
+    if (result.error) {
+      console.error("Error labeling values:", result.error);
+      return NextResponse.json({ error: "Failed to save" }, { status: 500 });
+    }
+    return NextResponse.json({ success: true, updated: result.updated });
+  }
+
+  return NextResponse.json({ error: "Invalid action" }, { status: 400 });
 }

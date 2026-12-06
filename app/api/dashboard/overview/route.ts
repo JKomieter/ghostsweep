@@ -1,6 +1,6 @@
 import { createClient } from "@/utils/supabase/server";
 import { NextResponse } from "next/server";
-import { RECOVERABLE_VALUE_TYPES, claimableCents } from "@/lib/found-values";
+import { RECOVERABLE_VALUE_TYPES, VALUE_TOTAL_COLUMNS, claimableCents, isCounted, isCountedSubscription, isPossible } from "@/lib/found-values";
 import { isAccountRow } from "@/lib/account-risk";
 import { getUserPlan } from "@/lib/entitlements";
 
@@ -21,7 +21,7 @@ export async function GET() {
   // Total value found: money the user can claim (not subscriptions, which are money going out)
   const { data: valueRows } = await supabase
     .from("found_values")
-    .select("amount, status, risk_level")
+    .select(VALUE_TOTAL_COLUMNS)
     .eq("user_id", user.id)
     .in("type", [...RECOVERABLE_VALUE_TYPES])
     .eq("status", "active");
@@ -45,14 +45,15 @@ export async function GET() {
   // Active subscriptions
   const { data: subRows } = await supabase
     .from("found_values")
-    .select("id, amount, billing_frequency, service_name")
+    .select("id, type, status, amount, billing_frequency, service_name, confidence, merged_into, user_label")
     .eq("user_id", user.id)
     .eq("type", "subscription")
     .eq("status", "active");
-  // Deduplicate subscriptions by normalized service_name (fallback to id), convert to monthly cents and then to dollars
+  // Only subscriptions the rules are confident about (same as the subscriptions page). Deduplicated
+  // by normalized service_name (fallback to id), converted to monthly cents and then to dollars.
   const seenSubs = new Set<string>();
   let uniqueMonthlyCents = 0;
-  for (const row of (subRows || [])) {
+  for (const row of (subRows || []).filter(isCountedSubscription)) {
     const keyRaw = (row.service_name || "").toString();
     const key = keyRaw.trim().length ? keyRaw.toLowerCase().trim() : row.id;
     if (seenSubs.has(key)) continue;
@@ -101,21 +102,22 @@ export async function GET() {
   const { hasPaidAccess } = await getUserPlan(supabase, user.id);
   const { data: recentRows } = await supabase
     .from("found_values")
-    .select("id, type, amount, service_name, detected_at, risk_level")
+    .select(`id, service_name, email_date, ${VALUE_TOTAL_COLUMNS}`)
     .eq("user_id", user.id)
     .in("type", [...RECOVERABLE_VALUE_TYPES])
     .gt("amount", 0)
-    .order("detected_at", { ascending: false })
-    .limit(10);
+    .order("email_date", { ascending: false, nullsFirst: false })
+    .limit(40);
+  // Newest by the date the email arrived, and only items worth claiming or checking
   const recent = (recentRows || [])
-    .filter(r => r.risk_level !== "high_risk")
+    .filter(r => isCounted(r) || isPossible(r))
     .slice(0, 5)
     .map(r => ({
       id: r.id,
       type: r.type,
       amount: Number(r.amount) || 0, // cents
       service_name: hasPaidAccess ? r.service_name : null,
-      detected_at: r.detected_at,
+      email_date: r.email_date,
     }));
 
   return NextResponse.json({
