@@ -11,7 +11,8 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import ServiceLogo from "@/components/service-logo";
-import { ExternalLink, CheckCircle2, Filter, Calendar, AlertTriangle, X, Check, Trash2 } from "lucide-react";
+import { ExternalLink, CheckCircle2, Filter, Calendar, AlertTriangle, X, Check, Trash2, Ban, Undo2 } from "lucide-react";
+import { toast } from "sonner";
 import { usePaywall, UpgradeRequiredError, throwIfUpgradeRequired } from "../_components/upgrade_paywall";
 
 type Subscription = {
@@ -30,6 +31,11 @@ type Subscription = {
   email_subject: string | null;
   cancel_url: string | null;
   cancel_instructions: Array<string> | null;
+  // Rules (ghostsweep-api/src/utils/value-rules.ts)
+  confidence?: "high" | "medium" | "low" | null;
+  match_rule?: string | null;
+  user_label?: "not_recoverable" | "already_used" | "correct" | null;
+  counted?: boolean;
 };
 
 type SubscriptionsQueryResult = {
@@ -39,6 +45,8 @@ type SubscriptionsQueryResult = {
   previewCount: number | null;
   monthlyTotal: number | null;
   annualTotal: number | null;
+  possibleMonthlyTotal?: number | null;
+  possibleCount?: number;
   totalCount: number;
   canceledCount: number;
   keptCount: number;
@@ -50,6 +58,7 @@ const TABS = [
   { key: "active", label: "Active" },
   { key: "canceled", label: "Canceled" },
   { key: "kept", label: "Kept" },
+  { key: "not_subscription", label: "Not subscriptions" },
 ];
 
 const SORTS = [
@@ -159,6 +168,32 @@ export default function SubscriptionsPage() {
     updateStatusMutation.mutate({ ids: [id], status: "canceled" });
   };
 
+  // "Not a subscription" / "Correct", with undo. Saved as feedback to tune the rules (no email content).
+  const labelMutation = useMutation({
+    mutationFn: async ({ id, label }: { id: string; label: "not_recoverable" | "correct" | null }) => {
+      const res = await fetch("/api/dashboard/subscriptions", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(label ? { ids: [id], action: "label", label } : { ids: [id], action: "unlabel" }),
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "Couldn't save that");
+      return { id, label };
+    },
+    onSuccess: ({ id, label }) => {
+      queryClient.invalidateQueries({ queryKey: ["subscriptions"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-overview"] });
+      if (label === "not_recoverable") {
+        toast.success("Removed: not a subscription", {
+          description: "It won't count in your spending. Find it under Not subscriptions.",
+          action: { label: "Undo", onClick: () => labelMutation.mutate({ id, label: null }) },
+        });
+      } else if (label === "correct") {
+        toast.success("Thanks, confirmed", { description: "It now counts in your monthly spending." });
+      }
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const markAsKept = (id: string) => {
     updateStatusMutation.mutate({ ids: [id], status: "kept" });
   };
@@ -200,6 +235,8 @@ export default function SubscriptionsPage() {
   // UI helpers
   const previewOnly = data?.previewOnly;
   const monthlyTotal = data?.monthlyTotal || 0;
+  const possibleMonthly = data?.possibleMonthlyTotal || 0;
+  const possibleCount = data?.possibleCount || 0;
   const annualTotal = data?.annualTotal || 0;
   const totalCount = data?.totalCount || 0;
   const canceledCount = data?.canceledCount || 0;
@@ -217,7 +254,7 @@ export default function SubscriptionsPage() {
       case "active": return totalCount;
       case "canceled": return canceledCount;
       case "kept": return keptCount;
-      default: return 0;
+      default: return null;
     }
   };
 
@@ -240,6 +277,11 @@ export default function SubscriptionsPage() {
                 <div className="text-sm text-foreground/55 mt-2">
                   {loading ? <Skeleton className="h-4 w-20" /> : `${totalCount} active subscriptions`}
                 </div>
+                {!loading && possibleCount > 0 && (
+                  <p className="mt-2 inline-flex items-center rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-400">
+                    Possible: {possibleCount} more{possibleMonthly > 0 ? `, ${formatCurrency(possibleMonthly)}/mo` : ""} to check below
+                  </p>
+                )}
               </div>
               
               <div>
@@ -268,7 +310,7 @@ export default function SubscriptionsPage() {
               <TabsList className="bg-background/40 border border-foreground/10 w-full justify-start md:justify-center lg:justify-start min-w-max">
                 {TABS.map(t => (
                   <TabsTrigger key={t.key} value={t.key} className="data-[state=active]:bg-red-500/20 data-[state=active]:text-red-700 dark:data-[state=active]:text-red-300 min-w-[100px]">
-                    {t.label} ({getTabCount(t.key)})
+                    {t.label}{getTabCount(t.key) !== null && ` (${getTabCount(t.key)})`}
                   </TabsTrigger>
                 ))}
               </TabsList>
@@ -392,6 +434,13 @@ export default function SubscriptionsPage() {
                                 }`}>
                                   {sub.status === 'canceled' ? 'Canceled' : sub.status === 'kept' ? 'Kept' : 'Active'}
                                 </Badge>
+                                {sub.status === "active" && sub.user_label !== "not_recoverable" && sub.confidence !== "low" && (
+                                  <span className={`text-[10px] font-medium px-2 py-0.5 rounded-md border ${
+                                    sub.counted ? "border-emerald-500/30 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10" : "border-amber-500/30 text-amber-700 dark:text-amber-400 bg-amber-500/10"
+                                  }`}>
+                                    {sub.counted ? (sub.user_label === "correct" ? "Confirmed by you" : "High confidence") : Number(sub.amount) > 0 ? "Possible: check it" : "Free trial"}
+                                  </span>
+                                )}
                                 
                                 {sub.billing_frequency && (
                                   <span className="text-xs text-foreground/55 capitalize">{sub.billing_frequency}</span>
@@ -424,8 +473,8 @@ export default function SubscriptionsPage() {
                             )}
                             {sub.email_date && (
                               <div className="flex justify-between sm:block">
-                                <span className="sm:inline">Last charged: </span>
-                                <span>{new Date(sub.email_date).toLocaleDateString()}</span>
+                                <span className="sm:inline">Last billing email: </span>
+                                <span>{new Date(sub.email_date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span>
                               </div>
                             )}
                           </div>
@@ -446,6 +495,31 @@ export default function SubscriptionsPage() {
                             )}
                           </div>
                           
+                          {/* Is this really a subscription? Corrections tune the rules */}
+                          {(tab === "active" || tab === "not_subscription") && (
+                            <div className="mb-3 flex flex-wrap items-center gap-1.5">
+                              {sub.user_label ? (
+                                <>
+                                  <span className="text-[11px] text-foreground/55">{sub.user_label === "correct" ? "Confirmed by you" : "Marked not a subscription"}</span>
+                                  <Button variant="ghost" size="sm" className="h-7 px-2 text-[11px] text-foreground/60" disabled={labelMutation.isPending} onClick={() => labelMutation.mutate({ id: sub.id, label: null })}>
+                                    <Undo2 className="mr-1 h-3 w-3" /> Undo
+                                  </Button>
+                                </>
+                              ) : (
+                                <>
+                                  <Button variant="outline" size="sm" className="h-7 px-2 text-[11px] border-foreground/10 text-foreground/65" disabled={labelMutation.isPending} onClick={() => labelMutation.mutate({ id: sub.id, label: "not_recoverable" })}>
+                                    <Ban className="mr-1 h-3 w-3" /> Not a subscription
+                                  </Button>
+                                  {(!sub.counted || tab === "not_subscription") && (
+                                    <Button variant="outline" size="sm" className="h-7 px-2 text-[11px] border-foreground/10 text-foreground/65" disabled={labelMutation.isPending} onClick={() => labelMutation.mutate({ id: sub.id, label: "correct" })}>
+                                      <Check className="mr-1 h-3 w-3" /> Correct
+                                    </Button>
+                                  )}
+                                </>
+                              )}
+                            </div>
+                          )}
+
                           {/* Actions */}
                           {tab === "active" && (
                             <div className="flex flex-wrap gap-2">
@@ -529,6 +603,8 @@ export default function SubscriptionsPage() {
                 <>🎉 No active subscriptions found!</>
               ) : tab === "canceled" ? (
                 "No canceled subscriptions yet"
+              ) : tab === "not_subscription" ? (
+                "Nothing here: everything we found looks like a real subscription"
               ) : (
                 "No subscriptions marked as kept"
               )}

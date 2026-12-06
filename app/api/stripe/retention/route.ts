@@ -3,7 +3,7 @@ import { createClient } from "@/utils/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 import stripe from "@/lib/stripe";
-import { RECOVERABLE_VALUE_TYPES } from "@/lib/found-values";
+import { RECOVERABLE_VALUE_TYPES, VALUE_TOTAL_COLUMNS, claimableCents } from "@/lib/found-values";
 import { isAccountRow } from "@/lib/account-risk";
 import { PAID_PLANS } from "@/lib/plans";
 
@@ -80,14 +80,15 @@ export async function GET() {
 
     // What the user would be walking away from
     const [values, services, deletions] = await Promise.all([
-        supabase.from("found_values").select("amount, status, risk_level")
+        supabase.from("found_values").select(VALUE_TOTAL_COLUMNS)
             .eq("user_id", user.id).in("type", [...RECOVERABLE_VALUE_TYPES]).in("status", ["active", "recovered"]),
         supabase.from("user_services").select("id, is_spam, services!inner(category)").eq("user_id", user.id),
         supabase.from("deletion_requests").select("id", { count: "exact", head: true }).eq("user_id", user.id),
     ]);
-    const foundCents = (values.data ?? [])
-        .filter((v) => v.risk_level !== "high_risk")
-        .reduce((sum, v) => sum + (Number(v.amount) || 0), 0);
+    // Claimable now plus what they've already recovered, by the same rule as the dashboard
+    const foundRows = values.data ?? [];
+    const foundCents = claimableCents(foundRows)
+        + foundRows.filter((v) => v.status === "recovered" && v.risk_level !== "high_risk").reduce((sum, v) => sum + (Number(v.amount) || 0), 0);
 
     const payload: RetentionResponse = {
         interval: subscription.items.data[0]?.price.recurring?.interval === "year" ? "year" : "month",

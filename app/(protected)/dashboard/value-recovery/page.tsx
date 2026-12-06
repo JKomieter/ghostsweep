@@ -12,8 +12,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Copy, ExternalLink, CheckCircle2, RefreshCw, Filter, Download, AlertTriangle, ShieldCheck, ShieldAlert, ShieldQuestion, Lock, Gift } from "lucide-react";
-import type { ValueRecoveryQueryResult, FoundValue, RiskLevel } from "@/queryTypes";
+import { Copy, ExternalLink, CheckCircle2, RefreshCw, Filter, Download, AlertTriangle, ShieldCheck, ShieldAlert, ShieldQuestion, Lock, Gift, Ban, Check, Undo2 } from "lucide-react";
+import type { ValueRecoveryQueryResult, FoundValue, RiskLevel, ValueView } from "@/queryTypes";
+import { toast } from "sonner";
 import DeepAuditBanner from "./_components/deep-audit-banner";
 import { usePaywall } from "../_components/upgrade_paywall";
 
@@ -35,8 +36,52 @@ const TABS = [
 const SORTS = [
   { key: "value", label: "Highest value" },
   { key: "expiry", label: "Expiring soon" },
-  { key: "recent", label: "Recent" },
+  { key: "recent", label: "Recently received" },
 ];
+
+const VIEWS: { key: ValueView; label: string }[] = [
+  { key: "open", label: "To claim or check" },
+  { key: "recoverable", label: "Recoverable" },
+  { key: "possible", label: "Possible" },
+  { key: "expired", label: "Expired" },
+  { key: "hidden", label: "Not recoverable" },
+  { key: "recovered", label: "Recovered" },
+];
+
+/** "14 Mar 2019": the day the email arrived, never the day we scanned it. */
+function formatDay(date: string | null | undefined) {
+  if (!date) return null;
+  const d = new Date(date);
+  return isNaN(d.getTime()) ? null : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+const CONFIDENCE_CONFIG = {
+  high: { label: "High confidence", className: "border-emerald-500/30 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10" },
+  medium: { label: "Medium: check it", className: "border-amber-500/30 text-amber-700 dark:text-amber-400 bg-amber-500/10" },
+  low: { label: "Low confidence", className: "border-foreground/15 text-foreground/55 bg-foreground/5" },
+} as const;
+
+function ConfidenceLabel({ item }: { item: FoundValue }) {
+  const c = CONFIDENCE_CONFIG[item.confidence ?? "medium"];
+  return <span className={`text-[10px] font-medium px-2 py-0.5 rounded-md border ${c.className}`}>{c.label}</span>;
+}
+
+/** Active / Expired / Unknown expiry / Likely expired, from the expiry date and the email's age. */
+function ExpiryLabel({ item }: { item: FoundValue }) {
+  if (item.status === "recovered") {
+    return <span className="text-[10px] font-medium px-2 py-0.5 rounded-md border border-blue-500/30 text-blue-600 dark:text-blue-400 bg-blue-500/10">Recovered</span>;
+  }
+  const state = item.status === "expired" ? "expired" : item.expiry_state ?? "unknown";
+  const expires = formatDay(item.expiry_date);
+  const [label, className] =
+    state === "expired" ? [expires ? `Expired ${expires}` : "Expired", "border-red-500/30 text-red-600 dark:text-red-400 bg-red-500/10"]
+    : state === "active" ? [expires ? `Active until ${expires}` : "Active", "border-emerald-500/30 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10"]
+    : state === "likely_expired" ? [item.type === "refund" ? "Likely already received" : "Likely expired: check balance", "border-amber-500/30 text-amber-700 dark:text-amber-400 bg-amber-500/10"]
+    : ["Unknown expiry", "border-foreground/15 text-foreground/60 bg-foreground/5"];
+  return <span className={`text-[10px] font-medium px-2 py-0.5 rounded-md border ${className}`}>{label}</span>;
+}
+
+const USER_LABEL_TEXT = { not_recoverable: "Marked not recoverable", already_used: "Marked already used", correct: "Confirmed by you" } as const;
 
 function formatCurrency(amount: number) {
   return amount.toLocaleString(undefined, { style: "currency", currency: "USD", maximumFractionDigits: 0 });
@@ -55,7 +100,7 @@ function Hidden({ placeholder, className = "" }: { placeholder: string; classNam
 export default function ValueRecoveryPage() {
   const [tab, setTab] = useState("all");
   const [sort, setSort] = useState("value");
-  const [status, setStatus] = useState("");
+  const [view, setView] = useState<ValueView>("open");
   const [selected, setSelected] = useState<string[]>([]);
   const [modalValue, setModalValue] = useState<FoundValue | null>(null);
 
@@ -66,12 +111,12 @@ export default function ValueRecoveryPage() {
     error,
     // refetch,
   } = useQuery<ValueRecoveryQueryResult, Error>({
-    queryKey: ["value-recovery", tab, sort, status],
+    queryKey: ["value-recovery", tab, sort, view],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (tab !== "all") params.set("type", tab);
       if (sort) params.set("sort", sort);
-      if (status) params.set("status", status);
+      params.set("view", view);
       const res = await fetch(`/api/dashboard/value-recovery?${params.toString()}`);
       if (!res.ok) throw new Error("Failed to load value recovery data.");
       return res.json();
@@ -147,6 +192,33 @@ export default function ValueRecoveryPage() {
     }
   });
 
+  // "Not recoverable" / "Already used" / "Correct", with undo
+  const labelMutation = useMutation({
+    mutationFn: async ({ id, label }: { id: string; label: FoundValue["user_label"] }) => {
+      const res = await fetch("/api/dashboard/value-recovery", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(label ? { ids: [id], action: "label", label } : { ids: [id], action: "unlabel" }),
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "Couldn't save that");
+      return { id, label };
+    },
+    onSuccess: ({ id, label }) => {
+      queryClient.invalidateQueries({ queryKey: ["value-recovery"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-overview"] });
+      if (label === "not_recoverable" || label === "already_used") {
+        toast.success(label === "already_used" ? "Marked as already used" : "Marked as not recoverable", {
+          description: "Removed from your total. Find it under Not recoverable.",
+          action: { label: "Undo", onClick: () => labelMutation.mutate({ id, label: null }) },
+        });
+      } else if (label === "correct") {
+        toast.success("Thanks, confirmed", { description: "It now counts in your recoverable total." });
+      }
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const setLabel = (id: string, label: FoundValue["user_label"]) => labelMutation.mutate({ id, label });
+
   // Bulk mark as recovered
   const markAllRecovered = () => {
     if (!selected.length) return;
@@ -162,10 +234,10 @@ export default function ValueRecoveryPage() {
   const exportCsv = () => {
     const rows = data?.values ?? [];
     if (!rows.length) return;
-    const header = ["Service", "Type", "Amount (USD)", "Status", "Code", "PIN", "Redemption link", "Expires", "Found"];
+    const header = ["Service", "Type", "Amount (USD)", "Status", "Confidence", "Code", "PIN", "Redemption link", "Expires", "Received", "Found in scan"];
     const escape = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const lines = rows.map((v) => [
-      v.service_name, v.type, v.amount, v.status, v.code, v.pin, v.redemption_url, v.expiry_date, v.detected_at,
+      v.service_name, v.type, v.amount, v.status, v.confidence, v.code, v.pin, v.redemption_url, v.expiry_date, v.email_date, v.detected_at,
     ].map(escape).join(","));
     const blob = new Blob([[header.map(escape).join(","), ...lines].join("\n")], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
@@ -181,6 +253,7 @@ export default function ValueRecoveryPage() {
   const previewOnly = data?.previewOnly;
   const previewCount = data?.previewCount || 0;
   const total = data?.totalValue || 0;
+  const possible = data?.possibleValue || 0;
   const recovered = data?.recoveredCount || 0;
   const count = data?.totalCount || 0;
   const progress = count ? Math.round((recovered / count) * 100) : 0;
@@ -200,7 +273,7 @@ export default function ValueRecoveryPage() {
       <div className="rounded-lg border border-foreground/10 bg-card mb-10">
         <div className="p-6 sm:p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-8">
           <div>
-            <div className="text-xs text-foreground/50 mb-4 font-medium">Potential Value</div>
+            <div className="text-xs text-foreground/50 mb-4 font-medium">Recoverable now</div>
             <div className="text-3xl font-mono font-medium tabular-nums text-foreground flex items-baseline gap-3">
               <span className="text-emerald-600 dark:text-emerald-400">
                 {loading ? <Skeleton className="h-10 w-32" /> : (
@@ -210,6 +283,16 @@ export default function ValueRecoveryPage() {
               </span>
               <span className="text-lg font-normal text-foreground/55">recoverable</span>
             </div>
+            {!loading && (
+              <p className="mt-2 text-xs text-foreground/55 max-w-sm">
+                Only gift cards, credits, refunds and balances we&apos;re confident about, and that haven&apos;t expired.
+              </p>
+            )}
+            {!loading && possible > 0 && (
+              <button type="button" onClick={() => setView("possible")} className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-400 hover:bg-amber-500/15 transition">
+                Possible: {formatCurrency(possible)} to check →
+              </button>
+            )}
             {previewOnly && total > 0 && (
               <button
                 type="button"
@@ -273,15 +356,13 @@ export default function ValueRecoveryPage() {
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm" className="h-8 text-foreground/70 hover:text-foreground hover:bg-foreground/10">
                   <RefreshCw className="mr-2 h-3.5 w-3.5" />
-                  {status ? status.charAt(0).toUpperCase() + status.slice(1) : "All"}
+                  {VIEWS.find(v => v.key === view)?.label}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent className="bg-card border-foreground/10 text-foreground">
-                <DropdownMenuItem onClick={() => setStatus("")} className="focus:bg-foreground/10 cursor-pointer">All</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setStatus("active")} className="focus:bg-foreground/10 cursor-pointer">Active</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setStatus("recovered")} className="focus:bg-foreground/10 cursor-pointer">Recovered</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setStatus("expired")} className="focus:bg-foreground/10 cursor-pointer">Expired</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setStatus("ignored")} className="focus:bg-foreground/10 cursor-pointer">Ignored</DropdownMenuItem>
+                {VIEWS.map(v => (
+                  <DropdownMenuItem key={v.key} onClick={() => setView(v.key)} className="focus:bg-foreground/10 cursor-pointer">{v.label}</DropdownMenuItem>
+                ))}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -370,13 +451,8 @@ export default function ValueRecoveryPage() {
                   
                   <div className="flex items-center gap-2 mb-4 flex-wrap">
                      <Badge variant="secondary" className="bg-foreground/5 hover:bg-foreground/10 text-foreground/60 border border-foreground/10 font-mono text-xs">{item.type.replace("_", " ")}</Badge>
-                     <span className={`text-[10px] font-medium px-2 py-0.5 rounded-md border ${
-                        item.status === 'active' ? 'border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10' : 
-                        item.status === 'expired' ? 'border-red-500/30 text-red-500 bg-red-400/10' : 
-                        'border-blue-500/30 text-blue-600 dark:text-blue-400 bg-blue-500/10'
-                     }`}>
-                        {(item.status ?? "unknown").toUpperCase()}
-                     </span>
+                     <ExpiryLabel item={item} />
+                     <ConfidenceLabel item={item} />
                      {/* Risk Level Badge */}
                      {(() => {
                         const riskLevel = (item.risk_level || "unknown") as RiskLevel;
@@ -394,7 +470,12 @@ export default function ValueRecoveryPage() {
                   <div className="flex items-baseline gap-1">
                     <span className="text-3xl font-mono font-medium tabular-nums text-foreground group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">{formatCurrency(Number(item.amount) || 0)}</span>
                   </div>
-                   <div className="text-xs text-foreground/55 mt-2 font-mono">Found {item.detected_at && new Date(item.detected_at).toLocaleDateString()}</div>
+                   <div className="text-xs text-foreground/55 mt-2">
+                     {formatDay(item.email_date) ? `Received ${formatDay(item.email_date)}` : "Received date unknown"}
+                     {(item.duplicate_count ?? 0) > 0 && (
+                       <span className="text-foreground/45"> · {item.duplicate_count} earlier reminder{item.duplicate_count === 1 ? "" : "s"} merged</span>
+                     )}
+                   </div>
                    {previewOnly && item.has_secret && (
                      item.locked ? (
                        <div className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-700 dark:text-amber-400">
@@ -406,12 +487,38 @@ export default function ValueRecoveryPage() {
                        </div>
                      )
                    )}
+
+                   {/* Corrections: kept as labels to improve the rules (never the email itself) */}
+                   <div className="mt-4 flex flex-wrap items-center gap-1.5" onClick={e => e.stopPropagation()}>
+                     {item.user_label ? (
+                       <>
+                         <span className="text-[11px] text-foreground/55">{USER_LABEL_TEXT[item.user_label]}</span>
+                         <Button variant="ghost" size="sm" className="h-7 px-2 text-[11px] text-foreground/60 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, null)}>
+                           <Undo2 className="mr-1 h-3 w-3" /> Undo
+                         </Button>
+                       </>
+                     ) : item.status !== "recovered" ? (
+                       <>
+                         <Button variant="outline" size="sm" className="h-7 px-2 text-[11px] border-foreground/10 text-foreground/65" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, "not_recoverable")}>
+                           <Ban className="mr-1 h-3 w-3" /> Not recoverable
+                         </Button>
+                         <Button variant="outline" size="sm" className="h-7 px-2 text-[11px] border-foreground/10 text-foreground/65" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, "already_used")}>
+                           <CheckCircle2 className="mr-1 h-3 w-3" /> Already used
+                         </Button>
+                         <Button variant="outline" size="sm" className="h-7 px-2 text-[11px] border-foreground/10 text-foreground/65" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, "correct")}>
+                           <Check className="mr-1 h-3 w-3" /> Correct
+                         </Button>
+                       </>
+                     ) : null}
+                   </div>
                 </div>
               </div>
             </div>
           ))
         ) : (
-          <div className="col-span-full text-center text-foreground/60 py-12">No value found.</div>
+          <div className="col-span-full text-center text-foreground/60 py-12">
+            {view === "open" ? "Nothing to claim right now." : "Nothing here."}
+          </div>
         )}
         
         {/* Free tier teaser */}
@@ -472,13 +579,8 @@ export default function ValueRecoveryPage() {
                                 </DialogTitle>
                                 <div className="flex items-center gap-2 flex-wrap">
                                      <Badge variant="outline" className="text-xs bg-foreground/5 border-foreground/10 text-foreground/50">{modalValue.type.replace("_", " ")}</Badge>
-                                      <span className={`text-[10px] px-2 py-0.5 rounded-md font-medium ${
-                                        modalValue.status === 'active' ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-400/10' : 
-                                        modalValue.status === 'expired' ? 'text-red-600 dark:text-red-400 bg-red-400/10' : 
-                                        'text-blue-600 dark:text-blue-400 bg-blue-400/10'
-                                    }`}>
-                                        {(modalValue.status ?? "unknown").toUpperCase()}
-                                    </span>
+                                    <ExpiryLabel item={modalValue} />
+                                    <ConfidenceLabel item={modalValue} />
                                     {/* Risk Level Badge in Modal */}
                                     {(() => {
                                       const riskLevel = (modalValue.risk_level || "unknown") as RiskLevel;
@@ -556,8 +658,8 @@ export default function ValueRecoveryPage() {
                           {modalValue.locked ? <Hidden placeholder="rewards@merchant.com" /> : modalValue.email_from || "Unknown"}
                         </div>
 
-                         <span className="text-foreground/55 font-medium text-xs">Date</span>
-                         <span className="text-foreground/90">{modalValue.email_date || "-"}</span>
+                         <span className="text-foreground/55 font-medium text-xs">Received</span>
+                         <span className="text-foreground/90">{formatDay(modalValue.email_date) ?? "Unknown"}</span>
                      </div>
                  </div>
 
@@ -651,7 +753,7 @@ export default function ValueRecoveryPage() {
                  {/* Timestamps */}
                  <div className="px-6 pb-6">
                     <div className="flex items-center justify-between text-[10px] text-foreground/30 font-mono pt-4 border-t border-foreground/10">
-                        <div>DETECTED: {new Date(modalValue.detected_at || "").toLocaleString()}</div>
+                        <div>Found in scan on {formatDay(modalValue.detected_at) ?? "-"}</div>
                         <div>ID: {modalValue.id.slice(0, 8)}</div>
                     </div>
                  </div>

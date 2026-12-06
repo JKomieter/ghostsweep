@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 // Always two decimals: subscription totals are averaged to monthly and can have more
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-type RecentFind = { id: string; type: string; amount: number; service_name: string | null; detected_at: string | null };
+type RecentFind = { id: string; type: string; amount: number; service_name: string | null; email_date: string | null };
 
 // One ledger strip rather than five floating cards: hairline-divided cells, plain labels,
 // monospaced figures. Colour only marks meaning (a small status dot), never decoration.
@@ -94,10 +94,10 @@ export default function SummaryCards() {
                                 <div key={item.id} className="text-xs text-foreground/80 truncate">
                                     {usd.format(item.amount / 100)} {item.service_name ? `${item.service_name} ` : ""}
                                     {item.type.replace("_", " ")}
-                                    {item.detected_at && (
+                                    {item.email_date && (
                                         <span className="text-foreground/45">
-                                            {" · "}
-                                            {new Date(item.detected_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                                            {" · received "}
+                                            {new Date(item.email_date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
                                         </span>
                                     )}
                                 </div>
