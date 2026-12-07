@@ -62,7 +62,7 @@ function TestimonialCard({ t, compact }: { t: Testimonial; compact?: boolean }) 
                 <p>{t.quote}</p>
             </blockquote>
             <figcaption className={cn("flex items-center gap-3", compact ? "mt-4" : "mt-6")}>
-                {t.avatarUrl && (
+                {t.avatarUrl ? (
                     <Image
                         src={t.avatarUrl}
                         alt=""
@@ -70,6 +70,14 @@ function TestimonialCard({ t, compact }: { t: Testimonial; compact?: boolean }) 
                         height={40}
                         className="h-10 w-10 shrink-0 rounded-full border border-foreground/10 object-cover"
                     />
+                ) : (
+                    // No photo: show an initial instead of a stock face, so it never looks like the real person.
+                    <span
+                        aria-hidden="true"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-emerald-500/20 bg-emerald-500/10 text-sm font-semibold text-emerald-700 dark:text-emerald-400 select-none"
+                    >
+                        {t.name.trim().charAt(0).toUpperCase()}
+                    </span>
                 )}
                 <div className="min-w-0">
                     <p className="text-sm font-semibold text-foreground">
