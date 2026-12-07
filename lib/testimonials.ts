@@ -15,7 +15,7 @@ export type Testimonial = {
     titleUrl?: string;
     /** Relationship disclosure shown visibly next to the title, e.g. "Joel's employer". */
     disclosure?: string;
-    /** Optional headshot. Use a /public path or a host allowed in next.config.ts images.remotePatterns. */
+    /** Optional headshot (without one, an initial is shown). Use a /public path or a host allowed in next.config.ts images.remotePatterns. */
     avatarUrl?: string;
 };
 
@@ -29,5 +29,10 @@ export const TESTIMONIALS: Testimonial[] = [
         titleUrl: "https://planitinnovate.com/",
         disclosure: "Joel's employer",
         avatarUrl: "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/1745310322918.jpeg",
+    },
+    {
+        quote: "The user experience and user interface continue to be easy to use.",
+        name: "Leo",
+        title: "GhostSweep user",
     },
 ];
