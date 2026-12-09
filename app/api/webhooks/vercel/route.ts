@@ -1,13 +1,12 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { Resend } from "resend";
+import { sendEmail } from "@/lib/email/gate";
 
 // Secret-store alerting. A Vercel account webhook (Team Settings → Webhooks) sends
 // project.env-variable.created / .updated / .deleted events here, and each one is emailed to the
 // security owner straight away. Vercel never includes env var values in these payloads.
 // Every change (and every decryption) is also recorded in the Vercel Activity Log.
 
-const resend = new Resend(process.env.RESEND_API_KEY);
 const FROM = process.env.SCAN_EMAIL_FROM ?? "GhostSweep <alerts@ghostsweep.com>";
 const ALERT_TO = process.env.SECURITY_ALERT_EMAIL ?? "support@ghostsweep.com";
 
@@ -62,15 +61,19 @@ export async function POST(req: NextRequest) {
 
     console.warn(`🔐 Secret-store event: ${type}`, { project: p.projectId, envVarId: p.envVarId, user: p.user?.id });
 
-    const { error } = await resend.emails.send({
-        from: FROM,
+    // Internal security alert to our own inbox: essential, and through the email gate like every email
+    const result = await sendEmail({
         to: ALERT_TO,
-        subject: `[GhostSweep security] Vercel ${type}`,
-        text: lines.join("\n"),
+        userId: null,
+        category: "essential",
+        type: "security-secret-store-alert",
+        dedupeKey: event.id ? `vercel-webhook:${event.id}` : undefined,
+        from: FROM,
+        content: () => ({ subject: `[GhostSweep security] Vercel ${type}`, text: lines.join("\n") }),
     });
-    if (error) {
+    if (!result.sent && result.reason !== "duplicate") {
         // A 5xx makes Vercel retry, so the alert is not silently lost
-        console.error("Secret-store alert email failed:", error.name);
+        console.error("Secret-store alert email failed:", result.reason);
         return NextResponse.json({ message: "Alert delivery failed" }, { status: 500 });
     }
 

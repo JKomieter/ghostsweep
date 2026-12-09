@@ -5,8 +5,34 @@ import { Mail } from "lucide-react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 
-type Prefs = { marketing: boolean };
+type Prefs = { notifications: boolean; instantAlerts: boolean; digest: boolean; marketing: boolean };
+type Change = Partial<Prefs> | { unsubscribeAll: true };
+
+const ROWS: { key: keyof Prefs; title: string; desc: string; parent?: keyof Prefs }[] = [
+    {
+        key: "digest",
+        title: "Weekly digest",
+        desc: "One email a week with everything new: accounts found, breaches, deletion replies and money found. Skipped when nothing changed.",
+    },
+    {
+        key: "notifications",
+        title: "Alerts",
+        desc: "Emails about your account between digests, like referral rewards.",
+    },
+    {
+        key: "instantAlerts",
+        title: "Instant alerts for urgent things",
+        desc: "Straight away, not in the digest: a new breach, or a gift card expiring within 7 days.",
+        parent: "notifications",
+    },
+    {
+        key: "marketing",
+        title: "Tips and product updates",
+        desc: "Getting-started tips, new features and occasional offers.",
+    },
+];
 
 // Settings card for email preferences. Matches the page's SettingsSection markup.
 // id="email" so email footers can link straight here (/dashboard/settings#email).
@@ -23,21 +49,31 @@ export default function EmailPreferencesSection() {
     });
 
     const mutation = useMutation({
-        mutationFn: async (marketing: boolean) => {
+        mutationFn: async (change: Change) => {
             const res = await fetch("/api/account/email-preferences", {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ marketing }),
+                body: JSON.stringify(change),
             });
             if (!res.ok) throw new Error("Failed to save email settings");
             return (await res.json()) as Prefs;
         },
-        onSuccess: (prefs) => {
+        onSuccess: (prefs, change) => {
             queryClient.setQueryData(["email-preferences"], prefs);
-            toast.success(prefs.marketing ? "Tips and offers turned on" : "Tips and offers turned off");
+            toast.success("unsubscribeAll" in change ? "You're unsubscribed from all non-essential emails" : "Email settings saved");
         },
         onError: () => toast.error("Couldn't save your email settings. Please try again."),
     });
+
+    // Show the change straight away while it saves
+    const pending = mutation.isPending ? mutation.variables : undefined;
+    const shown: Prefs | undefined = data && {
+        ...data,
+        ...(pending && "unsubscribeAll" in pending
+            ? { notifications: false, instantAlerts: false, digest: false, marketing: false }
+            : pending),
+    };
+    const allOff = !!shown && !shown.notifications && !shown.instantAlerts && !shown.digest && !shown.marketing;
 
     return (
         <div id="email" className="rounded-xl border p-6 border-foreground/10 bg-card scroll-mt-20">
@@ -52,27 +88,45 @@ export default function EmailPreferencesSection() {
             </div>
 
             <div className="space-y-3">
-                <div className="flex items-center justify-between gap-4 p-3 rounded-lg bg-background/40 border border-foreground/10">
-                    <div>
-                        <p className="text-sm font-medium text-foreground">Tips and offers</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                            Reminders about what your scan found, upgrade offers and referral rewards.
-                        </p>
-                    </div>
-                    {isLoading ? (
-                        <Skeleton className="h-5 w-9 rounded-full bg-foreground/10" />
-                    ) : (
-                        <Switch
-                            checked={mutation.isPending ? mutation.variables : (data?.marketing ?? true)}
-                            disabled={mutation.isPending || !data}
-                            onCheckedChange={(checked) => mutation.mutate(checked)}
-                            aria-label="Tips and offers emails"
-                        />
-                    )}
+                {ROWS.map((row) => {
+                    const parentOff = row.parent && shown ? !shown[row.parent] : false;
+                    return (
+                        <div
+                            key={row.key}
+                            className={`flex items-center justify-between gap-4 p-3 rounded-lg bg-background/40 border border-foreground/10 ${row.parent ? "ml-6" : ""}`}
+                        >
+                            <div>
+                                <p className="text-sm font-medium text-foreground">{row.title}</p>
+                                <p className="text-xs text-muted-foreground mt-0.5">{row.desc}</p>
+                            </div>
+                            {isLoading || !shown ? (
+                                <Skeleton className="h-5 w-9 rounded-full bg-foreground/10" />
+                            ) : (
+                                <Switch
+                                    checked={shown[row.key] && !parentOff}
+                                    disabled={mutation.isPending || parentOff}
+                                    onCheckedChange={(checked) => mutation.mutate({ [row.key]: checked })}
+                                    aria-label={row.title}
+                                />
+                            )}
+                        </div>
+                    );
+                })}
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <p className="text-xs text-muted-foreground">
+                        Sign-in, billing and security emails, and the results of a scan you start, are always sent.
+                        We never send more than one of the emails above a day, or three a week.
+                    </p>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={!shown || allOff || mutation.isPending}
+                        onClick={() => mutation.mutate({ unsubscribeAll: true })}
+                    >
+                        Unsubscribe from all non-essential emails
+                    </Button>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                    Scan results and important account or security emails are always sent.
-                </p>
             </div>
         </div>
     );
