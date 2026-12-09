@@ -1,11 +1,9 @@
 import { NextResponse } from "next/server";
-import { Resend } from "resend";
+import { sendEmail } from "@/lib/email/gate";
 import { createClient } from "@/utils/supabase/server";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { type NextRequest } from "next/server";
-
-const resend = new Resend(process.env.RESEND_API_KEY);
 
 const redis = new Redis({
     url: process.env.UPSTASH_REDIS_REST_URL!,
@@ -64,15 +62,14 @@ export async function POST(req: NextRequest) {
         // ---------------------------
         // 2. Send Confirmation Email
         // ---------------------------
-        // Using a template ID → no HTML needed
-        await resend.emails.send({
+        // Essential: the visitor just asked for it. Goes through the email gate like every email.
+        await sendEmail({
             to: email,
-            template: {
-                id: "d34fe3d4-5a2b-43fd-9b2f-01362a31f80e",
-                variables: {
-                    email
-                }
-            }
+            userId: null,
+            category: "essential",
+            type: "waitlist-confirmation",
+            dedupeKey: `waitlist:${email.trim().toLowerCase()}`,
+            content: () => ({ template: { id: "d34fe3d4-5a2b-43fd-9b2f-01362a31f80e", variables: { email } } }),
         });
 
         return NextResponse.json({ success: true });

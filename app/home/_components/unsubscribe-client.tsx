@@ -63,15 +63,14 @@ export default function UnsubscribeClient({ initialEmail = "", initialList = "pr
           You&apos;re unsubscribed
         </h2>
         <p className="mt-1 text-xs text-emerald-700/80 dark:text-emerald-300/80">
-          {token
-            ? "You won’t get GhostSweep tips and offers any more. You can turn them back on in Settings."
-            : email
-              ? `We’ve unsubscribed ${email} from GhostSweep updates for this email type.`
-              : "You’re unsubscribed from GhostSweep updates for this email type."}
+          {email && !token
+            ? `${email} won’t get any more GhostSweep tips, alerts, digests or offers.`
+            : "You won’t get any more GhostSweep tips, alerts, digests or offers."}
         </p>
         <p className="mt-2 text-[11px] text-emerald-700/70 dark:text-emerald-300/70">
-          You may still receive important account or security messages if you
-          have a GhostSweep account.
+          If you have an account, we’ll still send what you can’t do without: sign-in, billing and
+          security emails, and the results of a scan you start. You can turn any email back on in{" "}
+          <a href="/dashboard/settings#email" className="underline">Settings</a>.
         </p>
       </div>
     );
@@ -112,7 +111,7 @@ export default function UnsubscribeClient({ initialEmail = "", initialList = "pr
         disabled={isSubmitting}
         className="w-full inline-flex items-center justify-center rounded-lg bg-red-500 px-3 py-2 text-sm font-light text-white hover:bg-red-500/90 disabled:opacity-60 disabled:cursor-not-allowed transition"
       >
-        {isSubmitting ? "Unsubscribing..." : "Unsubscribe from these emails"}
+        {isSubmitting ? "Unsubscribing..." : "Unsubscribe from all non-essential emails"}
       </button>
     </form>
   );
