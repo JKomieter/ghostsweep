@@ -2,6 +2,7 @@ import { createClient } from '@/utils/supabase/server';
 import { clearOAuthStateCookie, oauthStateMatches } from "@/utils/oauth-state";
 import { microsoftRedirectUri } from "@/utils/microsoft-oauth";
 import { encryptToken } from '@/utils/token_crypto';
+import { isFirstInboxConnection } from '@/utils/first-inbox';
 import { NextRequest, NextResponse } from 'next/server';
 
 const MICROSOFT_TOKEN_URL = 'https://login.microsoftonline.com/common/oauth2/v2.0/token';
@@ -117,6 +118,7 @@ async function handleCallback(req: NextRequest): Promise<NextResponse> {
             .single();
 
         let error = null;
+        let isFirstInbox = false;
 
         if (existingAccount) {
             // Account exists - check if it belongs to this user
@@ -152,6 +154,8 @@ async function handleCallback(req: NextRequest): Promise<NextResponse> {
             }
         } else {
             // New account - insert it
+            // Checked before the insert: the user's first inbox ever counts as a signup for ad tracking
+            isFirstInbox = await isFirstInboxConnection(supabase, user.id);
             const { error: insertError } = await supabase.from('microsoft_accounts').insert({
                 user_id: user.id,
                 outlook_address: email,
@@ -198,6 +202,7 @@ async function handleCallback(req: NextRequest): Promise<NextResponse> {
         url.search = '';
         url.searchParams.set('connected', 'outlook');
         url.searchParams.set('account', email);
+        if (isFirstInbox) url.searchParams.set('signup', '1');
         return NextResponse.redirect(url);
     } catch (error) {
         console.error('Microsoft OAuth error:', error);

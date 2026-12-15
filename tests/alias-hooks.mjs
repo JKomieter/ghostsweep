@@ -11,14 +11,20 @@ function withExtension(path) {
     return null;
 }
 
+// A test can import a fresh copy of a module with `import("../lib/x.ts?case=1")`. The query is passed
+// on to that module's own app imports, so they're fresh copies too (module state isn't shared).
+function inheritedQuery(parentURL) {
+    return parentURL?.startsWith("file:") ? new URL(parentURL).search : "";
+}
+
 export async function resolve(specifier, context, next) {
     if (specifier.startsWith("@/")) {
         const found = withExtension(join(ROOT, specifier.slice(2)));
-        if (found) return { url: pathToFileURL(found).href, shortCircuit: true };
+        if (found) return { url: pathToFileURL(found).href + inheritedQuery(context.parentURL), shortCircuit: true };
     }
     if ((specifier.startsWith("./") || specifier.startsWith("../")) && context.parentURL?.startsWith("file:")) {
         const found = withExtension(join(dirname(fileURLToPath(context.parentURL)), specifier));
-        if (found) return { url: pathToFileURL(found).href, shortCircuit: true };
+        if (found) return { url: pathToFileURL(found).href + inheritedQuery(context.parentURL), shortCircuit: true };
     }
     return next(specifier, context);
 }
