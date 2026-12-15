@@ -4,6 +4,7 @@ import { google } from "googleapis";
 import { type NextRequest, NextResponse } from "next/server";
 import { clearOAuthStateCookie, oauthStateMatches } from "@/utils/oauth-state";
 import { safeError } from "@/utils/safe-error";
+import { isFirstInboxConnection } from "@/utils/first-inbox";
 
 // The state cookie is single-use: cleared on every response, whatever the outcome
 export async function GET(request: NextRequest) {
@@ -82,6 +83,7 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
             .single();
 
         let error = null;
+        let isFirstInbox = false;
 
         if (existingAccount) {
             // Account exists - check if it belongs to this user
@@ -117,6 +119,8 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
         } else {
             // New account - insert it
             // We might not get a refresh token if access_type is online, which is fine for transient scans
+            // Checked before the insert: the user's first inbox ever counts as a signup for ad tracking
+            isFirstInbox = await isFirstInboxConnection(supabase, user.id);
             const { error: insertError } = await supabase
                 .from("gmail_accounts")
                 .insert({
@@ -145,6 +149,7 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
         const successUrl = new URL("/dashboard", request.url);
         successUrl.searchParams.set("connected", "gmail");
         successUrl.searchParams.set("account", userInfo.email!);
+        if (isFirstInbox) successUrl.searchParams.set("signup", "1");
         const res = NextResponse.redirect(successUrl);
 
         // Insert notification for Gmail

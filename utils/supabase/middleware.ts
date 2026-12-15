@@ -28,6 +28,7 @@ const publicRoutes = [
     "/share", // public results card that friends open
     "/api/og",
     "/api/logo", // company logos, also shown on the public homepage scan
+    "/api/ad-region", // yes/no for ad pixels by region, asked by every visitor's browser
     "/sitemap.xml",
 ]
 

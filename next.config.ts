@@ -78,27 +78,30 @@ const nextConfig: NextConfig = {
         value: 'same-origin-allow-popups',
       },
       {
+        // Reddit Pixel: script from www.redditstatic.com, events to alb.reddit.com. pixel-config.reddit.com
+        // is left out on purpose: its remote config turns on reading email/phone fields off our pages
+        // (see lib/reddit-pixel.ts). Don't add it.
         key: 'Content-Security-Policy',
         value: process.env.NODE_ENV === "development"
           ? // DEVELOPMENT CSP (permissive)
           [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://accounts.google.com https://apis.google.com https://va.vercel-scripts.com https://connect.facebook.net https://qurius.app https://js.hcaptcha.com https://hcaptcha.com *.hcaptcha.com", // ✅ Added Facebook & hCaptcha
+            "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://accounts.google.com https://apis.google.com https://va.vercel-scripts.com https://connect.facebook.net https://www.redditstatic.com https://qurius.app https://js.hcaptcha.com https://hcaptcha.com *.hcaptcha.com", // ✅ Added Facebook & hCaptcha
             "style-src 'self' 'unsafe-inline' https://hcaptcha.com *.hcaptcha.com",
             "img-src 'self' data: blob: https:",
             "font-src 'self' data:",
-            "connect-src 'self' ws: wss: https://api.anthropic.com https://accounts.google.com https://oauth2.googleapis.com https://gmail.googleapis.com https://va.vercel-scripts.com https://*.supabase.co https://www.facebook.com https://connect.facebook.net https://qurius.app https://*.qurius.app https://hcaptcha.com *.hcaptcha.com", // ✅ Added Facebook & hCaptcha
+            "connect-src 'self' ws: wss: https://api.anthropic.com https://accounts.google.com https://oauth2.googleapis.com https://gmail.googleapis.com https://va.vercel-scripts.com https://*.supabase.co https://www.facebook.com https://connect.facebook.net https://alb.reddit.com https://qurius.app https://*.qurius.app https://hcaptcha.com *.hcaptcha.com", // ✅ Added Facebook & hCaptcha
             "worker-src 'self' blob:",
             "frame-src 'self' https://accounts.google.com https://www.youtube.com https://qurius.app https://*.qurius.app https://hcaptcha.com *.hcaptcha.com",
           ].join("; ")
           : // PRODUCTION CSP (strict)
           [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' https://accounts.google.com https://apis.google.com https://va.vercel-scripts.com https://connect.facebook.net https://qurius.app https://js.hcaptcha.com https://hcaptcha.com *.hcaptcha.com", // ✅ Added Facebook & hCaptcha
+            "script-src 'self' 'unsafe-inline' https://accounts.google.com https://apis.google.com https://va.vercel-scripts.com https://connect.facebook.net https://www.redditstatic.com https://qurius.app https://js.hcaptcha.com https://hcaptcha.com *.hcaptcha.com", // ✅ Added Facebook & hCaptcha
             "style-src 'self' 'unsafe-inline' https://hcaptcha.com *.hcaptcha.com",
             "img-src 'self' data: https: https://www.facebook.com",
             "font-src 'self' data:",
-            "connect-src 'self' https://api.anthropic.com https://accounts.google.com https://oauth2.googleapis.com https://gmail.googleapis.com https://va.vercel-scripts.com https://*.supabase.co https://www.facebook.com https://connect.facebook.net https://qurius.app https://*.qurius.app https://hcaptcha.com *.hcaptcha.com", // ✅ Added Facebook & hCaptcha
+            "connect-src 'self' https://api.anthropic.com https://accounts.google.com https://oauth2.googleapis.com https://gmail.googleapis.com https://va.vercel-scripts.com https://*.supabase.co https://www.facebook.com https://connect.facebook.net https://alb.reddit.com https://qurius.app https://*.qurius.app https://hcaptcha.com *.hcaptcha.com", // ✅ Added Facebook & hCaptcha
             "worker-src 'self' blob:",
             "frame-src 'self' https://accounts.google.com https://www.youtube.com https://qurius.app https://*.qurius.app https://hcaptcha.com *.hcaptcha.com",
             // These don't fall back to default-src, so they must be set explicitly

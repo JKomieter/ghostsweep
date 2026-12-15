@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/sonner"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { Analytics } from "@vercel/analytics/next"
 import FBPixel from "@/components/pixel-tracker";
+import RedditPixel from "@/components/reddit-pixel";
 import ChatWidgetGuard from "@/components/chat-widget-guard";
 import AuthLinkErrorRedirect from "@/components/auth-link-error-redirect";
 
@@ -181,6 +182,7 @@ export default function RootLayout({
           <main>{children}</main>
 
           <Toaster position="top-right" />
+          <RedditPixel />
           <ChatWidgetGuard />
           <AuthLinkErrorRedirect />
         </ThemeProvider>

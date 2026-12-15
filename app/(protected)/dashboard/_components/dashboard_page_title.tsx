@@ -113,6 +113,10 @@ export default function DashboardTitle() {
             setSelectedEmail(account);
             setSelectedProvider(connected);
             setSweepDialogOpen(true);
+            // First inbox ever (decided server-side). The params are cleared below, so a refresh can't resend it.
+            if (params.get('signup') === '1') {
+                trackFunnel({ name: "inbox_first_connected", props: { provider: connected } });
+            }
             queryClient.invalidateQueries({ queryKey: [connected === 'gmail' ? 'gmailAccount' : 'microsoftAccount'] });
         }
 

@@ -1,4 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { adPixelsAllowed } from "@/lib/ad-consent";
+
 export const FB_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
 declare global {
@@ -18,11 +20,18 @@ export const pageview = () => {
     }
 };
 
+// Nothing is sent where lib/ad-consent.ts says no (EU/EEA/UK visitors, Global Privacy Control).
+export const event = (name: string, options: Record<string, any> = {}, eventOptions?: { eventID?: string }) => {
+    void adPixelsAllowed().then((ok) => {
+        if (ok) send(name, options, eventOptions);
+    });
+};
+
 // The pixel script loads afterInteractive, so events fired on page load (e.g. Purchase on the
 // checkout success page) retry briefly instead of being dropped.
-export const event = (
+const send = (
     name: string,
-    options: Record<string, any> = {},
+    options: Record<string, any>,
     eventOptions?: { eventID?: string },
     attempt = 0
 ) => {
@@ -31,7 +40,7 @@ export const event = (
         if (eventOptions) window.fbq("track", name, options, eventOptions);
         else window.fbq("track", name, options);
     } else if (attempt < 20) {
-        setTimeout(() => event(name, options, eventOptions, attempt + 1), 250);
+        setTimeout(() => send(name, options, eventOptions, attempt + 1), 250);
     } else {
         console.warn(`Meta Pixel not loaded — dropped ${name}`);
     }

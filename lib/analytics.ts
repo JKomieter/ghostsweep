@@ -2,12 +2,13 @@
 
 // Full funnel tracking, from the homepage teaser to purchase:
 //   (homepage_cta_clicked / hero_breach_check_completed) → teaser_scan_started →teaser_scan_completed → teaser_signup_clicked
-//   → signup_submitted / google_auth_started → sweep_started → sweep_completed
+//   → signup_submitted / google_auth_started → inbox_first_connected → sweep_started → sweep_completed
 //   → paywall_opened → checkout_started → purchase_completed (or checkout_canceled).
-// Events go to Vercel Analytics (funnel/drop-off) and the matching Meta Pixel standard event (ad optimisation).
+// Events go to Vercel Analytics (funnel/drop-off) and the matching Meta / Reddit Pixel standard event (ad optimisation).
 // Props carry counts and labels only, never emails, usernames or other personal data.
 import { track } from "@vercel/analytics";
 import { event as metaEvent } from "@/lib/meta-pixels";
+import { trackRedditPurchase, trackRedditSignUp } from "@/lib/reddit-pixel";
 import { PAID_PLANS, type PaidPlanId } from "@/lib/plans";
 
 type Props = Record<string, string | number | boolean | null>;
@@ -20,6 +21,8 @@ export type FunnelEvent =
     | { name: "teaser_signup_clicked"; props: { profiles_found: number; placement: string } }
     | { name: "signup_submitted"; props: { method: "email" } }
     | { name: "google_auth_started"; props: { intent: "signin" | "signup" } }
+    // The user's first inbox ever (set by the OAuth callbacks): our "real signup" for ad optimisation
+    | { name: "inbox_first_connected"; props: { provider: "gmail" | "outlook" } }
     | { name: "sweep_started"; props: { provider: string } }
     | { name: "sweep_completed"; props: { accounts_found: number; breaches_found: number } }
     | { name: "paywall_opened"; props: { reason: string } }
@@ -41,6 +44,8 @@ export function trackFunnel(e: FunnelEvent) {
 
     if (e.name === "signup_submitted") {
         metaEvent("CompleteRegistration", { content_name: "email_signup" });
+    } else if (e.name === "inbox_first_connected") {
+        trackRedditSignUp();
     } else if (e.name === "checkout_started") {
         metaEvent("InitiateCheckout", {
             value: planValue(e.props.plan),
@@ -59,5 +64,10 @@ export function trackFunnel(e: FunnelEvent) {
             // Stripe session ID as the event ID lets Meta dedupe it against a future server-side (CAPI) event
             { eventID: e.props.session_id }
         );
+        trackRedditPurchase({
+            value: e.props.value,
+            currency: e.props.currency,
+            conversionId: e.props.session_id,
+        });
     }
 }
