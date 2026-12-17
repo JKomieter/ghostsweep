@@ -61,7 +61,8 @@ export async function POST(req: NextRequest) {
         .maybeSingle();
     if (!userService) return fail(404, "Account not found");
 
-    if (userService.email_provider !== "gmail" || !userService.email) {
+    // A null provider is an account imported from a password manager: the Gmail lookup below checks its address
+    if ((userService.email_provider && userService.email_provider !== "gmail") || !userService.email) {
         return fail(400, "GhostSweep can only send from Gmail for now. Open the draft in your email app instead.", "SENDER_NOT_CONNECTED");
     }
 

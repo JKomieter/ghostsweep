@@ -18,6 +18,7 @@ export const RECENT_USE_DAYS = 90;
 export type IneligibleCode =
     | "NOT_GMAIL"
     | "SENDER_NOT_CONNECTED"
+    | "IMPORTED_NO_MAILBOX"
     | "OUTLOOK_SEND_NOT_ALLOWED"
     | "NO_DELETION_EMAIL"
     | "UNTRUSTED_EMAIL"
@@ -27,6 +28,7 @@ export type IneligibleCode =
 const INELIGIBLE_REASON: Record<IneligibleCode, string> = {
     NOT_GMAIL: "GhostSweep can only send from Gmail or Outlook. Use the steps on the account page instead.",
     SENDER_NOT_CONNECTED: "The email account this was found in isn't connected anymore. Reconnect it in Settings to send from it.",
+    IMPORTED_NO_MAILBOX: "This account came from your password manager, and its email address isn't a connected Gmail or Outlook mailbox. Connect that mailbox to send from it, or use the steps on the account page.",
     OUTLOOK_SEND_NOT_ALLOWED: "Your Outlook connection is read-only. Allow GhostSweep to send from this address to send it.",
     NO_DELETION_EMAIL: "We don't have a deletion email address for this company. Use the steps on the account page instead.",
     UNTRUSTED_EMAIL: "We haven't confirmed this company's deletion address, so we won't send from your email. The account page lets you send it yourself.",
@@ -80,6 +82,35 @@ export type Senders = Map<string, { provider: SenderProvider; canSend: boolean }
 
 const one = <T>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? v[0] ?? null : v ?? null);
 
+const isProvider = (p: string | null | undefined): p is SenderProvider => p === "gmail" || p === "outlook";
+
+/**
+ * The mailbox a v2 request goes out from. An account found by a sweep uses the mailbox it was found in.
+ * One imported from a password manager has no mailbox, so it uses the connected one with its address.
+ */
+export function senderProviderFor(emailProvider: string | null | undefined, address: string | null | undefined, senders: Senders): SenderProvider | null {
+    if (isProvider(emailProvider)) return emailProvider;
+    return (address && senders.get(address.trim().toLowerCase())?.provider) || null;
+}
+
+/** Which mailbox a sent request lives in, for links and follow-ups. v1 requests always went out from Gmail. */
+export function requestSenderProvider(
+    flowVersion: number | null | undefined,
+    emailProvider: string | null | undefined,
+    senderEmail: string | null | undefined,
+    outlookAddresses: Set<string>,
+): SenderProvider {
+    if (flowVersion !== 2) return "gmail";
+    if (isProvider(emailProvider)) return emailProvider;
+    return senderEmail && outlookAddresses.has(senderEmail.trim().toLowerCase()) ? "outlook" : "gmail";
+}
+
+/** The user's connected Outlook addresses, lowercased. */
+export async function loadOutlookAddresses(supabase: SupabaseClient, userId: string): Promise<Set<string>> {
+    const { data } = await supabase.from("microsoft_accounts").select("outlook_address").eq("user_id", userId);
+    return new Set((data ?? []).map((a) => String(a.outlook_address ?? "").toLowerCase()).filter(Boolean));
+}
+
 /** Whether GhostSweep may send a request for this account, and to which address. */
 export function toCandidate(
     us: CandidateSource,
@@ -96,7 +127,7 @@ export function toCandidate(
         logo_url: service?.logo_url ?? null,
         category: service?.category ?? null,
         account_email: us.email,
-        sender_provider: us.email_provider === "gmail" || us.email_provider === "outlook" ? us.email_provider : null,
+        sender_provider: senderProviderFor(us.email_provider, us.email, senders),
         last_seen_at: us.last_seen_at,
         receiver: null,
     };
@@ -108,9 +139,14 @@ export function toCandidate(
     const trust = emailTrust(playbook, service?.domain);
     if (trust === "dead") return no("EMAIL_DEAD");
     if (!canSendTo(trust)) return no("UNTRUSTED_EMAIL");
-    if ((us.email_provider !== "gmail" && us.email_provider !== "outlook") || !us.email) return no("NOT_GMAIL");
+    if (!us.email) return no("NOT_GMAIL");
     const sender = senders.get(us.email.trim().toLowerCase());
-    if (!sender || sender.provider !== us.email_provider) return no("SENDER_NOT_CONNECTED");
+    if (isProvider(us.email_provider)) {
+        if (!sender || sender.provider !== us.email_provider) return no("SENDER_NOT_CONNECTED");
+    } else {
+        // Imported from a password manager: send from the connected mailbox with this address, if there is one
+        if (!sender) return no("IMPORTED_NO_MAILBOX");
+    }
     if (!sender.canSend) return no("OUTLOOK_SEND_NOT_ALLOWED");
     return { ...base, receiver, eligible: true };
 }

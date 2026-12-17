@@ -66,7 +66,7 @@ test("no contact email, or one we can't vouch for: no send (we never invent addr
 });
 
 test("disconnected mailboxes and unknown providers can't be sent from", () => {
-    assert.equal(toCandidate(account({ email_provider: null }), senders, null).code, "NOT_GMAIL");
+    assert.equal(toCandidate(account({ email: null }), senders, null).code, "NOT_GMAIL");
     assert.equal(toCandidate(account({ email: "old@gmail.com" }), senders, null).code, "SENDER_NOT_CONNECTED");
     // Found in Gmail, but the same address is only connected as Outlook (or the other way round)
     assert.equal(toCandidate(account({ email: "me@outlook.com" }), senders, null).code, "SENDER_NOT_CONNECTED");

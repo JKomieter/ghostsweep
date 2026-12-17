@@ -238,6 +238,12 @@ export default function PrivacyPolicyPage() {
                                         metadata).
                                     </li>
                                     <li>Sweep history (status, progress, timestamps).</li>
+                                    <li>
+                                        If you import a password manager export: the website
+                                        domains and any email-address usernames in it. Your
+                                        browser reads the file; the file itself, passwords,
+                                        notes and other usernames are never sent to us.
+                                    </li>
                                 </ul>
                             </div>
 

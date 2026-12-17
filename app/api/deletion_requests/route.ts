@@ -2,6 +2,7 @@
 // The user's deletion requests for the Deletions tab, with counts for its filters.
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
+import { loadOutlookAddresses, requestSenderProvider } from "@/lib/deletion-requests-v2";
 
 const DEFAULT_PAGE_SIZE = 20;
 
@@ -91,12 +92,13 @@ export async function GET(request: NextRequest) {
         return supabase.from("deletion_requests").select("id", { count: "exact", head: true }).eq("user_id", user!.id);
     }
 
-    const [list, all, attention, open, done] = await Promise.all([
+    const [list, all, attention, open, done, outlookAddresses] = await Promise.all([
         query,
         countOf((q) => q),
         countOf((q) => q.or(ATTENTION_OR)),
         countOf((q) => q.in("status", OPEN_STATUSES)),
         countOf((q) => q.eq("status", "completed")),
+        loadOutlookAddresses(supabase, user.id),
     ]);
 
     if (list.error) {
@@ -108,7 +110,7 @@ export async function GET(request: NextRequest) {
         // v2 requests go out from the mailbox the account was found in: Gmail or Outlook
         requests: (list.data ?? []).map((r) => {
             const us = Array.isArray(r.user_service) ? r.user_service[0] : r.user_service;
-            return { ...r, sender_provider: r.flow_version === 2 && us?.email_provider === "outlook" ? "outlook" : "gmail" };
+            return { ...r, sender_provider: requestSenderProvider(r.flow_version, us?.email_provider, r.sender_email, outlookAddresses) };
         }),
         total: list.count ?? 0,
         page,
