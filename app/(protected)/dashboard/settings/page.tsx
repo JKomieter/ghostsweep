@@ -358,7 +358,7 @@ export default function SettingsPage() {
                         <div className="flex flex-wrap gap-2 mb-4">
                             <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                                 <Eye className="h-3 w-3 mr-1" />
-                                Read-only access
+                                Never changes your inbox
                             </Badge>
                             <Badge className="bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30">
                                 <ShieldCheck className="h-3 w-3 mr-1" />
@@ -598,7 +598,9 @@ export default function SettingsPage() {
                                 <p className="text-sm font-medium text-foreground">Your Security</p>
                             </div>
                             <ul className="text-xs text-muted-foreground space-y-1">
-                                <li>• OAuth 2.0 (Read-only access)</li>
+                                <li>• OAuth 2.0 (Google and Microsoft sign-in)</li>
+                                <li>• We never move or delete your email</li>
+                                <li>• We only send deletion requests you approve</li>
                                 <li>• CASA Tier 2 Certified</li>
                                 <li>• We never store email content</li>
                                 <li>• Only metadata about services</li>
