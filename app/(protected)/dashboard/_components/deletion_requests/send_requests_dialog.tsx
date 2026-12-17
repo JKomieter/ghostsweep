@@ -3,13 +3,15 @@
 // Deletion requests v2: send deletion requests for one or more accounts.
 //   1. Safety check: what could be lost (money, a sensitive account, one still in use); untick anything.
 //   2. Preview: every email in full, editable.
-//   3. Consent: the user authorises GhostSweep to send from their Gmail. Nothing is sent before this.
+//   3. Consent: the user authorises GhostSweep to send from their Gmail or Outlook. Nothing is sent before this.
+// Accounts found in Outlook can be sent from once the user allows it (Mail.Send, asked for only then).
 // The requests are queued and sent a few a minute by ghostsweep-api; the company does the deletion.
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { allowOutlookSendUrl } from "@/utils/microsoft-oauth";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
@@ -32,6 +34,7 @@ type PreviewAccount = {
     logo_url: string | null;
     category: string | null;
     account_email: string | null;
+    sender_provider: "gmail" | "outlook" | null;
     eligible: boolean;
     code: string | null;
     reason: string | null;
@@ -236,8 +239,8 @@ export default function SendRequestsDialog({
             }
             toast.success(`${plural(result.count, "request")} queued`, {
                 description: result.laterDay
-                    ? `We'll send them from your Gmail, a few a minute. The last goes out ${formatDay(result.laterDay)}.`
-                    : "We'll send them from your Gmail over the next few minutes, then track the replies.",
+                    ? `We'll send them from your ${mailbox}, a few a minute. The last goes out ${formatDay(result.laterDay)}.`
+                    : `We'll send them from your ${mailbox} over the next few minutes, then track the replies.`,
             });
             queryClient.invalidateQueries({ queryKey: ["accounts"] });
             queryClient.invalidateQueries({ queryKey: ["account_details"] });
@@ -259,6 +262,10 @@ export default function SendRequestsDialog({
     const setDraft = (id: string, patch: Partial<{ subject: string; body: string }>) =>
         setDrafts((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
 
+    // "Gmail", "Outlook", or "email" when the picked accounts use both
+    const providers = new Set(chosen.map((a) => a.sender_provider));
+    const mailbox = providers.size === 1 && providers.has("outlook") ? "Outlook" : providers.size === 1 && providers.has("gmail") ? "Gmail" : "email";
+
     const draftsValid = chosen.every((a) => {
         const d = drafts[a.user_service_id];
         return d && d.subject.trim().length > 0 && d.body.trim().length >= 20;
@@ -269,10 +276,10 @@ export default function SendRequestsDialog({
             <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto bg-background border border-foreground/10">
                 <DialogHeader className="space-y-1">
                     <DialogTitle>
-                        {step === "check" ? "Send deletion requests" : step === "preview" ? "Review your emails" : "Send from your Gmail"}
+                        {step === "check" ? "Send deletion requests" : step === "preview" ? "Review your emails" : `Send from your ${mailbox}`}
                     </DialogTitle>
                     <DialogDescription>
-                        GhostSweep sends each request from your Gmail and tracks the reply. The company does the deletion.
+                        GhostSweep sends each request from the inbox the account was found in, and tracks the reply. The company does the deletion.
                     </DialogDescription>
                     <ol className="flex gap-2 pt-1 text-[11px] text-foreground/50" aria-label="Steps">
                         {(["check", "preview", "confirm"] as Step[]).map((s, i) => (
@@ -331,6 +338,20 @@ export default function SendRequestsDialog({
                                         <div className="min-w-0 flex-1 space-y-2">
                                             <AccountHeader a={a} />
                                             {!a.eligible && <p className="text-xs text-foreground/60">{a.reason}</p>}
+                                            {a.code === "OUTLOOK_SEND_NOT_ALLOWED" && a.account_email && (
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="h-7 text-xs"
+                                                    onClick={() =>
+                                                        window.location.assign(
+                                                            allowOutlookSendUrl(a.account_email!, window.location.pathname + window.location.search),
+                                                        )
+                                                    }
+                                                >
+                                                    Allow sending from Outlook
+                                                </Button>
+                                            )}
                                             {a.warnings.length > 0 && (
                                                 <ul className="space-y-1">
                                                     {a.warnings.map((w, i) => (
@@ -438,7 +459,7 @@ export default function SendRequestsDialog({
                             ))}
                         </ul>
                         <p className="text-xs text-foreground/60">
-                            We send about {Math.round(60 / SEND_SPACING_SECONDS)} a minute from the Gmail address each account uses, never all at once.
+                            We send about {Math.round(60 / SEND_SPACING_SECONDS)} a minute from the email address each account uses, never all at once.
                             You&apos;ll see each one in your Sent folder. We read only the reply threads of these emails to tell you when a company answers.
                         </p>
                         <label className="flex items-start gap-3 rounded-lg border border-foreground/10 p-3 text-sm">

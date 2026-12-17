@@ -61,6 +61,7 @@ export async function GET(request: NextRequest) {
       last_reply_category,
       last_reply_message_id,
       thread_id,
+      gmail_message_id,
       flow_version,
       scheduled_send_at,
       send_error,
@@ -71,6 +72,7 @@ export async function GET(request: NextRequest) {
       last_reply_snippet,
       user_service:user_services (
         id,
+        email_provider,
         service:services ( id, name, domain, logo_url )
       )
     `,
@@ -103,7 +105,11 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json({
-        requests: list.data ?? [],
+        // v2 requests go out from the mailbox the account was found in: Gmail or Outlook
+        requests: (list.data ?? []).map((r) => {
+            const us = Array.isArray(r.user_service) ? r.user_service[0] : r.user_service;
+            return { ...r, sender_provider: r.flow_version === 2 && us?.email_provider === "outlook" ? "outlook" : "gmail" };
+        }),
         total: list.count ?? 0,
         page,
         pageSize,

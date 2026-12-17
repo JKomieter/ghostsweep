@@ -5,6 +5,7 @@ import { getUserPlan } from "@/lib/entitlements";
 import { upgradeRequired } from "@/lib/free-preview";
 import { getGmailSender, GmailSenderError } from "@/lib/gmail-sender";
 import { getThread, inboundSince, replyHeaders, type ThreadMessage } from "@/lib/gmail-thread";
+import { getConversation, getOutlookSender, GraphSendError, OutlookSenderError, sendOutlookFollowUp } from "@/lib/outlook-sender";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { buildFollowUpEmail, type Jurisdiction } from "@/lib/deletion-request-template";
 import { loadProfile } from "@/lib/deletion-requests-v2";
@@ -109,7 +110,7 @@ export async function POST(req: NextRequest) {
     const { data: deletionRequest, error: drError } = await supabase
         .from("deletion_requests")
         .select(
-            "id, user_id, user_service_id, deletion_method, sender_email, receiver_email, template_used, status, follow_up_count, thread_id, sent_at, next_follow_up_at, last_follow_up_at, last_reply_check_at, flow_version, follow_up_due_at"
+            "id, user_id, user_service_id, deletion_method, sender_email, receiver_email, template_used, status, follow_up_count, thread_id, gmail_message_id, subject, sent_at, next_follow_up_at, last_follow_up_at, last_reply_check_at, flow_version, follow_up_due_at"
         )
         .eq("id", deletion_request_id)
         .eq("user_id", user.id)
@@ -154,8 +155,9 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Missing receiver email for this request" }, { status: 400 });
     }
 
-    // If you rely on threading, require it
-    if (!deletionRequest.thread_id) {
+    // If you rely on threading, require it. (A v2 Outlook request may not have its conversation id yet: its
+    // follow-up then goes out as a new email.)
+    if (!deletionRequest.thread_id && !isV2) {
         return NextResponse.json({ error: "This request has no email thread to follow up on" }, { status: 400 });
     }
 
@@ -167,7 +169,7 @@ export async function POST(req: NextRequest) {
     // 4) Load the service name for the subject line
     const { data: userService, error: usErr } = await supabase
         .from("user_services")
-        .select("id, service_id, service:services(id, name, domain)")
+        .select("id, service_id, email_provider, service:services(id, name, domain)")
         .eq("id", deletionRequest.user_service_id)
         .eq("user_id", user.id)
         .maybeSingle();
@@ -186,70 +188,74 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "This request wasn't sent from GhostSweep, so it can't be followed up here" }, { status: 400 });
     }
 
-    let sender: { gmailAddress: string; accessToken: string };
-    try {
-        sender = await getGmailSender(supabase, user.id, deletionRequest.sender_email);
-    } catch (e) {
-        if (e instanceof GmailSenderError) {
-            return NextResponse.json({ error: e.message, code: e.code }, { status: 400 });
-        }
-        console.error("Failed to load Gmail sender:", e);
-        return NextResponse.json({ error: "Failed to load Gmail connection" }, { status: 500 });
-    }
-
-    // 6) Build follow-up email (NOW uses the edited body from the dialog)
     const serviceName =
         Array.isArray((userService as any).service) && (userService as any).service?.length
             ? (userService as any).service[0]?.name
             : ((userService as any).service as { name?: string } | undefined)?.name || "the service";
-
     const followUpNumber = (deletionRequest.follow_up_count ?? 0) + 1;
-
-    // Read the thread: don't nudge a service that has answered, and reply in-thread
-    let thread: ThreadMessage[] = [];
-    try {
-        thread = await getThread(sender.accessToken, deletionRequest.thread_id);
-    } catch (e) {
-        console.warn("Couldn't read deletion request thread, sending unthreaded:", e);
-    }
-    const seenUntil = Math.max(
-        Date.parse(deletionRequest.last_follow_up_at || deletionRequest.sent_at || "") || 0,
-        Date.parse(deletionRequest.last_reply_check_at || "") || 0,
-    );
-    if (inboundSince(thread, sender.gmailAddress, seenUntil).length > 0) {
-        return NextResponse.json(
-            { error: `${serviceName} has replied. Check your inbox before following up.`, code: "SERVICE_REPLIED" },
-            { status: 409 }
-        );
-    }
-    const reply = thread.length
-        ? replyHeaders(thread)
-        : { subject: `Follow-up: Data deletion request (${serviceName})`, inReplyTo: undefined, references: undefined };
-
     const followUpBody = providedBody.trim();
 
-    // 7) Send the follow-up
-    let sentFollowUp: { id: string; threadId: string };
-    try {
-        sentFollowUp = await sendEmail({
-            accessToken: sender.accessToken,
-            from: sender.gmailAddress,
-            to: deletionRequest.receiver_email, // whoever received the original request
-            subject: reply.subject,
-            body: followUpBody,
-            threadId: thread.length ? deletionRequest.thread_id : undefined,
-            inReplyTo: reply.inReplyTo,
-            references: reply.references,
-        });
-    } catch (e: any) {
-        if (e instanceof GmailSendError && (e.status === 401 || e.status === 403)) {
+    // v2 requests for accounts found in Outlook were sent from that Outlook address
+    let sentFollowUp: { id: string | null };
+    if (isV2 && (userService as any).email_provider === "outlook") {
+        const sent = await sendFromOutlook(supabase, user.id, deletionRequest, serviceName, followUpBody);
+        if (sent instanceof NextResponse) return sent;
+        sentFollowUp = sent;
+    } else {
+        let sender: { gmailAddress: string; accessToken: string };
+        try {
+            sender = await getGmailSender(supabase, user.id, deletionRequest.sender_email);
+        } catch (e) {
+            if (e instanceof GmailSenderError) {
+                return NextResponse.json({ error: e.message, code: e.code }, { status: 400 });
+            }
+            console.error("Failed to load Gmail sender:", e);
+            return NextResponse.json({ error: "Failed to load Gmail connection" }, { status: 500 });
+        }
+
+        // 6) Read the thread: don't nudge a service that has answered, and reply in-thread
+        let thread: ThreadMessage[] = [];
+        try {
+            if (deletionRequest.thread_id) thread = await getThread(sender.accessToken, deletionRequest.thread_id);
+        } catch (e) {
+            console.warn("Couldn't read deletion request thread, sending unthreaded:", e);
+        }
+        const seenUntil = Math.max(
+            Date.parse(deletionRequest.last_follow_up_at || deletionRequest.sent_at || "") || 0,
+            Date.parse(deletionRequest.last_reply_check_at || "") || 0,
+        );
+        if (inboundSince(thread, sender.gmailAddress, seenUntil).length > 0) {
             return NextResponse.json(
-                { error: `Reconnect ${sender.gmailAddress} to give GhostSweep permission to send.`, code: "RECONNECT_GMAIL" },
-                { status: 400 }
+                { error: `${serviceName} has replied. Check your inbox before following up.`, code: "SERVICE_REPLIED" },
+                { status: 409 }
             );
         }
-        console.error("sendEmail failed:", e);
-        return NextResponse.json({ error: "Failed to send follow-up email" }, { status: 500 });
+        const reply = thread.length
+            ? replyHeaders(thread)
+            : { subject: `Follow-up: Data deletion request (${serviceName})`, inReplyTo: undefined, references: undefined };
+
+        // 7) Send the follow-up
+        try {
+            sentFollowUp = await sendEmail({
+                accessToken: sender.accessToken,
+                from: sender.gmailAddress,
+                to: deletionRequest.receiver_email, // whoever received the original request
+                subject: reply.subject,
+                body: followUpBody,
+                threadId: thread.length ? deletionRequest.thread_id : undefined,
+                inReplyTo: reply.inReplyTo,
+                references: reply.references,
+            });
+        } catch (e: any) {
+            if (e instanceof GmailSendError && (e.status === 401 || e.status === 403)) {
+                return NextResponse.json(
+                    { error: `Reconnect ${sender.gmailAddress} to give GhostSweep permission to send.`, code: "RECONNECT_GMAIL" },
+                    { status: 400 }
+                );
+            }
+            console.error("sendEmail failed:", e);
+            return NextResponse.json({ error: "Failed to send follow-up email" }, { status: 500 });
+        }
     }
 
     // 8) Update deletion request
@@ -296,4 +302,55 @@ export async function POST(req: NextRequest) {
         },
         { status: 200 }
     );
+}
+/** v2 follow-up from Outlook: check the conversation for a reply, then reply to the original message. */
+async function sendFromOutlook(
+    supabase: any,
+    userId: string,
+    r: { sender_email: string; receiver_email: string; thread_id: string | null; gmail_message_id: string | null; subject: string | null; sent_at: string | null; last_follow_up_at: string | null; last_reply_check_at: string | null },
+    serviceName: string,
+    body: string,
+): Promise<{ id: string | null } | NextResponse> {
+    let sender: { outlookAddress: string; accessToken: string };
+    try {
+        sender = await getOutlookSender(supabase, userId, r.sender_email);
+    } catch (e) {
+        if (e instanceof OutlookSenderError) return NextResponse.json({ error: e.message, code: e.code }, { status: 400 });
+        console.error("Failed to load Outlook sender:", e);
+        return NextResponse.json({ error: "Failed to load Outlook connection" }, { status: 500 });
+    }
+
+    if (r.thread_id) {
+        try {
+            const conversation = await getConversation(sender.accessToken, r.thread_id);
+            const seenUntil = Math.max(Date.parse(r.last_follow_up_at || r.sent_at || "") || 0, Date.parse(r.last_reply_check_at || "") || 0);
+            if (inboundSince(conversation, sender.outlookAddress, seenUntil).length > 0) {
+                return NextResponse.json(
+                    { error: `${serviceName} has replied. Check your inbox before following up.`, code: "SERVICE_REPLIED" },
+                    { status: 409 },
+                );
+            }
+        } catch (e) {
+            console.warn("Couldn't read the Outlook conversation, sending anyway:", e);
+        }
+    }
+
+    const base = r.subject?.trim() || "Data deletion request";
+    try {
+        return await sendOutlookFollowUp(sender.accessToken, {
+            to: r.receiver_email,
+            subject: /^re:/i.test(base) ? base : `Re: ${base}`,
+            body,
+            replyToMessageId: r.gmail_message_id,
+        });
+    } catch (e) {
+        if (e instanceof GraphSendError && (e.status === 401 || e.status === 403)) {
+            return NextResponse.json(
+                { error: `Allow GhostSweep to send from ${sender.outlookAddress} again, then follow up.`, code: "ALLOW_OUTLOOK_SEND" },
+                { status: 400 },
+            );
+        }
+        console.error("Outlook follow-up failed:", e);
+        return NextResponse.json({ error: "Failed to send follow-up email" }, { status: 500 });
+    }
 }

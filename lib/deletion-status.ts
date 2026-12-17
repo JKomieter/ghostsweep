@@ -40,7 +40,14 @@ export type DeletionRequestState = {
     no_reply_at?: string | null;
     previous_status?: string | null;
     last_reply_snippet?: string | null;
+    /** v2: the mailbox it's sent from (null/undefined: Gmail, as every v1 request was). */
+    sender_provider?: "gmail" | "outlook" | null;
 };
+
+/** "Gmail" or "Outlook": the mailbox a request goes out from, for copy like "from your Gmail". */
+export function mailboxName(r: { sender_provider?: string | null }): "Gmail" | "Outlook" {
+    return r.sender_provider === "outlook" ? "Outlook" : "Gmail";
+}
 
 export const MAX_FOLLOW_UPS = 3; // matches send-deletion-follow.ts
 
@@ -157,8 +164,8 @@ function nextStepV2(r: DeletionRequestState, serviceName: string): string {
     switch (r.status) {
         case "queued":
             return r.scheduled_send_at
-                ? `We'll send it from your Gmail on ${formatDay(r.scheduled_send_at)}. ${serviceName} does the deletion.`
-                : `We'll send it from your Gmail shortly. ${serviceName} does the deletion.`;
+                ? `We'll send it from your ${mailboxName(r)} on ${formatDay(r.scheduled_send_at)}. ${serviceName} does the deletion.`
+                : `We'll send it from your ${mailboxName(r)} shortly. ${serviceName} does the deletion.`;
         case "sent":
             if ((r.follow_up_count ?? 0) > 0) return "You followed up. If they still don't reply, we'll point you to other ways to delete it.";
             if (followUpDue(r)) return `${serviceName} hasn't confirmed your request. You can send a follow-up.`;
@@ -166,9 +173,9 @@ function nextStepV2(r: DeletionRequestState, serviceName: string): string {
                 ? `Waiting for ${serviceName} to reply. If they haven't by ${formatDay(r.follow_up_due_at)}, we'll help you follow up.`
                 : `Waiting for ${serviceName} to reply.`;
         case "received":
-            return `${serviceName} replied. Read it in Gmail, then tell us what happened.`;
+            return `${serviceName} replied. Read it in ${mailboxName(r)}, then tell us what happened.`;
         case "needs_verification":
-            return `${serviceName} needs something from you first. Reply to them from your Gmail.`;
+            return `${serviceName} needs something from you first. Reply to them from your ${mailboxName(r)}.`;
         case "in_progress":
             return `${serviceName} says the deletion is under way.`;
         case "completed":
@@ -189,4 +196,33 @@ function nextStepV2(r: DeletionRequestState, serviceName: string): string {
 export function gmailMessageUrl(senderEmail: string | null, messageOrThreadId: string | null) {
     if (!senderEmail || !messageOrThreadId) return null;
     return `https://mail.google.com/mail/?authuser=${encodeURIComponent(senderEmail)}#all/${messageOrThreadId}`;
+}
+
+const OUTLOOK_CONSUMER = /@(outlook|hotmail|live|msn)\.[a-z.]+$/i;
+
+/** A message in the user's Outlook on the web (personal or Microsoft 365). Mirrors ghostsweep-api's outlookMessageUrl. */
+export function outlookMessageUrl(senderEmail: string | null, messageId: string | null) {
+    if (!senderEmail || !messageId) return null;
+    const host = OUTLOOK_CONSUMER.test(senderEmail) ? "https://outlook.live.com/mail/0" : "https://outlook.office.com/mail";
+    return `${host}/deeplink/read/${encodeURIComponent(messageId)}`;
+}
+
+/**
+ * Links for a request's emails, in whichever mailbox sent it. Gmail opens a thread by its id; Outlook needs a
+ * message id (thread_id holds Outlook's conversation id, which can't be opened directly).
+ */
+export function requestLinks(r: {
+    sender_email: string | null;
+    sender_provider?: string | null;
+    thread_id?: string | null;
+    gmail_message_id?: string | null;
+    last_reply_message_id?: string | null;
+}) {
+    const outlook = r.sender_provider === "outlook";
+    const open = (id: string | null | undefined) => (outlook ? outlookMessageUrl(r.sender_email, id ?? null) : gmailMessageUrl(r.sender_email, id ?? null));
+    return {
+        mailbox: outlook ? ("Outlook" as const) : ("Gmail" as const),
+        sent: open(outlook ? r.gmail_message_id : r.thread_id),
+        reply: open(r.last_reply_message_id),
+    };
 }

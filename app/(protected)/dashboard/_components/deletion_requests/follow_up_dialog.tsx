@@ -1,7 +1,8 @@
 "use client";
 
 // Deletion requests v2: the one follow-up, offered when a company hasn't confirmed by the legal deadline
-// (or after 30 days). The user previews and can edit it; it goes in the original Gmail thread.
+// (or after 30 days). The user previews and can edit it; it goes in the original Gmail thread or Outlook
+// conversation.
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -9,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
+import { allowOutlookSendUrl } from "@/utils/microsoft-oauth";
 
 type Draft = { from: string; to: string; subject: string; body: string };
 
@@ -17,11 +19,15 @@ export default function FollowUpDialog({
     onOpenChange,
     requestId,
     serviceName,
+    mailbox = "Gmail",
+    senderEmail,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     requestId: string;
     serviceName: string;
+    mailbox?: "Gmail" | "Outlook";
+    senderEmail?: string | null;
 }) {
     const queryClient = useQueryClient();
     const draft = useQuery<Draft>({
@@ -53,7 +59,7 @@ export default function FollowUpDialog({
                 body: JSON.stringify({ deletion_request_id: requestId, body }),
             });
             const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data.error || "Couldn't send the follow-up");
+            if (!res.ok) throw Object.assign(new Error(data.error || "Couldn't send the follow-up"), { code: data.code as string | undefined });
             return data as { warning?: string };
         },
         onSuccess: (data) => {
@@ -63,7 +69,17 @@ export default function FollowUpDialog({
             queryClient.invalidateQueries({ queryKey: ["account_details"] });
             onOpenChange(false);
         },
-        onError: (e: Error) => toast.error(e.message),
+        onError: (e: Error & { code?: string }) => {
+            // Outlook's permission to send was never granted or was taken back: offer to grant it again
+            if (e.code === "ALLOW_OUTLOOK_SEND" && senderEmail) {
+                toast.error(e.message, {
+                    action: {
+                        label: "Allow sending",
+                        onClick: () => window.location.assign(allowOutlookSendUrl(senderEmail, window.location.pathname + window.location.search)),
+                    },
+                });
+            } else toast.error(e.message);
+        },
     });
 
     return (
@@ -72,7 +88,7 @@ export default function FollowUpDialog({
                 <DialogHeader>
                     <DialogTitle>Follow up with {serviceName}</DialogTitle>
                     <DialogDescription>
-                        {serviceName} hasn&apos;t confirmed your deletion request. Check the follow-up, then send it from your Gmail.
+                        {serviceName} hasn&apos;t confirmed your deletion request. Check the follow-up, then send it from your {mailbox}.
                     </DialogDescription>
                 </DialogHeader>
 

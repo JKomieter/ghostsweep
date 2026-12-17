@@ -29,7 +29,11 @@ const account = (over = {}) => ({
     services: service(),
     ...over,
 });
-const senders = new Set(["me@gmail.com"]);
+const senders = new Map([
+    ["me@gmail.com", { provider: "gmail", canSend: true }],
+    ["me@outlook.com", { provider: "outlook", canSend: true }],
+    ["readonly@outlook.com", { provider: "outlook", canSend: false }],
+]);
 
 test("eligible: a trusted deletion address, a connected Gmail sender, nothing under way", () => {
     const c = toCandidate(account(), senders, null);
@@ -61,9 +65,23 @@ test("no contact email, or one we can't vouch for: no send (we never invent addr
     assert.equal(dead.code, "EMAIL_DEAD");
 });
 
-test("Outlook accounts and disconnected mailboxes can't be sent from", () => {
-    assert.equal(toCandidate(account({ email_provider: "outlook" }), senders, null).code, "NOT_GMAIL");
+test("disconnected mailboxes and unknown providers can't be sent from", () => {
+    assert.equal(toCandidate(account({ email_provider: null }), senders, null).code, "NOT_GMAIL");
     assert.equal(toCandidate(account({ email: "old@gmail.com" }), senders, null).code, "SENDER_NOT_CONNECTED");
+    // Found in Gmail, but the same address is only connected as Outlook (or the other way round)
+    assert.equal(toCandidate(account({ email: "me@outlook.com" }), senders, null).code, "SENDER_NOT_CONNECTED");
+});
+
+test("Outlook: sends once the user allowed sending from that address, read-only until then", () => {
+    const ok = toCandidate(account({ email: "Me@Outlook.com", email_provider: "outlook" }), senders, null);
+    assert.equal(ok.eligible, true);
+    assert.equal(ok.sender_provider, "outlook");
+    assert.equal(ok.receiver, "privacy@acme.com");
+
+    const readOnly = toCandidate(account({ email: "readonly@outlook.com", email_provider: "outlook" }), senders, null);
+    assert.equal(readOnly.eligible, false);
+    assert.equal(readOnly.code, "OUTLOOK_SEND_NOT_ALLOWED");
+    assert.equal(readOnly.receiver, null);
 });
 
 test("one request per account at a time", () => {
@@ -146,4 +164,22 @@ test("production sends unless GMAIL_TRANSPORT=log", () => {
     assert.equal(gmailTransport(), "log");
     delete process.env.GMAIL_TRANSPORT;
     process.env.NODE_ENV = "test";
+});
+
+test("outside production, Outlook follow-ups are logged, never sent", async () => {
+    // token_crypto reads its key on load; nothing is decrypted here
+    process.env.TOKEN_ENCRYPTION_KEY ??= Buffer.alloc(32).toString("base64");
+    const { sendOutlookFollowUp, getConversation } = await import("../lib/outlook-sender.ts");
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = () => {
+        throw new Error("must not call Microsoft Graph");
+    };
+    try {
+        assert.equal(gmailTransport(), "log");
+        const r = await sendOutlookFollowUp("t", { to: "privacy@acme.com", subject: "Re: s", body: "Following up", replyToMessageId: "AAMk" });
+        assert.match(r.id, /^fake-/);
+        assert.deepEqual(await getConversation("t", "fake-thread-1"), []);
+    } finally {
+        globalThis.fetch = realFetch;
+    }
 });

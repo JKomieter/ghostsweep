@@ -80,6 +80,7 @@ export async function POST(req: NextRequest) {
                 logo_url: c.logo_url,
                 category: c.category,
                 account_email: c.account_email,
+                sender_provider: c.sender_provider,
                 eligible: c.eligible,
                 code: c.code ?? null,
                 reason: c.reason ?? null,
