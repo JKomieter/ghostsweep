@@ -574,7 +574,7 @@ const TAG_TONES = {
 } as const;
 
 const TRUST_POINTS = [
-    { icon: Shield, title: "Read-only inbox access", body: "We never send, move, or delete your email." },
+    { icon: Shield, title: "Your inbox stays yours", body: "We never move, change, or delete your email, and only send the deletion requests you approve." },
     { icon: Lock, title: "Disconnect anytime", body: "Your tokens are erased and scanning stops." },
     { icon: BadgeCheck, title: "CASA Tier 2 verified", body: "Independently security-assessed." },
 ] as const;
@@ -796,7 +796,7 @@ function LoginContent() {
                         <ul className="mt-5 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-foreground/60 lg:hidden">
                             <li className="flex items-center gap-1.5">
                                 <Shield className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                                Read-only inbox access
+                                Never moves or deletes email
                             </li>
                             <li className="flex items-center gap-1.5">
                                 <Lock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />

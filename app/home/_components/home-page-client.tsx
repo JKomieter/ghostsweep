@@ -77,7 +77,7 @@ const FAQS = [
     },
     {
         q: "Can GhostSweep help me delete old accounts?",
-        a: "Yes. Every account shows how it gets deleted. When a company only accepts deletion requests by email, GhostSweep sends the request from your own Gmail, follows up if they don't answer and tracks their reply (Buster and Pro). When deletion happens on the company's website, you get the direct page and step-by-step instructions. You can track every deletion from your dashboard.",
+        a: "Yes. Every account shows how it gets deleted. When a company only accepts deletion requests by email, GhostSweep sends the request from your own Gmail or Outlook once you've checked and approved it. We track their reply, help you follow up if they go quiet, and you tell us when it's done. Free accounts get 3 requests a month; Buster and Pro are unlimited. When deletion happens on the company's website, you get the direct page and step-by-step instructions. You can track every deletion from your dashboard.",
     },
     {
         q: "How does GhostSweep find hidden value in my inbox?",
@@ -229,7 +229,7 @@ function PrimaryCTA({
 
 // Every line here must stay true and match the FAQ / security page.
 const ACCESS_FACTS = [
-    { label: "Inbox access", value: "Read-only, Gmail or Outlook" },
+    { label: "Inbox access", value: "Gmail or Outlook, revoke anytime" },
     { label: "Email content", value: "Processed in memory, never stored" },
     { label: "Your data", value: "Never sold, never shared" },
     { label: "Revoking", value: "Anytime, from GhostSweep or your Google / Microsoft account" },
@@ -515,7 +515,7 @@ function Hero() {
                                 <ArrowRight className="h-4 w-4" />
                             </Link>
                             <p className="mt-2.5 text-center text-xs text-foreground/55">
-                                Free · Read-only inbox access · Revoke anytime
+                                Free · Never changes your inbox · Revoke anytime
                             </p>
                             <button
                                 onClick={reset}
@@ -552,7 +552,7 @@ function Hero() {
                 <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-foreground/60">
                     <span className="inline-flex items-center gap-1.5">
                         <ShieldCheck className="h-4 w-4 text-foreground/45" />
-                        Read-only · Never stored · Never sold
+                        Never changes your inbox · Never stored · Never sold
                     </span>
                     <a
                         href="#shadow-scan"
@@ -597,7 +597,7 @@ function WhatWeDoSection() {
             icon: Trash2,
             title: "Delete what you don't need",
             description:
-                "Every account tells you how it's deleted. When a company only takes requests by email, we send it from your Gmail and follow up until they answer. When it's done on their site, you get the exact page and steps.",
+                "Every account tells you how it's deleted. When a company only takes requests by email, we send it from your Gmail or Outlook once you approve it, track the reply and help you follow up. When it's done on their site, you get the exact page and steps.",
         },
         {
             icon: MailX,
@@ -696,7 +696,7 @@ function HowItWorksSection() {
         {
             num: "1",
             title: "Connect your inbox",
-            description: "Sign in with Gmail or Outlook through their official permission screen. Read-only, revoke anytime.",
+            description: "Sign in with Gmail or Outlook through their official permission screen. We never move or delete your email, and you can revoke access anytime.",
             icon: Mail,
         },
         {
@@ -885,7 +885,7 @@ function PricingSection() {
                     eyebrow="Pricing"
                     title="Start free."
                     muted="Pay only to clean up."
-                    description="Your first scan costs nothing. Upgrade if you want the full list and the tools to act on it. Deletion requests go from your own Gmail, so every reply lands in your inbox, not ours."
+                    description="Your first scan costs nothing. Upgrade if you want the full list and the tools to act on it. Deletion requests go from your own Gmail or Outlook, so every reply lands in your inbox, not ours."
                 />
 
                 <div className="grid grid-cols-1 overflow-hidden rounded-lg border border-foreground/10 bg-card md:grid-cols-3 md:divide-x divide-y md:divide-y-0 divide-foreground/10">
@@ -1031,7 +1031,7 @@ function FinalCTA() {
                     </PrimaryCTA>
                 </div>
                 <p className="mt-5 font-mono text-xs text-foreground/55">
-                    CASA Tier 2 verified · Read-only access · Never stored · Never sold
+                    CASA Tier 2 verified · Never changes your inbox · Never stored · Never sold
                 </p>
             </div>
         </section>
@@ -1065,7 +1065,7 @@ function StickyMobileCTA() {
                     <ArrowRight className="h-4 w-4" />
                 </Link>
                 <p className="text-center text-[11px] text-foreground/55 mt-1.5">
-                    Free · No credit card · Read-only access
+                    Free · No credit card · Revoke anytime
                 </p>
             </div>
         </div>

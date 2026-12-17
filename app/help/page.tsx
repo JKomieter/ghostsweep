@@ -73,8 +73,8 @@ export default function HelpPage() {
                                 What does GhostSweep do?
                             </p>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                GhostSweep scans your inbox using read-only access to identify
-                                services, accounts, and companies that hold your data. It highlights
+                                GhostSweep scans your inbox to identify services, accounts, and
+                                companies that hold your data. It highlights
                                 active services, suspected accounts, and known breaches so you can
                                 decide what to keep, secure, or close.
                             </p>
@@ -85,9 +85,9 @@ export default function HelpPage() {
                             </p>
                             <p className="mt-1 text-sm text-muted-foreground">
                                 Your inbox is a complete history of sign-ups, receipts, and security
-                                emails. By connecting Gmail or Outlook with read-only permissions, GhostSweep can
-                                build a map of where your data lives without ever modifying or sending
-                                emails on your behalf.
+                                emails. By connecting Gmail or Outlook, GhostSweep can build a map of
+                                where your data lives. It never moves, changes, or deletes your emails,
+                                and it only sends an email when you approve a deletion request.
                             </p>
                         </div>
                         <div>
@@ -127,9 +127,14 @@ export default function HelpPage() {
                                 What permissions do you request from Google and Microsoft?
                             </p>
                             <p className="mt-1 text-sm text-foreground/60">
-                                We use official OAuth flows with read-only access to your
-                                email and basic profile details (email address and name). GhostSweep
-                                cannot send, delete, or modify emails in your inbox.
+                                We use Google&apos;s and Microsoft&apos;s official sign-in (OAuth).
+                                For Gmail, we ask to read your email and to send email, plus your
+                                email address. Sending is only used for deletion requests you approve,
+                                and they go from your own address. For Outlook, we ask to read your
+                                email, plus your email address and name. Permission to send is asked
+                                for separately, only if you choose to send deletion requests from
+                                Outlook. GhostSweep can&apos;t move, change, or delete emails in your
+                                inbox.
                             </p>
                         </div>
                         <div>
