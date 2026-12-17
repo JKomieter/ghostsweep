@@ -539,7 +539,7 @@ export default function ValueRecoveryPage() {
               </h3>
               <p className="text-foreground/60 mb-2 max-w-md mx-auto">
                 You&apos;re only seeing <span className="text-foreground font-medium">{previewCount}</span> of them. 
-                Our <span className="text-amber-700 dark:text-amber-300 font-medium">Deep Audit</span> goes back <span className="text-amber-700 dark:text-amber-300 font-medium">10+ years</span>.
+                Our <span className="text-amber-700 dark:text-amber-300 font-medium">Deep Audit</span> goes back <span className="text-amber-700 dark:text-amber-300 font-medium">5 years</span>.
               </p>
               <p className="text-foreground/55 text-sm mb-6">
                 Unlock gift cards, coupons, rewards points, and refunds hiding deeper in your inbox.

@@ -159,13 +159,13 @@ export default function SweepDialog({
                         className="text-xs text-amber-700 dark:text-amber-300 hover:text-amber-800 dark:hover:text-amber-200 underline underline-offset-2 transition-colors"
                       >
                         Upgrade to Pro for{" "}
-                        <span className="font-semibold">10+ years</span> of value recovery →
+                        <span className="font-semibold">5 years</span> of value recovery →
                       </UpgradeTrigger>
                     </div>
                   </div>
                 ) : (
                   <p className="text-sm text-foreground/80">
-                    <span className="font-medium text-emerald-700 dark:text-emerald-300">Deep Audit:</span> 10+ years of subscriptions, trials & hidden charges
+                    <span className="font-medium text-emerald-700 dark:text-emerald-300">Deep Audit:</span> 5 years of subscriptions, trials & hidden charges
                   </p>
                 )}
               </div>
@@ -205,7 +205,7 @@ export default function SweepDialog({
           ) : (
             <>
               <p className="text-yellow-800 dark:text-yellow-200">You haven&apos;t connected an email account yet.</p>
-              <p className="text-foreground/50">Connect Gmail or Outlook to let GhostSweep analyze your email metadata.</p>
+              <p className="text-foreground/50">Connect Gmail or Outlook so GhostSweep can find the accounts in your inbox.</p>
             </>
           )}
 
