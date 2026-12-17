@@ -29,22 +29,22 @@ export const metadata: Metadata = {
         title: "Privacy Policy | GhostSweep",
         description:
             "Understand GhostSweep's privacy practices and how your data is protected.",
-        url: "https://www.ghostsweep.com/home/privacy",
+        url: "https://www.ghostsweep.com/privacy",
         type: "website",
     },
     alternates: {
-        canonical: "https://www.ghostsweep.com/home/privacy",
+        canonical: "https://www.ghostsweep.com/privacy",
     },
 };
 
 const privacyPageSchema = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    "@id": "https://www.ghostsweep.com/home/privacy",
+    "@id": "https://www.ghostsweep.com/privacy",
     name: "Privacy Policy | GhostSweep",
     description:
         "GhostSweep's privacy policy explaining data collection, protection, and user control.",
-    url: "https://www.ghostsweep.com/home/privacy",
+    url: "https://www.ghostsweep.com/privacy",
     publisher: {
         "@type": "Organization",
         name: "GhostSweep",
@@ -511,7 +511,7 @@ export default function PrivacyPolicyPage() {
                 {/* Back */}
                 <div className="mt-16 pt-8 border-t border-foreground/5">
                     <Link
-                        href="/home"
+                        href="/"
                         className="inline-flex items-center gap-2 text-sm text-foreground/55 hover:text-foreground transition"
                     >
                         <ArrowRight className="h-3.5 w-3.5 rotate-180" />

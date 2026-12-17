@@ -54,7 +54,7 @@ export default function HowItWorksPage() {
         name: "How It Works | GhostSweep",
         description:
             "Learn how GhostSweep discovers every account, finds shadow profiles, and recovers hidden value from your inbox.",
-        url: "https://www.ghostsweep.com/home/how-it-works",
+        url: "https://www.ghostsweep.com/how-it-works",
         publisher: {
             "@type": "Organization",
             name: "GhostSweep",
@@ -303,7 +303,7 @@ export default function HowItWorksPage() {
                             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                         </Link>
                         <Link
-                            href="/home#pricing"
+                            href="/#pricing"
                             className="text-sm text-foreground/65 hover:text-foreground transition"
                         >
                             Compare plans →

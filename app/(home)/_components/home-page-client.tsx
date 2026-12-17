@@ -44,7 +44,7 @@ const structuredData = {
     name: "GhostSweep | Know Your Digital Shadow",
     description:
         "GhostSweep discovers every account tied to your inbox, finds shadow profiles across the web, recovers hidden value from gift cards and coupons, monitors data breaches, and helps you delete the accounts you don't need — all from one dashboard.",
-    url: "https://www.ghostsweep.com/home",
+    url: "https://www.ghostsweep.com",
     image: "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png",
     applicationCategory: "SecurityApplication",
     operatingSystem: "Web",
@@ -260,7 +260,7 @@ function AccessPanel() {
             </dl>
             <div className="border-t border-foreground/10 px-5 py-3">
                 <Link
-                    href="/home/security"
+                    href="/security"
                     className="inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
                 >
                     Read how we handle your data
@@ -744,7 +744,7 @@ function HowItWorksSection() {
                 </ol>
 
                 <p className="mt-8 text-center text-sm">
-                    <Link href="/home/how-it-works" className="text-emerald-700 dark:text-emerald-400 font-medium hover:underline">
+                    <Link href="/how-it-works" className="text-emerald-700 dark:text-emerald-400 font-medium hover:underline">
                         See the full walkthrough →
                     </Link>
                 </p>
@@ -809,7 +809,7 @@ function PrivacySection() {
                                 <span>Google verified app</span>
                             </div>
                             <Link
-                                href="/home/security"
+                                href="/security"
                                 className="inline-flex items-center gap-1 px-1 py-2 text-emerald-700 dark:text-emerald-400 font-medium hover:underline"
                             >
                                 Read our security model →

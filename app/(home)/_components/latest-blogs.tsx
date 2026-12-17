@@ -21,7 +21,7 @@ export default async function LatestBlogs() {
                         </h2>
                     </div>
                     <Link
-                        href="/home/blogs"
+                        href="/blogs"
                         className="group inline-flex items-center gap-1.5 text-sm text-foreground/60 hover:text-foreground transition"
                     >
                         View all articles

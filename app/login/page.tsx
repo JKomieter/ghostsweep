@@ -225,14 +225,14 @@ function SignInForm({
                 <p className="text-center text-[11px] text-foreground/40 leading-relaxed">
                     By continuing, you agree to our{" "}
                     <Link
-                        href="/home/terms"
+                        href="/terms"
                         className="text-foreground/60 hover:text-foreground transition underline-offset-2 hover:underline"
                     >
                         Terms of Service
                     </Link>{" "}
                     and{" "}
                     <Link
-                        href="/home/privacy"
+                        href="/privacy"
                         className="text-foreground/60 hover:text-foreground transition underline-offset-2 hover:underline"
                     >
                         Privacy Policy
@@ -486,14 +486,14 @@ function SignUpForm({
                 <p className="text-center text-[11px] text-foreground/40 leading-relaxed">
                     By continuing, you agree to our{" "}
                     <Link
-                        href="/home/terms"
+                        href="/terms"
                         className="text-foreground/60 hover:text-foreground transition underline-offset-2 hover:underline"
                     >
                         Terms of Service
                     </Link>{" "}
                     and{" "}
                     <Link
-                        href="/home/privacy"
+                        href="/privacy"
                         className="text-foreground/60 hover:text-foreground transition underline-offset-2 hover:underline"
                     >
                         Privacy Policy
@@ -604,7 +604,7 @@ function BrandPanel() {
             />
 
             <div className="relative flex flex-1 flex-col justify-between gap-12 p-12 xl:p-16 [@media(max-height:820px)]:gap-8 [@media(max-height:820px)]:py-8">
-                <Link href="/home" className="flex w-fit items-center gap-3">
+                <Link href="/" className="flex w-fit items-center gap-3">
                     <Logo className="h-9 w-9" />
                     <span className="text-lg font-medium tracking-tight">GhostSweep</span>
                 </Link>
@@ -704,13 +704,13 @@ function LoginContent() {
                 {/* Right side unchanged except it uses updated forms */}
                 <div className="relative col-span-1 flex items-center justify-center px-5 py-10 sm:px-8 lg:px-12">
                     <div className="absolute left-5 top-5 lg:hidden">
-                        <Link href="/home" className="flex items-center gap-2">
+                        <Link href="/" className="flex items-center gap-2">
                             <Logo className="h-7 w-7" />
                             <h4 className="text-lg font-light text-foreground">GhostSweep</h4>
                         </Link>
                     </div>
                     <Link
-                        href="/home"
+                        href="/"
                         className="absolute right-5 top-6 lg:left-12 lg:right-auto inline-flex items-center gap-1.5 text-xs text-foreground/55 hover:text-foreground transition"
                     >
                         <ArrowLeft className="h-3.5 w-3.5" />

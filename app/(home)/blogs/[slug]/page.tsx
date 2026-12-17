@@ -1,4 +1,4 @@
-// app/home/blogs/[slug]/page.tsx
+// app/(home)/blogs/[slug]/page.tsx
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getPostBySlug, formatBlogDate } from "@/lib/blog";
@@ -58,7 +58,7 @@ export async function generateMetadata(
             title: post.title,
             description:
                 post.excerpt || `Read this article on privacy and security.`,
-            url: `https://www.ghostsweep.com/home/blogs/${slug}`,
+            url: `https://www.ghostsweep.com/blogs/${slug}`,
             type: "article",
             authors: ["GhostSweep"],
             publishedTime: post.published_at
@@ -84,7 +84,7 @@ export async function generateMetadata(
             images: post.cover_image_url ? [post.cover_image_url] : [],
         },
         alternates: {
-            canonical: `https://www.ghostsweep.com/home/blogs/${slug}`,
+            canonical: `https://www.ghostsweep.com/blogs/${slug}`,
         },
     };
 }
@@ -189,7 +189,7 @@ export default async function BlogPostPage(rawParams: PageParams) {
             <div className="mx-auto max-w-2xl px-6 pt-24 pb-20 sm:pt-32 space-y-10">
                 {/* Back */}
                 <Link
-                    href="/home/blogs"
+                    href="/blogs"
                     className="inline-flex items-center gap-1.5 text-xs text-foreground/55 hover:text-foreground transition-colors"
                 >
                     <ArrowLeft className="h-3 w-3" />

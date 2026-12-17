@@ -36,7 +36,7 @@ export const STRUCTURED_DATA = {
     "@type": "WebApplication",
     name: "Data Breach Checker",
     description: "Check if your email or domain appears in known data breaches",
-    url: `${SITE_CONFIG.siteUrl}/home/breach_check`,
+    url: `${SITE_CONFIG.siteUrl}/breach-check`,
     applicationCategory: "SecurityApplication",
     offers: {
       "@type": "Offer",
@@ -88,7 +88,7 @@ export const STRUCTURED_DATA = {
     "@type": "Blog",
     name: "GhostSweep Blog",
     description: "Privacy, security, and digital footprint management insights",
-    url: `${SITE_CONFIG.siteUrl}/home/blogs`,
+    url: `${SITE_CONFIG.siteUrl}/blogs`,
     publisher: {
       "@type": "Organization",
       name: SITE_CONFIG.siteName,

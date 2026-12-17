@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 
-// Unsubscribe by email address: the /home/unsubscribe form, and the address-based links in emails sent
+// Unsubscribe by email address: the /unsubscribe form, and the address-based links in emails sent
 // before signed links were everywhere. Turns off all non-essential email for that address straight away
 // (public.email_unsubscribe_all): it works for people without an account, and clicking twice is fine.
 

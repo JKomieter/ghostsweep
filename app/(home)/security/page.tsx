@@ -34,11 +34,11 @@ export const metadata: Metadata = {
         title: "Security & Privacy | How GhostSweep Protects Your Data",
         description:
             "Discover how GhostSweep protects your privacy with transient, zero-storage scanning.",
-        url: "https://www.ghostsweep.com/home/security",
+        url: "https://www.ghostsweep.com/security",
         type: "website",
     },
     alternates: {
-        canonical: "https://www.ghostsweep.com/home/security",
+        canonical: "https://www.ghostsweep.com/security",
     },
 };
 
@@ -48,7 +48,7 @@ const securityPageSchema = {
     name: "Security & Privacy | How GhostSweep Protects Your Data",
     description:
         "Learn how GhostSweep securely scans your email using transient, zero-storage analysis.",
-    url: "https://www.ghostsweep.com/home/security",
+    url: "https://www.ghostsweep.com/security",
     publisher: {
         "@type": "Organization",
         name: "GhostSweep",
@@ -98,7 +98,7 @@ export default function SecurityPage() {
                             <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
                         <Link
-                            href="/home/privacy"
+                            href="/privacy"
                             className="inline-flex items-center justify-center gap-2 rounded-md border border-foreground/10 bg-foreground/5 px-6 py-3 text-sm text-foreground/60 hover:text-foreground hover:bg-foreground/10 transition"
                         >
                             Read privacy policy

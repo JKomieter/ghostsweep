@@ -56,7 +56,7 @@ export function unsubscribeLinks(
     if (!token) return null;
     const t = encodeURIComponent(token);
     return {
-        pageUrl: `${SITE_URL}/home/unsubscribe?token=${t}`,
+        pageUrl: `${SITE_URL}/unsubscribe?token=${t}`,
         headers: {
             "List-Unsubscribe": `<${SITE_URL}/api/unsubscribe/one-click?token=${t}>`,
             "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",

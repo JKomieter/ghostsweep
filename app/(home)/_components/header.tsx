@@ -7,12 +7,12 @@ import { ArrowRight, Menu, X } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 const links = [
-    { href: "/home/how-it-works", label: "How it works" },
-    { href: "/home/security", label: "Security" },
-    { href: "/home/blogs", label: "Blog" },
-    { href: "/home/breach_check", label: "Breach checker" },
-    { href: "/home#pricing", label: "Pricing", anchor: true },
-    { href: "/home#faq", label: "FAQ", anchor: true },
+    { href: "/how-it-works", label: "How it works" },
+    { href: "/security", label: "Security" },
+    { href: "/blogs", label: "Blog" },
+    { href: "/breach-check", label: "Breach checker" },
+    { href: "/#pricing", label: "Pricing", anchor: true },
+    { href: "/#faq", label: "FAQ", anchor: true },
     { href: "/about", label: "About" },
 ];
 
@@ -58,7 +58,7 @@ export default function Header() {
         <header className="sticky top-0 z-50 border-b border-foreground/5 bg-background">
             <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
                 {/* Logo */}
-                <Link href="/home" onClick={closeMobile} className="flex items-center gap-2.5">
+                <Link href="/" onClick={closeMobile} className="flex items-center gap-2.5">
                     <Logo className="h-5 w-auto" />
                     <span className="text-sm font-semibold tracking-tight text-foreground">
                         GhostSweep

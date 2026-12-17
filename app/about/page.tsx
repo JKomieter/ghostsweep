@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import Header from "@/app/home/_components/header";
-import SiteFooter from "@/app/home/_components/site-footer";
+import Header from "@/app/(home)/_components/header";
+import SiteFooter from "@/app/(home)/_components/site-footer";
 
 const PAGE_URL = "https://www.ghostsweep.com/about";
 const TITLE = "About GhostSweep — Why I Built It";
