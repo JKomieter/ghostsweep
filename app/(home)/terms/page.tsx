@@ -25,22 +25,22 @@ export const metadata: Metadata = {
         title: "Terms of Service | GhostSweep",
         description:
             "GhostSweep Terms of Service — governing access and use of our service.",
-        url: "https://www.ghostsweep.com/home/terms",
+        url: "https://www.ghostsweep.com/terms",
         type: "website",
     },
     alternates: {
-        canonical: "https://www.ghostsweep.com/home/terms",
+        canonical: "https://www.ghostsweep.com/terms",
     },
 };
 
 const termsPageSchema = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    "@id": "https://www.ghostsweep.com/home/terms",
+    "@id": "https://www.ghostsweep.com/terms",
     name: "Terms of Service | GhostSweep",
     description:
         "GhostSweep Terms of Service governing access and use of the platform.",
-    url: "https://www.ghostsweep.com/home/terms",
+    url: "https://www.ghostsweep.com/terms",
     publisher: {
         "@type": "Organization",
         name: "GhostSweep",
@@ -141,7 +141,7 @@ export default function TermsPage() {
                             By accessing or using GhostSweep, you agree to be bound by
                             these Terms and our{" "}
                             <Link
-                                href="/home/privacy"
+                                href="/privacy"
                                 className="text-foreground underline hover:text-foreground/80"
                             >
                                 Privacy Policy
@@ -375,7 +375,7 @@ export default function TermsPage() {
                 {/* Back */}
                 <div className="mt-16 pt-8 border-t border-foreground/5">
                     <Link
-                        href="/home"
+                        href="/"
                         className="inline-flex items-center gap-2 text-sm text-foreground/55 hover:text-foreground transition"
                     >
                         <ArrowRight className="h-3.5 w-3.5 rotate-180" />

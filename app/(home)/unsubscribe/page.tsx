@@ -1,4 +1,4 @@
-// app/home/unsubscribe/page.tsx
+// app/(home)/unsubscribe/page.tsx
 import { Ghost } from "lucide-react";
 import UnsubscribeClient from "../_components/unsubscribe-client";
 

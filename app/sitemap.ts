@@ -14,22 +14,22 @@ type StaticPage = {
 
 const STATIC_PAGES: StaticPage[] = [
     // --- Main pages (highest priority) ---
-    { path: '/home', changeFrequency: 'weekly', priority: 1.0 },
+    { path: '/', changeFrequency: 'weekly', priority: 1.0 },
 
     // --- Feature/Service pages (high priority) ---
-    { path: '/home/breach_check', changeFrequency: 'monthly', priority: 0.9 },
-    { path: '/home/how-it-works', changeFrequency: 'monthly', priority: 0.85 },
-    { path: '/home/security', changeFrequency: 'monthly', priority: 0.85 },
+    { path: '/breach-check', changeFrequency: 'monthly', priority: 0.9 },
+    { path: '/how-it-works', changeFrequency: 'monthly', priority: 0.85 },
+    { path: '/security', changeFrequency: 'monthly', priority: 0.85 },
 
     // --- Company pages ---
     { path: '/about', changeFrequency: 'yearly', priority: 0.6 },
 
     // --- Content pages ---
-    { path: '/home/blogs', changeFrequency: 'weekly', priority: 0.7 },
+    { path: '/blogs', changeFrequency: 'weekly', priority: 0.7 },
 
     // --- Legal/Policy pages ---
-    { path: '/home/privacy', changeFrequency: 'monthly', priority: 0.6 },
-    { path: '/home/terms', changeFrequency: 'yearly', priority: 0.5 },
+    { path: '/privacy', changeFrequency: 'monthly', priority: 0.6 },
+    { path: '/terms', changeFrequency: 'yearly', priority: 0.5 },
 
     // --- Support pages ---
     { path: '/help', changeFrequency: 'monthly', priority: 0.6 },
@@ -58,7 +58,7 @@ async function getBlogPostEntries(): Promise<MetadataRoute.Sitemap> {
     return (data ?? [])
         .filter((post) => post.slug)
         .map((post) => ({
-            url: `${SITE_URL}/home/blogs/${post.slug}`,
+            url: `${SITE_URL}/blogs/${post.slug}`,
             lastModified: post.published_at ? new Date(post.published_at) : undefined,
             changeFrequency: 'monthly' as const,
             priority: 0.65,

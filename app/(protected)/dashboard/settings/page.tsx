@@ -289,7 +289,7 @@ export default function SettingsPage() {
         },
         onSuccess: () => {
             toast.success("Account deleted successfully");
-            window.location.href = "/home";
+            window.location.href = "/";
         },
         onError: (error: Error) => {
             toast.error(error.message || "Failed to delete account");
@@ -665,7 +665,7 @@ export default function SettingsPage() {
                         {/* Policy links */}
                         <div className="flex items-center gap-4 pt-2 border-t border-foreground/10">
                             <Link 
-                                href="/home/privacy" 
+                                href="/privacy" 
                                 className="text-xs text-muted-foreground hover:text-foreground transition flex items-center gap-1"
                             >
                                 <FileText className="h-3 w-3" />
@@ -673,7 +673,7 @@ export default function SettingsPage() {
                                 <ExternalLink className="h-3 w-3" />
                             </Link>
                             <Link 
-                                href="/home/terms" 
+                                href="/terms" 
                                 className="text-xs text-muted-foreground hover:text-foreground transition flex items-center gap-1"
                             >
                                 <FileText className="h-3 w-3" />

@@ -12,7 +12,14 @@ const publicRoutes = [
     "/api/account/password", // returns 401 itself when signed out
     "/api/signout", // must run even with an expired session, to clear cookies and browser storage
     "/help",
-    "/home",
+    // Marketing pages, app/(home). "/" itself is served by proxy.ts before the session check.
+    "/blogs",
+    "/breach-check",
+    "/how-it-works",
+    "/privacy",
+    "/security",
+    "/terms",
+    "/unsubscribe",
     "/about", // public founder story page
     "/reset_password",
     "/link_expired",

@@ -71,7 +71,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "GhostSweep | Reclaim Your Digital Shadow",
     description: "Discover forgotten accounts, recover lost money, and secure your personal data from breaches with GhostSweep.",
-    url: "https://www.ghostsweep.com/home",
+    url: "https://www.ghostsweep.com",
     type: "website",
     siteName: "GhostSweep",
     images: [
@@ -93,7 +93,7 @@ export const metadata: Metadata = {
     creator: "@ghostsweep",
   },
   alternates: {
-    canonical: "https://www.ghostsweep.com/home",
+    canonical: "https://www.ghostsweep.com",
   },
   appLinks: {
     ios: [

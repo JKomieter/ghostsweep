@@ -92,7 +92,7 @@ function addSecurityHeaders(response: NextResponse, pathname: string): NextRespo
     const isAuthPage = ['/login', '/forgot_password', '/reset_password', '/signup'].some(p => pathname.startsWith(p));
     const isDashboard = pathname.startsWith('/dashboard');
     const isAPI = pathname.startsWith('/api');
-    const isBreachCheck = pathname === '/home/breach_check';
+    const isBreachCheck = pathname === '/breach-check';
     // Site-wide aggregates only, safe for shared caches (keeps the homepage off the DB)
     const isPublicStats = pathname === '/api/marketing/stats';
 
@@ -348,25 +348,15 @@ export async function proxy(request: NextRequest) {
         }
     }
 
-    // Serve the homepage at / directly. A redirect cost every new visitor an extra round trip
-    // (and a second pass through this proxy) before anything rendered. The canonical URL stays
-    // /home (set in the root layout), so search engines don't see duplicate pages.
-    // The homepage is public and static, so it needs no session refresh.
+    // The homepage (app/(home)/page.tsx) is public and static, so it needs no session refresh.
     if (pathname === '/') {
-        const url = request.nextUrl.clone();
-        url.pathname = '/home';
-        return addSecurityHeaders(NextResponse.rewrite(url), pathname);
+        return addSecurityHeaders(NextResponse.next(), pathname);
     }
 
-    // Short links only. Exact matches: a substring match would also catch the target pages
-    // (redirect loops) and the APIs behind them (/api/unsubscribe, /api/support/report).
-    if (pathname === '/unsubscribe') {
-        const url = request.nextUrl.clone();
-        url.pathname = '/home/unsubscribe';
-        return NextResponse.redirect(url);
-    }
-
-    if (pathname === '/support' || pathname === '/home/support') {
+    // Short link only. Exact match: a substring match would also catch the target page
+    // (redirect loop) and the API behind it (/api/support/report). Old /home/... URLs are
+    // redirected in next.config.ts.
+    if (pathname === '/support') {
         const url = request.nextUrl.clone();
         url.pathname = '/support/report';
         return NextResponse.redirect(url);

@@ -71,7 +71,7 @@ test("non-essential email carries a one-click unsubscribe link and headers", asy
         content: (url) => { given = url; return html(url); },
     }, { db, transport });
     assert.equal(r.sent, true);
-    assert.match(given, /^https:\/\/ghostsweep\.com\/home\/unsubscribe\?token=/);
+    assert.match(given, /^https:\/\/ghostsweep\.com\/unsubscribe\?token=/);
     const h = sent[0].headers;
     assert.match(h["List-Unsubscribe"], /^<https:\/\/ghostsweep\.com\/api\/unsubscribe\/one-click\?token=.+>$/);
     assert.equal(h["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click");

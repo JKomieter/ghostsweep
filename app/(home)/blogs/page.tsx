@@ -1,4 +1,4 @@
-// app/home/blogs/page.tsx
+// app/(home)/blogs/page.tsx
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -14,7 +14,7 @@ function parsePage(raw: string | undefined) {
 }
 
 function pageHref(page: number) {
-    return page <= 1 ? "/home/blogs" : `/home/blogs?page=${page}`;
+    return page <= 1 ? "/blogs" : `/blogs?page=${page}`;
 }
 
 export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {

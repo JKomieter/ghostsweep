@@ -14,9 +14,9 @@ export default function SiteFooter() {
 
                     <div className="flex flex-wrap justify-center items-center gap-6 text-sm text-foreground/60">
                         <Link href="/about" className="hover:text-foreground transition">About</Link>
-                        <Link href="/home/privacy" className="hover:text-foreground transition">Privacy</Link>
-                        <Link href="/home/terms" className="hover:text-foreground transition">Terms</Link>
-                        <Link href="/home/security" className="hover:text-foreground transition">Security</Link>
+                        <Link href="/privacy" className="hover:text-foreground transition">Privacy</Link>
+                        <Link href="/terms" className="hover:text-foreground transition">Terms</Link>
+                        <Link href="/security" className="hover:text-foreground transition">Security</Link>
                         <Link href="mailto:support@ghostsweep.com" className="hover:text-foreground transition">Support</Link>
                         <div className="flex items-center gap-4 border-l border-foreground/10 pl-6">
                             <Link

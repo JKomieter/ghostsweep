@@ -6,7 +6,7 @@ import { SITE_URL } from "@/lib/share";
 // One-click unsubscribe from all non-essential email. Works without signing in: the signed token in the
 // link proves who it is. Called two ways:
 //  - by Gmail/Outlook's built-in "Unsubscribe" button (RFC 8058: POST, token in the query string)
-//  - by the /home/unsubscribe page (POST, token in the JSON body)
+//  - by the /unsubscribe page (POST, token in the JSON body)
 // Takes effect immediately (public.email_unsubscribe_all), and is safe to repeat.
 
 async function readToken(req: NextRequest): Promise<string | null> {
@@ -40,5 +40,5 @@ export async function POST(req: NextRequest) {
 // A plain visit to the link (some mail clients open it in a browser) goes to the confirmation page
 export async function GET(req: NextRequest) {
     const token = req.nextUrl.searchParams.get("token") ?? "";
-    return NextResponse.redirect(`${SITE_URL}/home/unsubscribe?token=${encodeURIComponent(token)}`);
+    return NextResponse.redirect(`${SITE_URL}/unsubscribe?token=${encodeURIComponent(token)}`);
 }

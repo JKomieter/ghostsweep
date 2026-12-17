@@ -41,6 +41,16 @@ const nextConfig: NextConfig = {
     ],
   },
 
+  // The marketing pages used to live under /home. Keep old links (emails, search results, bookmarks) working.
+  async redirects() {
+    return [
+      { source: '/home/breach_check', destination: '/breach-check', permanent: true },
+      { source: '/breach_check', destination: '/breach-check', permanent: true },
+      { source: '/home', destination: '/', permanent: true },
+      { source: '/home/:path*', destination: '/:path*', permanent: true },
+    ];
+  },
+
   async headers() {
     const securityHeaders = [
       {
@@ -118,9 +128,9 @@ const nextConfig: NextConfig = {
     ];
 
     return [
-      // Public marketing pages - can be cached
-      {
-        source: '/home/:path((?!breach_check).*)*',
+      // Public marketing pages (app/(home)) - can be cached. Not the breach check page (user input).
+      ...['/', '/:page(blogs|how-it-works|privacy|security|terms|unsubscribe)/:rest*'].map((source) => ({
+        source,
         headers: [
           ...securityHeaders,
           {
@@ -128,7 +138,7 @@ const nextConfig: NextConfig = {
             value: 'public, max-age=3600, stale-while-revalidate=86400',
           },
         ],
-      },
+      })),
       // Authentication pages - NEVER cache
       {
         source: '/login',
@@ -224,7 +234,7 @@ const nextConfig: NextConfig = {
       },
       // Breach check page - NEVER cache (user input)
       {
-        source: '/home/breach_check',
+        source: '/breach-check',
         headers: [
           ...securityHeaders,
           {

@@ -19,7 +19,7 @@ export function BlogPostCard({
 
     return (
         <Link
-            href={`/home/blogs/${post.slug}`}
+            href={`/blogs/${post.slug}`}
             className="group flex h-full flex-col rounded-2xl border border-foreground/5 bg-foreground/2 overflow-hidden hover:border-foreground/10 transition-all duration-300"
         >
             {post.cover_image_url && (
