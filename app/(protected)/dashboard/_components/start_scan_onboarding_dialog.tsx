@@ -102,7 +102,7 @@ export default function StartScanOnboardingDialog() {
 
                     <p className="flex items-start gap-2 text-xs text-foreground/60">
                         <Shield className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
-                        Read-only metadata (sender, subject, date). Nothing is stored or sold, and you can disconnect anytime.
+                        We never change your email, keep full messages, or sell your data, and you can disconnect anytime.
                     </p>
 
                     {/* Actions */}

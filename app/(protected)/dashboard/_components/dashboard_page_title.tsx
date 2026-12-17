@@ -532,7 +532,7 @@ export default function DashboardTitle() {
                                 Connect your inbox to find your forgotten accounts
                             </h2>
                             <p className="text-xs text-foreground/60 md:text-sm max-w-xl">
-                                We only read sender, subject and date to spot sign-ups and receipts. Read-only, never stored, and you can disconnect anytime.
+                                We scan for sign-ups, receipts and gift cards. We never change your email or keep full messages, and you can disconnect anytime.
                             </p>
                         </div>
                         <div className="flex flex-col gap-2 sm:flex-row shrink-0">

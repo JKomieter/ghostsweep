@@ -87,7 +87,7 @@ const SHADOWS: { site: string; matchedBy: string; risk: Risk; note: string }[] =
 ];
 
 const SCAN_LOG = [
-    "Connecting to inbox (read-only)…",
+    "Connecting to inbox…",
     "Reading sender headers since 2009…",
     "Found accounts on adobe.com, dropbox.com, canva.com…",
     "Cross-checking 134 services against breach databases…",

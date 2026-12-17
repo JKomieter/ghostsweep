@@ -602,8 +602,8 @@ export default function SettingsPage() {
                                 <li>• We never move or delete your email</li>
                                 <li>• We only send deletion requests you approve</li>
                                 <li>• CASA Tier 2 Certified</li>
-                                <li>• We never store email content</li>
-                                <li>• Only metadata about services</li>
+                                <li>• We never keep full emails</li>
+                                <li>• Delete your stored sweep data anytime</li>
                             </ul>
                         </div>
 

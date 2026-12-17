@@ -74,7 +74,7 @@ export default function SweepDialog({
               </span>
             ) : (
               <>
-                We&apos;ll scan your inbox using <span className="font-medium">read-only metadata</span> (sender, subject, date) to detect services and known breaches.
+                We&apos;ll scan your inbox for sign-up, receipt and security emails to detect services and known breaches. We never change your email or keep full messages.
               </>
             )}
           </DialogDescription>

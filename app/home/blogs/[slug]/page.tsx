@@ -258,7 +258,7 @@ export default async function BlogPostPage(rawParams: PageParams) {
                         See your own digital footprint
                     </h2>
                     <p className="text-sm text-foreground/65 leading-relaxed max-w-lg">
-                        Connect your inbox in read-only mode and see which companies
+                        Connect your inbox and see which companies
                         still hold your data, what&apos;s been breached, and where to start
                         cleaning up.
                     </p>

@@ -95,9 +95,10 @@ export default function HelpPage() {
                                 What does a sweep actually look at?
                             </p>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                Sweeps use email metadata like the sender, subject line, and timestamps
-                                to detect services and categorize them. We don&apos;t need to read the
-                                full body of emails to answer: <span className="font-medium">“Who has my data?”</span>
+                                Sweeps mostly use the sender, subject line, and date to detect services
+                                and categorize them. To find newsletters, gift cards, and subscriptions,
+                                they also read some message bodies, in memory. We keep what we find (like
+                                services, subjects, and gift card codes), never full emails.
                             </p>
                         </div>
                     </div>

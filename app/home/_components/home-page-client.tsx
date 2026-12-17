@@ -230,7 +230,7 @@ function PrimaryCTA({
 // Every line here must stay true and match the FAQ / security page.
 const ACCESS_FACTS = [
     { label: "Inbox access", value: "Gmail or Outlook, revoke anytime" },
-    { label: "Email content", value: "Processed in memory, never stored" },
+    { label: "Email content", value: "Processed in memory, full emails never kept" },
     { label: "Your data", value: "Never sold, never shared" },
     { label: "Revoking", value: "Anytime, from GhostSweep or your Google / Microsoft account" },
     { label: "To start", value: "Free, no credit card" },
@@ -552,7 +552,7 @@ function Hero() {
                 <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-foreground/60">
                     <span className="inline-flex items-center gap-1.5">
                         <ShieldCheck className="h-4 w-4 text-foreground/45" />
-                        Never changes your inbox · Never stored · Never sold
+                        Never changes your inbox · Full emails never kept · Never sold
                     </span>
                     <a
                         href="#shadow-scan"
@@ -1031,7 +1031,7 @@ function FinalCTA() {
                     </PrimaryCTA>
                 </div>
                 <p className="mt-5 font-mono text-xs text-foreground/55">
-                    CASA Tier 2 verified · Never changes your inbox · Never stored · Never sold
+                    CASA Tier 2 verified · Never changes your inbox · Full emails never kept · Never sold
                 </p>
             </div>
         </section>
