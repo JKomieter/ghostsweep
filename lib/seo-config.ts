@@ -68,7 +68,7 @@ export const STRUCTURED_DATA = {
       {
         "@type": "HowToStep",
         name: "Scan for Accounts",
-        text: "GhostSweep scans email metadata to find accounts linked to your email",
+        text: "GhostSweep scans your inbox, and optionally your password manager export, to find accounts linked to your email",
       },
       {
         "@type": "HowToStep",
@@ -155,7 +155,7 @@ export const PAGE_METADATA = {
   },
   security: {
     title: "Security & Privacy | How GhostSweep Protects Your Data",
-    description: "Learn how GhostSweep securely scans your email using metadata-only analysis, Google OAuth, and privacy-first design. CASA certified and Google verified.",
+    description: "Learn how GhostSweep securely scans your email with Google and Microsoft OAuth, in-memory processing, and privacy-first design. CASA certified and Google verified.",
     keywords: [
       "email security",
       "privacy protection",

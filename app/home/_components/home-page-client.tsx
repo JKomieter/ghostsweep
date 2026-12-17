@@ -61,7 +61,7 @@ const structuredData = {
 const FAQS = [
     {
         q: "What does GhostSweep actually do?",
-        a: "GhostSweep connects to your Gmail or Outlook inbox to discover every account you've ever signed up for. It also scans the web for shadow profiles tied to your email, phone, or username. Once discovered, it helps you delete unused accounts, recover forgotten gift cards and coupons, monitor data breaches, and unsubscribe from newsletters — all from one dashboard.",
+        a: "GhostSweep connects to your Gmail or Outlook inbox to discover every account you've ever signed up for. You can also import your password manager's export to add accounts your inbox doesn't show, and scan the web for shadow profiles tied to your email, phone, or username. Once discovered, it helps you delete unused accounts, recover forgotten gift cards and coupons, monitor data breaches, and unsubscribe from newsletters — all from one dashboard.",
     },
     {
         q: "Is GhostSweep safe to use with my email?",
@@ -70,6 +70,10 @@ const FAQS = [
     {
         q: "Is it really free to start?",
         a: "Yes. The breach check and shadow scan on this page need no account. The free plan includes one inbox scan per month, your breach summary, and a preview of your ghost accounts — no credit card required. You only pay if you want the full list and deletion tools.",
+    },
+    {
+        q: "What about accounts that aren't in my inbox?",
+        a: "Import them from your password manager. GhostSweep reads exports from Bitwarden, Vaultwarden, 1Password, LastPass, Chrome, Edge, Firefox and Safari. The file is read in your browser: only each login's website and, if the username is an email address, that address are sent to us. Passwords and notes never leave your device. Imported accounts appear alongside the ones from your inbox, with the same deletion tools.",
     },
     {
         q: "What is a shadow profile?",
@@ -81,7 +85,7 @@ const FAQS = [
     },
     {
         q: "How does GhostSweep find hidden value in my inbox?",
-        a: "We scan your inbox for forgotten digital gift cards, unused rewards points, expiring coupons, and active subscriptions you might be overpaying for.",
+        a: "We look for emails about gift cards, rewards points, coupons, and subscriptions, and read those emails in memory to pull out the details: the code, the balance, the amount and when it renews. We keep only those details, never the full email. Subscriptions are worked out from receipts and renewal notices, so one you've cancelled can still show until we see it end; you can mark any item as not recoverable.",
     },
     {
         q: "Do you sell my data?",
@@ -579,7 +583,7 @@ function WhatWeDoSection() {
             icon: Inbox,
             title: "Find every account",
             description:
-                "Connect Gmail or Outlook and we surface every service you've ever signed up for — going back years.",
+                "Connect Gmail or Outlook and we surface every service you've ever signed up for — going back years. Import your password manager to add the ones your inbox missed.",
         },
         {
             icon: Fingerprint,

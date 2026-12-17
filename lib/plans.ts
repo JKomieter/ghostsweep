@@ -133,6 +133,7 @@ export const FREE_PLAN = {
         { text: "Breach summary for your email", locked: false },
         { text: `Preview of ${FREE_ACCOUNT_PREVIEW} ghost accounts`, locked: false },
         { text: `${FREE_DELETION_REQUESTS_PER_MONTH} email deletion requests a month`, locked: false },
+        { text: "Import accounts from your password manager", locked: false },
         { text: "Full ghost account list", locked: true },
         { text: "PDF report, gift cards & deletion tools", locked: true },
     ],

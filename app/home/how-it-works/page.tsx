@@ -76,6 +76,7 @@ export default function HowItWorksPage() {
                 "You'll see the permission screen before anything happens",
                 "We only request minimum access needed",
                 "Disconnect anytime from GhostSweep or your Google/Microsoft account",
+                "Missing some? Import your password manager's export (the file never leaves your browser)",
             ],
         },
         {
@@ -110,6 +111,7 @@ export default function HowItWorksPage() {
                 "Delete accounts you don't need. Unsubscribe from junk newsletters. Recover forgotten gift cards and coupons. Secure breached credentials. Everything is review-first — nothing happens without your explicit approval.",
             details: [
                 "Direct links and step-by-step deletion guides",
+                "Email deletion requests sent from your Gmail or Outlook, with replies tracked",
                 "One-click bulk newsletter unsubscribe",
                 "Value recovery for gift cards and rewards",
                 "You preview and approve every action",

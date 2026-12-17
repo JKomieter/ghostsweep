@@ -89,7 +89,7 @@ export default function DeepAuditBanner() {
                     We found <span className="text-amber-700 dark:text-amber-400 font-medium">{itemCount} items</span> from the last 2 years
                 </h2>
                 <p className="text-lg text-foreground/70 mb-6">
-                    Want us to go deeper? Our <span className="text-amber-700 dark:text-amber-300 font-medium">Deep Audit</span> scans back 10+ years.
+                    Want us to go deeper? Our <span className="text-amber-700 dark:text-amber-300 font-medium">Deep Audit</span> scans back 5 years.
                 </p>
 
                 {/* Comparison grid */}
@@ -109,7 +109,7 @@ export default function DeepAuditBanner() {
                             </div>
                             <div className="flex items-center gap-2">
                                 <span className="text-foreground/30">•</span>
-                                Headers only (faster)
+                                Gift card, receipt and subscription emails
                             </div>
                             <div className="flex items-center gap-2">
                                 <span className="text-foreground/30">•</span>
@@ -131,11 +131,7 @@ export default function DeepAuditBanner() {
                         <div className="space-y-2 text-sm text-foreground/80">
                             <div className="flex items-center gap-2">
                                 <span className="text-amber-700 dark:text-amber-400">✓</span>
-                                Full <span className="text-amber-700 dark:text-amber-300 font-medium">10+ years</span> of email history
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <span className="text-amber-700 dark:text-amber-400">✓</span>
-                                Deep content analysis
+                                <span className="text-amber-700 dark:text-amber-300 font-medium">5 years</span> of email history
                             </div>
                             <div className="flex items-center gap-2">
                                 <span className="text-amber-700 dark:text-amber-400">✓</span>

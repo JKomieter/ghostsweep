@@ -76,7 +76,25 @@ export default function HelpPage() {
                                 GhostSweep scans your inbox to identify services, accounts, and
                                 companies that hold your data. It highlights
                                 active services, suspected accounts, and known breaches so you can
-                                decide what to keep, secure, or close.
+                                decide what to keep, secure, or close. When a company takes deletion
+                                requests by email, GhostSweep can send one from your own Gmail or
+                                Outlook once you approve it, and track the reply.
+                            </p>
+                        </div>
+                        <div>
+                            <p className="text-xs font-medium text-muted-foreground">
+                                Some of my accounts are missing. Can I add them?
+                            </p>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                Yes. A sweep only finds accounts that have emailed you, so accounts
+                                you saved in a password manager may be missing. On the Accounts page,
+                                choose <span className="text-foreground">Import from password manager</span> and
+                                pick your export from Bitwarden, Vaultwarden, 1Password, LastPass,
+                                Chrome, Edge, Firefox or Safari (the dialog shows where to find it).
+                                Your browser reads the file: only each login&apos;s website and, if
+                                the username is an email address, that address are sent to GhostSweep.
+                                Passwords and notes never leave your device. Delete the export file
+                                once you&apos;re done, since it holds your passwords.
                             </p>
                         </div>
                         <div>
@@ -118,9 +136,11 @@ export default function HelpPage() {
                                 Do you read the content of my emails?
                             </p>
                             <p className="mt-1 text-sm text-foreground/60">
-                                No. GhostSweep is designed as a privacy-first tool. We analyze
-                                metadata (for example, senders and subject lines) to detect accounts
-                                and services. We do not read or store full email bodies.
+                                Partly. Accounts are found from the sender, subject line, and date.
+                                To find gift cards, rewards, coupons, subscriptions, and newsletters,
+                                we also read the text of those emails, in memory, and keep only what
+                                we pull out (like a gift card code and balance, or a subscription&apos;s
+                                amount and renewal date). We never store full emails.
                             </p>
                         </div>
                         <div>
@@ -144,7 +164,9 @@ export default function HelpPage() {
                             </p>
                             <p className="mt-1 text-sm text-foreground/60">
                                 We store a summary of detected services, breaches linked to your
-                                email, and basic scan history. You can delete your sweep data at any
+                                email, what we found of value (codes, balances, amounts), the deletion
+                                requests you send, accounts you import (website and email address
+                                only), and basic scan history. You can delete your sweep data at any
                                 time from within the app. If you disconnect your email account, we also recommend
                                 deleting your sweep history for maximum privacy.
                             </p>
@@ -154,10 +176,11 @@ export default function HelpPage() {
                                 How are tokens and credentials handled?
                             </p>
                             <p className="mt-1 text-sm text-foreground/60">
-                                OAuth tokens are stored encrypted and are only used to perform sweeps
-                                you request. You can revoke access at any time from your Google
-                                account security settings or within GhostSweep by disconnecting your
-                                account.
+                                OAuth tokens are stored encrypted and are only used to run sweeps you
+                                request, send deletion requests you approve, and check for the
+                                company&apos;s reply. You can revoke access at any time from your
+                                Google or Microsoft account security settings or within GhostSweep
+                                by disconnecting your account.
                             </p>
                         </div>
                     </div>

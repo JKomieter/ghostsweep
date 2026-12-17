@@ -110,14 +110,14 @@ export default function FreemiumUpgradeTeaser() {
                                 <span className="font-mono tabular-nums">${totalValue.toLocaleString()}</span> in gift cards and rewards found. Unlock to claim it.
                             </h2>
                             <p className="mt-2 text-sm text-foreground/65 max-w-xl">
-                                Upgrade to see where each one is and get every code. The Deep Audit also searches 10+ years of email for more.
+                                Upgrade to see where each one is and get every code. The Deep Audit also searches 5 years of email for more.
                             </p>
                         </>
                     ) : (
                         <>
                             <h2 className="mt-2 text-xl md:text-2xl font-medium text-foreground">Want the full picture?</h2>
                             <p className="mt-2 text-sm text-foreground/65 max-w-xl">
-                                Your free scan checked the last 2 years of email headers. The Deep Audit covers 10+ years.
+                                Your free scan checked the last 2 years of email for gift cards and rewards. The Deep Audit covers 5 years.
                             </p>
                         </>
                     )}
@@ -133,8 +133,7 @@ export default function FreemiumUpgradeTeaser() {
                     </thead>
                     <tbody className="divide-y divide-foreground/10 border-t border-foreground/10">
                         {[
-                            ["History", "2 years", "10+ years"],
-                            ["Analysis", "Headers only", "Full content"],
+                            ["History", "2 years", "5 years"],
                             ["Results", "Preview", "Everything unlocked"],
                         ].map(([label, free, pro]) => (
                             <tr key={label}>
