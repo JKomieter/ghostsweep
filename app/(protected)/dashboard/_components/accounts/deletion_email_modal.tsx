@@ -58,13 +58,14 @@ interface Props {
     freeSendAvailable?: boolean;
 }
 
-type DeletionProfile = { full_name: string; country: string };
+type DeletionProfile = { full_name: string; country: string; region?: string | null };
 
 async function fetchProfile(): Promise<DeletionProfile | null> {
     const res = await fetch("/api/deletion_profile");
     if (!res.ok) throw new Error("Couldn't load your details");
     const data = await res.json();
-    return data?.full_name && data?.country ? { full_name: data.full_name, country: data.country } : null;
+    // The name is optional (it only signs the email); the country picks the law
+    return data?.country ? { full_name: data.full_name ?? "", country: data.country, region: data.region ?? null } : null;
 }
 
 /** Opens the draft in the user's mail app when GhostSweep can't send it. */
@@ -90,7 +91,7 @@ function ProfileStep({
 
     const save = useMutation({
         mutationFn: async () => {
-            const profile = { full_name: fullName.trim(), country };
+            const profile = { full_name: fullName.trim(), country, region: country === "United States" ? initial?.region ?? null : null };
             const res = await fetch("/api/deletion_profile/post", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -193,7 +194,7 @@ export default function DeletionEmailModal({
     // Editable draft, re-seeded when the dialog opens or the user's details change (not on every render)
     const [subject, setSubject] = React.useState("");
     const [body, setBody] = React.useState("");
-    const draftKey = open && profile ? `${profile.full_name}|${profile.country}` : null;
+    const draftKey = open && profile ? `${profile.full_name}|${profile.country}|${profile.region ?? ""}` : null;
     const [seededKey, setSeededKey] = React.useState<string | null>(null);
 
     if (draftKey !== seededKey) {
@@ -204,6 +205,7 @@ export default function DeletionEmailModal({
                 accountEmail: userEmail,
                 fullName: profile.full_name,
                 country: profile.country,
+                region: profile.region,
             });
             setSubject(draft.subject);
             setBody(draft.body);

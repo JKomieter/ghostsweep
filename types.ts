@@ -1,6 +1,6 @@
 export type Plan = "free" | "pro"
 
-export type DeletionStatus = "drafted" | "sent" | "received" | "needs_verification" | "in_progress" | "completed" | "failed" | "expired"
+export type DeletionStatus = "drafted" | "queued" | "sent" | "received" | "needs_verification" | "in_progress" | "completed" | "failed" | "expired" | "refused" | "no_reply"
 
 export interface Service {
     id: string;

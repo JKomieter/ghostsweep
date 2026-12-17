@@ -8,14 +8,16 @@ import { cn } from "@/lib/utils";
 import { formatDate } from "@/utils/format_date";
 import {
     REPLY_LABEL,
-    STATUS_META,
     formatDay,
     gmailMessageUrl,
+    isV2,
     needsAttention,
     nextStep,
+    statusMeta,
     wasSent,
     type DeletionRequestState,
 } from "@/lib/deletion-status";
+import RequestActionsV2 from "./request_actions_v2";
 
 export type DeletionRequestDetails = DeletionRequestState & {
     id: string;
@@ -32,6 +34,9 @@ export type DeletionRequestDetails = DeletionRequestState & {
 type Step = { label: string; detail?: string; at?: string | null; future?: boolean; link?: { href: string; label: string } };
 
 function steps(r: DeletionRequestDetails): Step[] {
+    if (isV2(r) && r.status === "queued") {
+        return [{ label: "Queued to send from your Gmail", detail: r.scheduled_send_at ? `sends ${formatDay(r.scheduled_send_at)}` : undefined, at: r.created_at }];
+    }
     if (!wasSent(r)) {
         return r.status === "completed"
             ? [{ label: "You marked this account as deleted", at: r.completed_at ?? r.created_at }]
@@ -61,6 +66,15 @@ function steps(r: DeletionRequestDetails): Step[] {
     if (r.status === "sent" && r.next_follow_up_at) {
         list.push({ label: `Next follow-up ${formatDay(r.next_follow_up_at)}`, detail: "if they haven't replied", future: true });
     }
+    if (isV2(r) && r.status === "sent" && (r.follow_up_count ?? 0) === 0 && r.follow_up_due_at) {
+        const due = new Date(r.follow_up_due_at).getTime() <= Date.now();
+        list.push({
+            label: due ? "Follow-up due" : `Follow-up ${formatDay(r.follow_up_due_at)}`,
+            detail: r.legal_due_at ? "their legal deadline to answer" : "if they haven't replied",
+            future: !due,
+        });
+    }
+    if (isV2(r) && r.status === "no_reply") list.push({ label: "No reply after the follow-up", at: r.no_reply_at });
     return list;
 }
 
@@ -74,10 +88,13 @@ export default function DeletionRequestCard({
     /** The service's own deletion page, offered when email can't finish the job. */
     deletionUrl: string | null;
 }) {
-    const meta = STATUS_META[request.status] ?? STATUS_META.drafted;
+    const meta = statusMeta(request);
+    const v2 = isV2(request);
     const attention = needsAttention(request);
     const replyUrl = gmailMessageUrl(request.sender_email, request.last_reply_message_id);
-    const offerDeletionPage = !!deletionUrl && (request.status === "failed" || (request.status === "sent" && attention));
+    const offerDeletionPage =
+        !!deletionUrl &&
+        (request.status === "failed" || request.status === "no_reply" || request.status === "refused" || (!isV2(request) && request.status === "sent" && attention));
 
     return (
         <Card className="border-foreground/10 bg-card">
@@ -91,7 +108,15 @@ export default function DeletionRequestCard({
                 <p className="text-sm text-foreground/65">{nextStep(request, serviceName)}</p>
             </CardHeader>
             <CardContent className="space-y-5">
-                {attention && (replyUrl || offerDeletionPage) && (
+                {v2 && <RequestActionsV2 request={request} serviceName={serviceName} />}
+                {v2 && offerDeletionPage && (
+                    <Button size="sm" className="gap-1.5" asChild>
+                        <a href={deletionUrl!} target="_blank" rel="noopener noreferrer">
+                            Open deletion page <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                    </Button>
+                )}
+                {!v2 && attention && (replyUrl || offerDeletionPage) && (
                     <div className="flex flex-col gap-3 rounded-lg border border-amber-500/25 bg-amber-500/5 p-4">
                         <p className="flex items-start gap-2 text-sm text-foreground/80">
                             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />

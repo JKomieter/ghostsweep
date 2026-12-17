@@ -5,12 +5,71 @@ import { getUserPlan } from "@/lib/entitlements";
 import { upgradeRequired } from "@/lib/free-preview";
 import { getGmailSender, GmailSenderError } from "@/lib/gmail-sender";
 import { getThread, inboundSince, replyHeaders, type ThreadMessage } from "@/lib/gmail-thread";
+import { createAdminClient } from "@/utils/supabase/admin";
+import { buildFollowUpEmail, type Jurisdiction } from "@/lib/deletion-request-template";
+import { loadProfile } from "@/lib/deletion-requests-v2";
 import { NextRequest, NextResponse } from "next/server";
 
 const ALLOWED_FOLLOWUP_STATUSES = ["sent", "received", "needs_verification", "in_progress"] as const;
 const TERMINAL_STATUSES = ["completed", "failed", "expired"] as const;
 
 const MAX_FOLLOWUPS = 3;
+
+/** v2 (flow_version 2): one follow-up, offered once it's due, on every plan. Undefined means it can be sent. */
+function v2FollowUpBlocked(r: { status: string; follow_up_count: number | null; follow_up_due_at: string | null }, now: Date) {
+    if (r.status !== "sent") return "You can follow up while they haven't replied yet.";
+    if ((r.follow_up_count ?? 0) >= 1) return "You've already followed up on this request.";
+    if (!r.follow_up_due_at || Date.parse(r.follow_up_due_at) > now.getTime()) return "It's too early to follow up. We'll let you know when it's time.";
+    return undefined;
+}
+
+/** v2: the follow-up draft to preview before sending (it goes in the original thread). */
+export async function GET(req: NextRequest) {
+    const supabase = await createClient();
+    const {
+        data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+    const id = new URL(req.url).searchParams.get("id");
+    if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
+
+    const { data: r } = await supabase
+        .from("deletion_requests")
+        .select("id, status, flow_version, follow_up_count, follow_up_due_at, sent_at, legal_due_at, jurisdiction, subject, sender_email, receiver_email, user_service:user_services(service:services(name))")
+        .eq("id", id)
+        .eq("user_id", user.id)
+        .maybeSingle();
+    if (!r) return NextResponse.json({ error: "Deletion request not found" }, { status: 404 });
+    if (r.flow_version !== 2 || !r.sent_at) return NextResponse.json({ error: "No follow-up draft for this request" }, { status: 400 });
+
+    const now = new Date();
+    const blocked = v2FollowUpBlocked(r, now);
+    if (blocked) return NextResponse.json({ error: blocked }, { status: 400 });
+
+    const us = (Array.isArray(r.user_service) ? r.user_service[0] : r.user_service) as any;
+    const service = Array.isArray(us?.service) ? us.service[0] : us?.service;
+    const serviceName = service?.name || "the service";
+    const profile = await loadProfile(supabase, user.id);
+    const { body } = buildFollowUpEmail({
+        serviceName,
+        accountEmail: r.sender_email,
+        fullName: profile.full_name,
+        country: profile.country,
+        region: profile.region,
+        jurisdiction: (r.jurisdiction as Jurisdiction | null) ?? null,
+        sentAt: new Date(r.sent_at),
+        legalDueAt: r.legal_due_at ? new Date(r.legal_due_at) : null,
+        now,
+    });
+    const base = r.subject?.trim() || "Data deletion request";
+    return NextResponse.json({
+        from: r.sender_email,
+        to: r.receiver_email,
+        subject: /^re:/i.test(base) ? base : `Re: ${base}`,
+        body,
+    });
+}
 
 export async function POST(req: NextRequest) {
     const supabase = await createClient();
@@ -23,9 +82,6 @@ export async function POST(req: NextRequest) {
     if (userError || !user) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-
-    const { hasPaidAccess } = await getUserPlan(supabase, user.id);
-    if (!hasPaidAccess) return upgradeRequired("Follow-ups are available on Buster and Pro plans.");
 
     let body: any;
     try {
@@ -53,7 +109,7 @@ export async function POST(req: NextRequest) {
     const { data: deletionRequest, error: drError } = await supabase
         .from("deletion_requests")
         .select(
-            "id, user_id, user_service_id, deletion_method, sender_email, receiver_email, template_used, status, follow_up_count, thread_id, sent_at, next_follow_up_at, last_follow_up_at, last_reply_check_at"
+            "id, user_id, user_service_id, deletion_method, sender_email, receiver_email, template_used, status, follow_up_count, thread_id, sent_at, next_follow_up_at, last_follow_up_at, last_reply_check_at, flow_version, follow_up_due_at"
         )
         .eq("id", deletion_request_id)
         .eq("user_id", user.id)
@@ -68,7 +124,16 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Deletion request not found" }, { status: 404 });
     }
 
-    // 2) Gatekeeping rules
+    // 2) Gatekeeping rules. v2 follow-ups are on every plan (one per request); v1 ones need a paid plan.
+    const isV2 = deletionRequest.flow_version === 2;
+    if (isV2) {
+        const blocked = v2FollowUpBlocked(deletionRequest, new Date());
+        if (blocked) return NextResponse.json({ error: blocked }, { status: 400 });
+    } else {
+        const { hasPaidAccess } = await getUserPlan(supabase, user.id);
+        if (!hasPaidAccess) return upgradeRequired("Follow-ups are available on Buster and Pro plans.");
+    }
+
     if ((TERMINAL_STATUSES as readonly string[]).includes(deletionRequest.status)) {
         return NextResponse.json({ error: "This deletion request is already resolved" }, { status: 400 });
     }
@@ -164,8 +229,9 @@ export async function POST(req: NextRequest) {
     const followUpBody = providedBody.trim();
 
     // 7) Send the follow-up
+    let sentFollowUp: { id: string; threadId: string };
     try {
-        await sendEmail({
+        sentFollowUp = await sendEmail({
             accessToken: sender.accessToken,
             from: sender.gmailAddress,
             to: deletionRequest.receiver_email, // whoever received the original request
@@ -196,10 +262,22 @@ export async function POST(req: NextRequest) {
             status: "sent",
             last_follow_up_at: now,
             updated_at: now,
-            next_follow_up_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // e.g., 7 days later
+            // v2: no automatic follow-ups; the daily job marks it "No reply" 15 days from now if they stay silent
+            next_follow_up_at: isV2 ? null : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // e.g., 7 days later
         })
         .eq("id", deletionRequest.id)
         .eq("user_id", user.id);
+
+    if (isV2) {
+        const { error: logErr } = await createAdminClient().from("deletion_request_sends").insert({
+            user_id: user.id,
+            deletion_request_id: deletionRequest.id,
+            kind: "follow_up",
+            sent_at: now,
+            gmail_message_id: sentFollowUp.id ?? null,
+        });
+        if (logErr) console.error("Couldn't log the follow-up send:", logErr);
+    }
 
     if (updErr) {
         console.error("Failed to update deletion request after follow-up:", updErr);

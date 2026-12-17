@@ -6,6 +6,7 @@ import { pickPreviewIds, upgradeRequired } from "@/lib/free-preview";
 import { compareRisk, isAccountRow, unusedCutoff } from "@/lib/account-risk";
 import { NextRequest, NextResponse } from "next/server";
 import { deletionRoute, type RoutePlaybook } from "@/lib/deletion-route";
+import { DELETION_REQUESTS_V2, isFeatureEnabled } from "@/lib/feature-flags";
 
 export async function GET(req: NextRequest) {
   const supabase = await createClient();
@@ -28,7 +29,7 @@ export async function GET(req: NextRequest) {
   // Fetch all user services to perform accurate filtering and counting in memory
   // This avoids issues with PostgREST filtering on joined tables (especially NOT checks with NULLs)
   
-  const [servicesRes, breachesRes, deletionRequestsRes] = await Promise.all([
+  const [servicesRes, breachesRes, deletionRequestsRes, deletionRequestsV2] = await Promise.all([
     supabase
       .from("user_services")
       .select(`
@@ -63,8 +64,9 @@ export async function GET(req: NextRequest) {
       .eq("user_id", user.id),
     supabase
       .from("deletion_requests")
-      .select("user_service_id, status, created_at, completed_at")
-      .eq("user_id", user.id)
+      .select("user_service_id, status, created_at, completed_at, flow_version")
+      .eq("user_id", user.id),
+    isFeatureEnabled(DELETION_REQUESTS_V2, user.id),
   ]);
 
   if (servicesRes.error) {
@@ -78,12 +80,13 @@ export async function GET(req: NextRequest) {
   const breachedServiceIds = new Set(userBreaches.map(ub => ub.service_id));
   
   // Create a map of user_service_id -> deletion_request info
-  const deletionRequestMap = new Map<string, { status: string; created_at: string; completed_at: string | null }>();
+  const deletionRequestMap = new Map<string, { status: string; created_at: string; completed_at: string | null; flow_version: number | null }>();
   for (const dr of deletionRequests) {
     deletionRequestMap.set(dr.user_service_id, {
       status: dr.status,
       created_at: dr.created_at,
       completed_at: dr.completed_at,
+      flow_version: dr.flow_version ?? null,
     });
   }
 
@@ -265,6 +268,7 @@ export async function GET(req: NextRequest) {
         status: deletionRequest.status,
         created_at: deletionRequest.created_at,
         completed_at: deletionRequest.completed_at,
+        flow_version: deletionRequest.flow_version,
       } : null,
     };
   });
@@ -292,6 +296,7 @@ export async function GET(req: NextRequest) {
     unusedCount: unusedCount || 0,
     deletedCount: deletedCount || 0,
     availableEmails: isFree ? [] : availableEmails, // Don't expose emails to free users
+    deletionRequestsV2: deletionRequestsV2, // feature flag: "Send deletion requests" for selected accounts
     accounts: processedAccounts // Limited + blurred for free, full for pro
   });
 }

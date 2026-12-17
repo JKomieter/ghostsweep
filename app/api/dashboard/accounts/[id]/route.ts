@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { emailTrust } from "@/lib/playbook-trust";
 import { deletionRoute } from "@/lib/deletion-route";
 import { getUserPlan } from "@/lib/entitlements";
+import { DELETION_REQUESTS_V2, isFeatureEnabled } from "@/lib/feature-flags";
 
 export async function GET(
   req: NextRequest,
@@ -83,7 +84,7 @@ export async function GET(
       .maybeSingle(),
     supabase
       .from("deletion_requests")
-      .select("id, status, created_at, sent_at, completed_at, follow_up_count, deletion_method, next_follow_up_at, receiver_email, sender_email, last_follow_up_at, last_reply_at, last_reply_category, last_reply_message_id, thread_id")
+      .select("id, status, created_at, sent_at, completed_at, follow_up_count, deletion_method, next_follow_up_at, receiver_email, sender_email, last_follow_up_at, last_reply_at, last_reply_category, last_reply_message_id, thread_id, flow_version, scheduled_send_at, send_error, legal_due_at, follow_up_due_at, no_reply_at, previous_status, last_reply_snippet")
       .eq("user_id", user.id)
       .eq("user_service_id", id)
       .maybeSingle(),
@@ -97,9 +98,10 @@ export async function GET(
   const userBreaches = breachesRes.data;
   const playbook = playbookRes.data;
 
-  const [plan, { data: subscription }] = await Promise.all([
+  const [plan, { data: subscription }, v2] = await Promise.all([
     getUserPlan(supabase, user.id),
     supabase.from("user_subscriptions").select("free_send_used_at").eq("user_id", user.id).maybeSingle(),
+    isFeatureEnabled(DELETION_REQUESTS_V2, user.id),
   ]);
   const freeSendUsedAt = subscription?.free_send_used_at ?? null;
 
@@ -164,6 +166,8 @@ export async function GET(
     // Sending requests is a paid feature with one free send: the page says which applies
     has_paid_access: plan.hasPaidAccess,
     free_send_available: !plan.hasPaidAccess && !freeSendUsedAt,
+    // Deletion requests v2 (feature flag): bulk sends with a safety check, preview and consent
+    deletion_requests_v2: v2,
     sender_connected:
       userService.email_provider === "gmail" &&
       !!userService.email &&
@@ -207,6 +211,14 @@ export async function GET(
       last_reply_category: deletionRequest.last_reply_category,
       last_reply_message_id: deletionRequest.last_reply_message_id,
       thread_id: deletionRequest.thread_id,
+      flow_version: deletionRequest.flow_version,
+      scheduled_send_at: deletionRequest.scheduled_send_at,
+      send_error: deletionRequest.send_error,
+      legal_due_at: deletionRequest.legal_due_at,
+      follow_up_due_at: deletionRequest.follow_up_due_at,
+      no_reply_at: deletionRequest.no_reply_at,
+      previous_status: deletionRequest.previous_status,
+      last_reply_snippet: deletionRequest.last_reply_snippet,
     } : null,
   };
 

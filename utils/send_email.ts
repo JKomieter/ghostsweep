@@ -42,10 +42,28 @@ function makeRawEmail(opts: {
 }
 
 
+/**
+ * "log" sends nothing and returns fake ids (development and tests); "gmail" really sends.
+ * GMAIL_TRANSPORT picks one; unset, only production sends. Mirrors ghostsweep-api src/utils/gmail.ts.
+ */
+export function gmailTransport(): "gmail" | "log" {
+    const v = process.env.GMAIL_TRANSPORT;
+    if (v === "log" || v === "gmail") return v;
+    return process.env.NODE_ENV === "production" ? "gmail" : "log";
+}
+
+/** Thread ids the fake sender makes up: there's no such thread in Gmail to read. */
+export function isFakeThreadId(threadId: string | null | undefined): boolean {
+    return !!threadId?.startsWith("fake-");
+}
+
 /** Gmail API rejected the send. 401/403 mean the token was revoked or lacks the gmail.send scope. */
 export class GmailSendError extends Error {
-    constructor(public status: number, message: string) {
+    // A plain field, not a constructor parameter property, so tests can load this file (Node type stripping)
+    status: number;
+    constructor(status: number, message: string) {
         super(message);
+        this.status = status;
         this.name = "GmailSendError";
     }
 }
@@ -68,7 +86,13 @@ export default async function sendEmail({
     threadId?: string;
     inReplyTo?: string;
     references?: string;
-}) {
+}): Promise<{ id: string; threadId: string }> {
+    if (gmailTransport() === "log") {
+        const id = `fake-${crypto.randomUUID()}`;
+        console.log(`[gmail:log] Not sent (GMAIL_TRANSPORT=log). From ${from} to ${to}: "${subject}" (${body.length} chars)`);
+        return { id, threadId: threadId ?? `fake-thread-${crypto.randomUUID()}` };
+    }
+
     const raw = makeRawEmail({ from, to, subject, body, inReplyTo, references });
 
     const sendRes = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
