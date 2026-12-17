@@ -18,16 +18,18 @@ export const RECENT_USE_DAYS = 90;
 export type IneligibleCode =
     | "NOT_GMAIL"
     | "SENDER_NOT_CONNECTED"
+    | "OUTLOOK_SEND_NOT_ALLOWED"
     | "NO_DELETION_EMAIL"
     | "UNTRUSTED_EMAIL"
     | "EMAIL_DEAD"
     | "ALREADY_ACTIVE";
 
 const INELIGIBLE_REASON: Record<IneligibleCode, string> = {
-    NOT_GMAIL: "GhostSweep can only send from Gmail for now. Use the steps on the account page instead.",
-    SENDER_NOT_CONNECTED: "The Gmail account this was found in isn't connected anymore. Reconnect it in Settings to send from it.",
+    NOT_GMAIL: "GhostSweep can only send from Gmail or Outlook. Use the steps on the account page instead.",
+    SENDER_NOT_CONNECTED: "The email account this was found in isn't connected anymore. Reconnect it in Settings to send from it.",
+    OUTLOOK_SEND_NOT_ALLOWED: "Your Outlook connection is read-only. Allow GhostSweep to send from this address to send it.",
     NO_DELETION_EMAIL: "We don't have a deletion email address for this company. Use the steps on the account page instead.",
-    UNTRUSTED_EMAIL: "We haven't confirmed this company's deletion address, so we won't send from your Gmail. The account page lets you send it yourself.",
+    UNTRUSTED_EMAIL: "We haven't confirmed this company's deletion address, so we won't send from your email. The account page lets you send it yourself.",
     EMAIL_DEAD: "That address doesn't take deletion requests. Use their deletion page or account settings instead.",
     ALREADY_ACTIVE: "There's already a deletion request for this account.",
 };
@@ -40,6 +42,8 @@ export type Candidate = {
     logo_url: string | null;
     category: string | null;
     account_email: string | null;
+    /** The mailbox the request goes out from. */
+    sender_provider: SenderProvider | null;
     last_seen_at: string | null;
     /** The playbook's deletion address; only set when GhostSweep may send to it. */
     receiver: string | null;
@@ -66,17 +70,25 @@ export type CandidateSource = {
     services: ServiceJoin | ServiceJoin[] | null;
 };
 
+export type SenderProvider = "gmail" | "outlook";
+
+/**
+ * The user's mailboxes GhostSweep can send from, by lowercased address. Outlook addresses are listed with
+ * whether the user allowed sending (the normal Outlook connect is read-only).
+ */
+export type Senders = Map<string, { provider: SenderProvider; canSend: boolean }>;
+
 const one = <T>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? v[0] ?? null : v ?? null);
 
 /** Whether GhostSweep may send a request for this account, and to which address. */
 export function toCandidate(
     us: CandidateSource,
-    connectedSenders: Set<string>,
+    senders: Senders,
     existing: { status: string | null; deletion_method: string | null } | null | undefined,
 ): Candidate {
     const service = one(us.services);
     const playbook = one(service?.service_deletion_playbooks);
-    const base = {
+    const base: Omit<Candidate, "eligible" | "code" | "reason"> = {
         user_service_id: us.id,
         service_id: us.service_id,
         service_name: service?.name || service?.domain || "This company",
@@ -84,6 +96,7 @@ export function toCandidate(
         logo_url: service?.logo_url ?? null,
         category: service?.category ?? null,
         account_email: us.email,
+        sender_provider: us.email_provider === "gmail" || us.email_provider === "outlook" ? us.email_provider : null,
         last_seen_at: us.last_seen_at,
         receiver: null,
     };
@@ -95,15 +108,17 @@ export function toCandidate(
     const trust = emailTrust(playbook, service?.domain);
     if (trust === "dead") return no("EMAIL_DEAD");
     if (!canSendTo(trust)) return no("UNTRUSTED_EMAIL");
-    if (us.email_provider !== "gmail" || !us.email) return no("NOT_GMAIL");
-    if (!connectedSenders.has(us.email.trim().toLowerCase())) return no("SENDER_NOT_CONNECTED");
+    if ((us.email_provider !== "gmail" && us.email_provider !== "outlook") || !us.email) return no("NOT_GMAIL");
+    const sender = senders.get(us.email.trim().toLowerCase());
+    if (!sender || sender.provider !== us.email_provider) return no("SENDER_NOT_CONNECTED");
+    if (!sender.canSend) return no("OUTLOOK_SEND_NOT_ALLOWED");
     return { ...base, receiver, eligible: true };
 }
 
 /** The accounts (owned by userId) with everything eligibility needs. Ids the user doesn't own are left out. */
 export async function loadCandidates(supabase: SupabaseClient, userId: string, ids: string[]): Promise<Candidate[]> {
     if (ids.length === 0) return [];
-    const [services, senders, requests] = await Promise.all([
+    const [services, gmail, outlook, requests] = await Promise.all([
         supabase
             .from("user_services")
             .select(
@@ -112,17 +127,25 @@ export async function loadCandidates(supabase: SupabaseClient, userId: string, i
             .eq("user_id", userId)
             .in("id", ids),
         supabase.from("gmail_accounts").select("gmail_address").eq("user_id", userId),
+        supabase.from("microsoft_accounts").select("outlook_address, send_scope_granted_at").eq("user_id", userId),
         supabase.from("deletion_requests").select("user_service_id, status, deletion_method").eq("user_id", userId).in("user_service_id", ids),
     ]);
     if (services.error) throw services.error;
-    if (senders.error) throw senders.error;
+    if (gmail.error) throw gmail.error;
+    if (outlook.error) throw outlook.error;
     if (requests.error) throw requests.error;
 
-    const connected = new Set((senders.data ?? []).map((a) => String(a.gmail_address ?? "").toLowerCase()).filter(Boolean));
+    const senders: Senders = new Map();
+    for (const a of outlook.data ?? []) {
+        if (a.outlook_address) senders.set(String(a.outlook_address).toLowerCase(), { provider: "outlook", canSend: !!a.send_scope_granted_at });
+    }
+    for (const a of gmail.data ?? []) {
+        if (a.gmail_address) senders.set(String(a.gmail_address).toLowerCase(), { provider: "gmail", canSend: true });
+    }
     const existing = new Map((requests.data ?? []).map((r) => [r.user_service_id as string, r]));
     const byId = new Map((services.data as unknown as CandidateSource[]).map((us) => [us.id, us]));
     // Keep the order the user picked them in
-    return ids.filter((id) => byId.has(id)).map((id) => toCandidate(byId.get(id)!, connected, existing.get(id)));
+    return ids.filter((id) => byId.has(id)).map((id) => toCandidate(byId.get(id)!, senders, existing.get(id)));
 }
 
 // ─── Safety check ──────────────────────────────────────────────

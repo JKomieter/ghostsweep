@@ -1,6 +1,6 @@
 "use client";
 
-// What the user can do with a v2 deletion request: read the reply in Gmail, send the follow-up when it's
+// What the user can do with a v2 deletion request: read the reply in Gmail or Outlook, send the follow-up when it's
 // due, say how it ended (GhostSweep never decides that), and undo. Used by the Deletions tab and the
 // account page.
 import * as React from "react";
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { OUTCOME_LABEL, availableOutcomes } from "@/lib/deletion-outcome";
-import { followUpDue, gmailMessageUrl, type DeletionRequestState } from "@/lib/deletion-status";
+import { followUpDue, requestLinks, type DeletionRequestState } from "@/lib/deletion-status";
 import { useRequestOutcome } from "./use_request_outcome";
 import FollowUpDialog from "./follow_up_dialog";
 
@@ -19,6 +19,7 @@ export type V2Request = DeletionRequestState & {
     user_service_id?: string;
     sender_email: string | null;
     thread_id: string | null;
+    gmail_message_id?: string | null;
     last_reply_message_id: string | null;
 };
 
@@ -37,7 +38,8 @@ export default function RequestActionsV2({
     const [followUpOpen, setFollowUpOpen] = React.useState(false);
     const { setOutcome, undo } = useRequestOutcome();
     const outcomes = availableOutcomes(r.status);
-    const replyUrl = gmailMessageUrl(r.sender_email, r.last_reply_message_id ?? r.thread_id);
+    const links = requestLinks(r);
+    const replyUrl = links.reply ?? links.sent;
     const pending = setOutcome.isPending || undo.isPending;
     const size = compact ? "h-7 px-2 text-xs" : "h-8 text-xs";
 
@@ -53,7 +55,7 @@ export default function RequestActionsV2({
                 {replyUrl && ["received", "needs_verification", "refused", "sent", "no_reply"].includes(r.status) && (
                     <Button size="sm" variant="outline" className={cn("gap-1", size)} asChild>
                         <a href={replyUrl} target="_blank" rel="noopener noreferrer">
-                            {r.last_reply_message_id ? "Open in Gmail" : "View in Gmail"} <ExternalLink className="h-3 w-3" />
+                            {r.last_reply_message_id ? `Open in ${links.mailbox}` : `View in ${links.mailbox}`} <ExternalLink className="h-3 w-3" />
                         </a>
                     </Button>
                 )}
@@ -98,7 +100,14 @@ export default function RequestActionsV2({
             </div>
 
             {followUpOpen && (
-                <FollowUpDialog open={followUpOpen} onOpenChange={setFollowUpOpen} requestId={r.id} serviceName={serviceName} />
+                <FollowUpDialog
+                    open={followUpOpen}
+                    onOpenChange={setFollowUpOpen}
+                    requestId={r.id}
+                    serviceName={serviceName}
+                    mailbox={links.mailbox}
+                    senderEmail={r.sender_email}
+                />
             )}
         </div>
     );

@@ -184,7 +184,11 @@ export default function PrivacyPolicyPage() {
                                 <p className="mb-4">
                                     When you connect Gmail or Outlook, we use official
                                     OAuth flows to access the data needed for GhostSweep
-                                    features.
+                                    features. Outlook connects with read-only access; we
+                                    ask Microsoft for permission to send (Mail.Send) only
+                                    if you choose to send deletion requests from Outlook,
+                                    and we use it only to send the requests and follow-ups
+                                    you approve.
                                 </p>
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     <div className="rounded-xl border border-foreground/5 bg-foreground/2 p-4">
@@ -257,8 +261,8 @@ export default function PrivacyPolicyPage() {
                                         send requests from your email.
                                     </li>
                                     <li>
-                                        When a company replies, Gmail&apos;s short preview of
-                                        that reply (at most 160 characters), so you can see
+                                        When a company replies, Gmail&apos;s or Outlook&apos;s
+                                        short preview of that reply (at most 160 characters), so you can see
                                         it answered. It&apos;s deleted once you tell us how
                                         the request ended. We never store the full reply.
                                     </li>

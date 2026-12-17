@@ -591,7 +591,7 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                         </p>
                                         {account.deletion_route === "send" && account.deletion_requests_v2 && (
                                             <p className="mt-2 text-sm text-foreground/60">
-                                                GhostSweep sends the request from your Gmail and tracks the reply. {account.name} does the deletion.
+                                                GhostSweep sends the request from your {account.email_provider === "outlook" ? "Outlook" : "Gmail"} and tracks the reply. {account.name} does the deletion.
                                                 {!account.has_paid_access && ` Free accounts get ${FREE_DELETION_REQUESTS_PER_MONTH} requests a month.`}
                                             </p>
                                         )}
@@ -605,7 +605,7 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                                 You&apos;ve used your free request. Buster and Pro send the rest for you, with follow-ups. You can still copy the request and send it yourself.
                                             </p>
                                         )}
-                                        {account.deletion_route === "send" && account.has_paid_access && !account.sender_connected && (
+                                        {account.deletion_route === "send" && !account.deletion_requests_v2 && account.has_paid_access && !account.sender_connected && (
                                             <p className="mt-2 text-sm text-foreground/60">
                                                 Connect the Gmail account this was found in to send it from there.
                                             </p>

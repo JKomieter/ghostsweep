@@ -84,7 +84,7 @@ export async function GET(
       .maybeSingle(),
     supabase
       .from("deletion_requests")
-      .select("id, status, created_at, sent_at, completed_at, follow_up_count, deletion_method, next_follow_up_at, receiver_email, sender_email, last_follow_up_at, last_reply_at, last_reply_category, last_reply_message_id, thread_id, flow_version, scheduled_send_at, send_error, legal_due_at, follow_up_due_at, no_reply_at, previous_status, last_reply_snippet")
+      .select("id, status, created_at, sent_at, completed_at, follow_up_count, deletion_method, next_follow_up_at, receiver_email, sender_email, last_follow_up_at, last_reply_at, last_reply_category, last_reply_message_id, thread_id, gmail_message_id, flow_version, scheduled_send_at, send_error, legal_due_at, follow_up_due_at, no_reply_at, previous_status, last_reply_snippet")
       .eq("user_id", user.id)
       .eq("user_service_id", id)
       .maybeSingle(),
@@ -211,7 +211,10 @@ export async function GET(
       last_reply_category: deletionRequest.last_reply_category,
       last_reply_message_id: deletionRequest.last_reply_message_id,
       thread_id: deletionRequest.thread_id,
+      gmail_message_id: deletionRequest.gmail_message_id,
       flow_version: deletionRequest.flow_version,
+      // v2 requests go out from the mailbox the account was found in: Gmail or Outlook
+      sender_provider: deletionRequest.flow_version === 2 && userService.email_provider === "outlook" ? "outlook" : "gmail",
       scheduled_send_at: deletionRequest.scheduled_send_at,
       send_error: deletionRequest.send_error,
       legal_due_at: deletionRequest.legal_due_at,

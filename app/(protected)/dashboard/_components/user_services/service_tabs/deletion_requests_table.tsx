@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 import {
     REPLY_LABEL,
     daysWaiting,
-    gmailMessageUrl,
+    requestLinks,
     isV2,
     nextStep,
     statusMeta,
@@ -45,6 +45,7 @@ export interface DeletionRequestRow extends DeletionRequestState {
     last_reply_at: string | null;
     last_reply_message_id: string | null;
     thread_id: string | null;
+    gmail_message_id?: string | null;
     user_service: {
         id: string;
         service: { id: string; name: string; domain: string; logo_url: string | null } | null;
@@ -151,7 +152,7 @@ function AttentionCards() {
             </h2>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {items.map((r) => {
-                    const replyUrl = gmailMessageUrl(r.sender_email, r.last_reply_message_id);
+                    const replyUrl = requestLinks(r).reply;
                     return (
                         <div key={r.id} className="flex flex-col rounded-lg border border-amber-500/25 bg-amber-500/5 p-4">
                             <div className="flex items-center justify-between gap-2 text-sm font-medium text-foreground">
@@ -206,7 +207,7 @@ export default function DeletionRequestsTable({
     return (
         <div className="space-y-6">
             <p className="text-sm text-foreground/60">
-                GhostSweep sends each request from your Gmail and tracks the reply. The company does the deletion, and you tell us when it&apos;s done.
+                GhostSweep sends each request from the inbox the account was found in (Gmail or Outlook) and tracks the reply. The company does the deletion, and you tell us when it&apos;s done.
             </p>
             <AttentionCards />
 
@@ -249,7 +250,7 @@ export default function DeletionRequestsTable({
                             ) : requests.length > 0 ? (
                                 requests.map((r) => {
                                     const activity = lastActivity(r);
-                                    const replyUrl = gmailMessageUrl(r.sender_email, r.last_reply_message_id);
+                                    const replyUrl = requestLinks(r).reply;
                                     const selfMarked = r.status === "completed" && !wasSent(r);
                                     return (
                                         <TableRow key={r.id} className="animate-content-in border-foreground/10 hover:bg-foreground/2">

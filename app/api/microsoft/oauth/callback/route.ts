@@ -1,6 +1,6 @@
 import { createClient } from '@/utils/supabase/server';
 import { clearOAuthStateCookie, oauthStateMatches } from "@/utils/oauth-state";
-import { microsoftRedirectUri } from "@/utils/microsoft-oauth";
+import { MICROSOFT_SEND_COOKIE, grantsMailSend, microsoftRedirectUri, safeReturnTo } from "@/utils/microsoft-oauth";
 import { encryptToken } from '@/utils/token_crypto';
 import { isFirstInboxConnection } from '@/utils/first-inbox';
 import { NextRequest, NextResponse } from 'next/server';
@@ -10,7 +10,27 @@ const MICROSOFT_GRAPH_URL = 'https://graph.microsoft.com/v1.0/me';
 
 // The state cookie is single-use: cleared on every response, whatever the outcome
 export async function GET(req: NextRequest) {
-    return clearOAuthStateCookie(await handleCallback(req), "microsoft_oauth_state");
+    const res = clearOAuthStateCookie(await handleCallback(req), "microsoft_oauth_state");
+    return clearOAuthStateCookie(res, MICROSOFT_SEND_COOKIE);
+}
+
+/** Set by /api/microsoft/oauth?purpose=send: the user is allowing GhostSweep to send from this address. */
+function readSendFlow(req: NextRequest): { address: string; returnTo: string } | null {
+    const raw = req.cookies.get(MICROSOFT_SEND_COOKIE)?.value;
+    if (!raw) return null;
+    try {
+        const v = JSON.parse(raw);
+        return { address: String(v?.address ?? "").toLowerCase(), returnTo: safeReturnTo(v?.returnTo) };
+    } catch {
+        return null;
+    }
+}
+
+/** Back to the page the send flow started on, with the result for it to show. */
+function sendFlowRedirect(req: NextRequest, returnTo: string, result: "allowed" | "denied" | "other_account") {
+    const url = new URL(returnTo, req.nextUrl.origin);
+    url.searchParams.set("outlook_send", result);
+    return NextResponse.redirect(url);
 }
 
 async function handleCallback(req: NextRequest): Promise<NextResponse> {
@@ -35,6 +55,7 @@ async function handleCallback(req: NextRequest): Promise<NextResponse> {
 
     // Verify CSRF state matches what was set in the cookie
     const cookieState = req.cookies.get('microsoft_oauth_state')?.value;
+    const sendFlow = readSendFlow(req);
     if (!oauthStateMatches(cookieState, returnedState)) {
         const url = req.nextUrl.clone();
         url.pathname = '/dashboard';
@@ -45,6 +66,7 @@ async function handleCallback(req: NextRequest): Promise<NextResponse> {
 
     if (error) {
         console.error('OAuth error:', error);
+        if (sendFlow) return sendFlowRedirect(req, sendFlow.returnTo, "denied");
         const url = req.nextUrl.clone();
         url.pathname = '/dashboard';
         url.search = '';
@@ -109,6 +131,10 @@ async function handleCallback(req: NextRequest): Promise<NextResponse> {
         const refreshTokenEnc = tokens.refresh_token ? encryptToken(tokens.refresh_token) : "";
         const email = microsoftUser.mail || microsoftUser.userPrincipalName;
         const displayName = microsoftUser.displayName;
+        // Mail.Send is only granted through the send flow. A sign-in without it (a normal reconnect) means the
+        // new tokens can't send, so the grant is cleared to match.
+        const canSend = grantsMailSend(tokens.scope);
+        const sendScopeGrantedAt = canSend ? new Date().toISOString() : null;
 
         // Check if this Microsoft account already exists
         const { data: existingAccount } = await supabase
@@ -132,6 +158,7 @@ async function handleCallback(req: NextRequest): Promise<NextResponse> {
                         : new Date().toISOString(),
                     display_name: displayName,
                     microsoft_user_id: microsoftUser.id,
+                    send_scope_granted_at: sendScopeGrantedAt,
                 };
 
                 if (refreshTokenEnc) {
@@ -166,6 +193,7 @@ async function handleCallback(req: NextRequest): Promise<NextResponse> {
                     : new Date().toISOString(),
                 display_name: displayName,
                 microsoft_user_id: microsoftUser.id,
+                send_scope_granted_at: sendScopeGrantedAt,
             });
             error = insertError;
         }
@@ -177,6 +205,11 @@ async function handleCallback(req: NextRequest): Promise<NextResponse> {
             url.search = '';
             url.searchParams.set('microsoft_oauth_error', '1');
             return NextResponse.redirect(url);
+        }
+
+        if (sendFlow && existingAccount) {
+            const sameAddress = !sendFlow.address || sendFlow.address === String(email).toLowerCase();
+            return sendFlowRedirect(req, sendFlow.returnTo, !canSend ? "denied" : sameAddress ? "allowed" : "other_account");
         }
 
         const { error: notifyError } = await supabase

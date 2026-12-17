@@ -459,7 +459,7 @@ export default function AccountsTable({
                             size="sm"
                             className="h-9"
                             onClick={() => setSendIds(sendableIds)}
-                            title="GhostSweep emails the request from your Gmail. The company does the deletion."
+                            title="GhostSweep emails the request from the inbox the account was found in. The company does the deletion."
                         >
                             Send deletion {sendableIds.length === 1 ? "request" : "requests"} ({sendableIds.length})
                         </Button>

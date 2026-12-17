@@ -9,10 +9,11 @@ import { formatDate } from "@/utils/format_date";
 import {
     REPLY_LABEL,
     formatDay,
-    gmailMessageUrl,
     isV2,
+    mailboxName,
     needsAttention,
     nextStep,
+    requestLinks,
     statusMeta,
     wasSent,
     type DeletionRequestState,
@@ -29,13 +30,14 @@ export type DeletionRequestDetails = DeletionRequestState & {
     last_reply_at: string | null;
     last_reply_message_id: string | null;
     thread_id: string | null;
+    gmail_message_id?: string | null;
 };
 
 type Step = { label: string; detail?: string; at?: string | null; future?: boolean; link?: { href: string; label: string } };
 
 function steps(r: DeletionRequestDetails): Step[] {
     if (isV2(r) && r.status === "queued") {
-        return [{ label: "Queued to send from your Gmail", detail: r.scheduled_send_at ? `sends ${formatDay(r.scheduled_send_at)}` : undefined, at: r.created_at }];
+        return [{ label: `Queued to send from your ${mailboxName(r)}`, detail: r.scheduled_send_at ? `sends ${formatDay(r.scheduled_send_at)}` : undefined, at: r.created_at }];
     }
     if (!wasSent(r)) {
         return r.status === "completed"
@@ -43,14 +45,15 @@ function steps(r: DeletionRequestDetails): Step[] {
             : [{ label: "Started", at: r.created_at }];
     }
 
-    const sentEmail = gmailMessageUrl(r.sender_email, r.thread_id);
-    const reply = gmailMessageUrl(r.sender_email, r.last_reply_message_id);
+    const links = requestLinks(r);
+    const sentEmail = links.sent;
+    const reply = links.reply;
     const list: Step[] = [
         {
             label: "Request sent",
             detail: r.receiver_email ? `to ${r.receiver_email}` : undefined,
             at: r.sent_at,
-            link: sentEmail ? { href: sentEmail, label: "View in Gmail" } : undefined,
+            link: sentEmail ? { href: sentEmail, label: `View in ${links.mailbox}` } : undefined,
         },
     ];
     if ((r.follow_up_count ?? 0) > 0) {
@@ -91,7 +94,7 @@ export default function DeletionRequestCard({
     const meta = statusMeta(request);
     const v2 = isV2(request);
     const attention = needsAttention(request);
-    const replyUrl = gmailMessageUrl(request.sender_email, request.last_reply_message_id);
+    const replyUrl = requestLinks(request).reply;
     const offerDeletionPage =
         !!deletionUrl &&
         (request.status === "failed" || request.status === "no_reply" || request.status === "refused" || (!isV2(request) && request.status === "sent" && attention));
