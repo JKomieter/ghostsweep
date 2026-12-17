@@ -252,6 +252,16 @@ export default function PrivacyPolicyPage() {
                                         completed, failed).
                                     </li>
                                     <li>Timestamps and limited error logs.</li>
+                                    <li>
+                                        Your consent each time you authorise GhostSweep to
+                                        send requests from your email.
+                                    </li>
+                                    <li>
+                                        When a company replies, Gmail&apos;s short preview of
+                                        that reply (at most 160 characters), so you can see
+                                        it answered. It&apos;s deleted once you tell us how
+                                        the request ended. We never store the full reply.
+                                    </li>
                                 </ul>
                                 <p className="mt-2">
                                     GhostSweep helps you send requests and track

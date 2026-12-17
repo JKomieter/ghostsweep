@@ -32,6 +32,9 @@ export const FREE_SUBSCRIPTION_PREVIEW = 5;
 /** Shadow profiles a free user can see. */
 export const FREE_SHADOW_PROFILE_PREVIEW = 5;
 
+/** Deletion requests GhostSweep sends for a free user each calendar month (UTC). Follow-ups don't count. Paid plans: unlimited. */
+export const FREE_DELETION_REQUESTS_PER_MONTH = 3;
+
 // Raw prices; the display strings below are built from these so nothing can drift
 const BUSTER_PRICE = 12.99;
 const PRO_MONTHLY_PRICE = 7.99;

@@ -23,6 +23,8 @@ function addressOf(from: string) {
 
 /** Messages in a thread (headers only), oldest first. */
 export async function getThread(accessToken: string, threadId: string): Promise<ThreadMessage[]> {
+    // Sent by the fake sender (development): there's no such thread in Gmail
+    if (threadId.startsWith("fake-")) return [];
     const params = new URLSearchParams({ format: "metadata" });
     for (const h of ["From", "Subject", "Message-ID"]) params.append("metadataHeaders", h);
     const res = await fetch(

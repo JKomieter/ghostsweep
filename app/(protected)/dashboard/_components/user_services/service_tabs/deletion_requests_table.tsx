@@ -21,13 +21,16 @@ import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import {
     REPLY_LABEL,
-    STATUS_META,
+    daysWaiting,
     gmailMessageUrl,
+    isV2,
     nextStep,
+    statusMeta,
     wasSent,
     type DeletionRequestState,
 } from "@/lib/deletion-status";
 import { useMarkDeleted } from "../../accounts/use_mark_deleted";
+import RequestActionsV2 from "../../deletion_requests/request_actions_v2";
 
 export type DeletionFilter = "all" | "attention" | "open" | "done";
 
@@ -75,8 +78,8 @@ function serviceName(r: DeletionRequestRow) {
     return r.user_service?.service?.name || "Unknown service";
 }
 
-function StatusBadge({ status }: { status: string }) {
-    const meta = STATUS_META[status] ?? STATUS_META.drafted;
+function StatusBadge({ r }: { r: Pick<DeletionRequestState, "status" | "flow_version"> }) {
+    const meta = statusMeta(r);
     return (
         <Badge variant="outline" className={meta.className}>
             {meta.label}
@@ -107,11 +110,19 @@ function ServiceCell({ r }: { r: DeletionRequestRow }) {
 
 /** The latest thing that happened, newest first. */
 function lastActivity(r: DeletionRequestRow) {
+    if (r.status === "queued") return { label: "Sending soon", at: r.scheduled_send_at ?? r.updated_at };
     if (r.last_reply_at) return { label: REPLY_LABEL[r.last_reply_category ?? ""] ?? "They replied", at: r.last_reply_at };
     if (r.last_follow_up_at) return { label: `Followed up (${r.follow_up_count ?? 1}×)`, at: r.last_follow_up_at };
     if (r.sent_at) return { label: "Request sent", at: r.sent_at };
     if (r.status === "completed") return { label: "Marked deleted", at: r.completed_at ?? r.updated_at };
     return { label: "Updated", at: r.updated_at };
+}
+
+/** Days since it went out, while the company still owes an answer. */
+function waitingLabel(r: DeletionRequestRow) {
+    if (["completed", "queued", "drafted", "failed", "refused"].includes(r.status)) return null;
+    const days = daysWaiting(r);
+    return days === null ? null : `${days} day${days === 1 ? "" : "s"}`;
 }
 
 /** Requests only the user can move forward, shown above the table. */
@@ -145,9 +156,14 @@ function AttentionCards() {
                         <div key={r.id} className="flex flex-col rounded-lg border border-amber-500/25 bg-amber-500/5 p-4">
                             <div className="flex items-center justify-between gap-2 text-sm font-medium text-foreground">
                                 <ServiceCell r={r} />
-                                <StatusBadge status={r.status} />
+                                <StatusBadge r={r} />
                             </div>
                             <p className="mt-2 flex-1 text-xs leading-relaxed text-foreground/70">{nextStep(r, serviceName(r))}</p>
+                            {isV2(r) ? (
+                                <div className="mt-3">
+                                    <RequestActionsV2 request={r} serviceName={serviceName(r)} accountHref={`/dashboard/accounts/${r.user_service_id}`} compact />
+                                </div>
+                            ) : (
                             <div className="mt-3 flex flex-wrap gap-2">
                                 {replyUrl && (
                                     <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" asChild>
@@ -160,6 +176,7 @@ function AttentionCards() {
                                     <Link href={`/dashboard/accounts/${r.user_service_id}`}>View account</Link>
                                 </Button>
                             </div>
+                            )}
                         </div>
                     );
                 })}
@@ -188,6 +205,9 @@ export default function DeletionRequestsTable({
 
     return (
         <div className="space-y-6">
+            <p className="text-sm text-foreground/60">
+                GhostSweep sends each request from your Gmail and tracks the reply. The company does the deletion, and you tell us when it&apos;s done.
+            </p>
             <AttentionCards />
 
             <div className="space-y-4">
@@ -219,12 +239,13 @@ export default function DeletionRequestsTable({
                                 <TableHead className="text-foreground/60">Service</TableHead>
                                 <TableHead className="text-foreground/60">Status</TableHead>
                                 <TableHead className="text-foreground/60 hidden md:table-cell">Last activity</TableHead>
+                                <TableHead className="text-foreground/60 hidden md:table-cell">Waiting</TableHead>
                                 <TableHead className="text-foreground/60 sr-only">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {isLoading ? (
-                                <TableRowsSkeleton rows={3} columns={4} />
+                                <TableRowsSkeleton rows={3} columns={5} />
                             ) : requests.length > 0 ? (
                                 requests.map((r) => {
                                     const activity = lastActivity(r);
@@ -236,7 +257,7 @@ export default function DeletionRequestsTable({
                                                 <ServiceCell r={r} />
                                             </TableCell>
                                             <TableCell className="align-top">
-                                                <StatusBadge status={r.status} />
+                                                <StatusBadge r={r} />
                                                 <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-foreground/60 whitespace-normal">
                                                     {nextStep(r, serviceName(r))}
                                                 </p>
@@ -245,7 +266,20 @@ export default function DeletionRequestsTable({
                                                 <p>{activity.label}</p>
                                                 <p className="text-foreground/50">{formatDate(activity.at)}</p>
                                             </TableCell>
+                                            <TableCell className="hidden md:table-cell align-top text-xs text-foreground/70 tabular-nums">
+                                                {waitingLabel(r) ?? <span className="text-foreground/35">–</span>}
+                                            </TableCell>
                                             <TableCell className="text-right align-top">
+                                                {isV2(r) ? (
+                                                    <div className="max-w-xs ml-auto">
+                                                        <RequestActionsV2
+                                                            request={r}
+                                                            serviceName={serviceName(r)}
+                                                            accountHref={`/dashboard/accounts/${r.user_service_id}`}
+                                                            compact
+                                                        />
+                                                    </div>
+                                                ) : (<>
                                                 {replyUrl && (
                                                     <Button variant="ghost" size="sm" className="gap-1 text-xs text-foreground/60 hover:text-foreground" asChild>
                                                         <a href={replyUrl} target="_blank" rel="noopener noreferrer">
@@ -265,13 +299,14 @@ export default function DeletionRequestsTable({
                                                         {restoringId === r.user_service.id ? <Spinner className="h-3 w-3" /> : "Restore"}
                                                     </Button>
                                                 )}
+                                                </>)}
                                             </TableCell>
                                         </TableRow>
                                     );
                                 })
                             ) : (
                                 <TableRow>
-                                    <TableCell colSpan={4} className="h-24 text-center text-foreground/55">
+                                    <TableCell colSpan={5} className="h-24 text-center text-foreground/55">
                                         {filter === "all" ? "No deletion requests yet." : "Nothing here."}
                                     </TableCell>
                                 </TableRow>

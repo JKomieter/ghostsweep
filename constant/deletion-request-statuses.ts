@@ -37,4 +37,16 @@ export const statusMap: Record<
         label: "Expired",
         className: "bg-orange-500/10 text-orange-300",
     },
+    queued: {
+        label: "Sending soon",
+        className: "bg-zinc-500/10 text-zinc-300",
+    },
+    refused: {
+        label: "Refused",
+        className: "bg-red-500/10 text-red-300",
+    },
+    no_reply: {
+        label: "No reply",
+        className: "bg-orange-500/10 text-orange-300",
+    },
 };

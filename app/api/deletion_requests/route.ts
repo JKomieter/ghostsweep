@@ -6,11 +6,20 @@ import { createClient } from "@/utils/supabase/server";
 const DEFAULT_PAGE_SIZE = 20;
 
 // PostgREST filters for each tab filter. "attention" mirrors needsAttention() in lib/deletion-status.ts.
-const ATTENTION_OR =
-    "status.eq.needs_verification," +
-    "and(status.eq.failed,last_reply_category.in.(bounced,unmonitored,refused))," +
-    "and(status.eq.sent,follow_up_count.gte.3,next_follow_up_at.is.null)";
-const OPEN_STATUSES = ["sent", "received", "needs_verification", "in_progress"];
+// v2 requests (flow_version 2) also need the user when a reply came in, a follow-up is due, there was
+// no reply, or the send failed.
+function attentionOr(nowIso: string) {
+    return (
+        "status.eq.needs_verification," +
+        "status.eq.no_reply," +
+        "and(status.eq.failed,last_reply_category.in.(bounced,unmonitored,refused))," +
+        "and(status.eq.failed,flow_version.eq.2)," +
+        "and(status.eq.sent,follow_up_count.gte.3,next_follow_up_at.is.null)," +
+        "and(flow_version.eq.2,status.eq.received)," +
+        `and(flow_version.eq.2,status.eq.sent,follow_up_count.eq.0,follow_up_due_at.lte."${nowIso}")`
+    );
+}
+const OPEN_STATUSES = ["queued", "sent", "received", "needs_verification", "in_progress"];
 
 type Filter = "all" | "attention" | "open" | "done";
 
@@ -27,8 +36,10 @@ export async function GET(request: NextRequest) {
     const filterParam = searchParams.get("filter");
     const filter: Filter = filterParam === "attention" || filterParam === "open" || filterParam === "done" ? filterParam : "all";
     const from = (page - 1) * pageSize;
+    const ATTENTION_OR = attentionOr(new Date().toISOString());
 
-    // Only what the UI shows: no email bodies (template_used) or reply snippets
+    // Only what the UI shows: no email bodies (template_used). v2 rows show Gmail's short snippet of a
+    // reply until the user sets the outcome (it's cleared then).
     let query = supabase
         .from("deletion_requests")
         .select(
@@ -50,6 +61,14 @@ export async function GET(request: NextRequest) {
       last_reply_category,
       last_reply_message_id,
       thread_id,
+      flow_version,
+      scheduled_send_at,
+      send_error,
+      legal_due_at,
+      follow_up_due_at,
+      no_reply_at,
+      previous_status,
+      last_reply_snippet,
       user_service:user_services (
         id,
         service:services ( id, name, domain, logo_url )

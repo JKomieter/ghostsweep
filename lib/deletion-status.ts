@@ -31,12 +31,22 @@ export type DeletionRequestState = {
     follow_up_count: number | null;
     next_follow_up_at: string | null;
     last_reply_category: ReplyCategory | string | null;
+    // Deletion requests v2 (flow_version 2): queued sends, user-set outcomes, one previewed follow-up
+    flow_version?: number | null;
+    scheduled_send_at?: string | null;
+    send_error?: string | null;
+    legal_due_at?: string | null;
+    follow_up_due_at?: string | null;
+    no_reply_at?: string | null;
+    previous_status?: string | null;
+    last_reply_snippet?: string | null;
 };
 
 export const MAX_FOLLOW_UPS = 3; // matches send-deletion-follow.ts
 
 export const STATUS_META: Record<string, { label: string; className: string }> = {
     drafted: { label: "Drafted", className: "bg-foreground/10 text-foreground/75 border-foreground/20" },
+    queued: { label: "Sending soon", className: "bg-foreground/10 text-foreground/75 border-foreground/20" },
     sent: { label: "Waiting for reply", className: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20" },
     received: { label: "Acknowledged", className: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/20" },
     needs_verification: { label: "Needs you", className: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25" },
@@ -44,7 +54,40 @@ export const STATUS_META: Record<string, { label: string; className: string }> =
     completed: { label: "Deleted", className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20" },
     failed: { label: "Didn't go through", className: "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/20" },
     expired: { label: "Expired", className: "bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-500/20" },
+    refused: { label: "Refused", className: "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/20" },
+    no_reply: { label: "No reply", className: "bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-500/20" },
 };
+
+/** v2 labels where they differ: "sent" waits, "received" is a reply the user still has to read. */
+const STATUS_META_V2: Record<string, { label: string; className: string }> = {
+    sent: { label: "Waiting", className: STATUS_META.sent.className },
+    received: { label: "Reply received", className: STATUS_META.received.className },
+};
+
+export function isV2(r: Pick<DeletionRequestState, "flow_version"> | null | undefined) {
+    return r?.flow_version === 2;
+}
+
+export function statusMeta(r: Pick<DeletionRequestState, "status" | "flow_version">) {
+    return (isV2(r) ? STATUS_META_V2[r.status] : undefined) ?? STATUS_META[r.status] ?? STATUS_META.drafted;
+}
+
+/** Whole days since the request went out (null until it has). */
+export function daysWaiting(r: Pick<DeletionRequestState, "sent_at">, now = new Date()): number | null {
+    if (!r.sent_at) return null;
+    return Math.max(0, Math.floor((now.getTime() - new Date(r.sent_at).getTime()) / (24 * 60 * 60 * 1000)));
+}
+
+/** v2: no reply yet and the follow-up date has come, so we offer the one-click follow-up. */
+export function followUpDue(r: DeletionRequestState, now = new Date()) {
+    return (
+        isV2(r) &&
+        r.status === "sent" &&
+        (r.follow_up_count ?? 0) === 0 &&
+        !!r.follow_up_due_at &&
+        new Date(r.follow_up_due_at).getTime() <= now.getTime()
+    );
+}
 
 export const REPLY_LABEL: Record<string, string> = {
     acknowledged: "Confirmed they received it",
@@ -65,6 +108,7 @@ export function wasSent(r: DeletionRequestState) {
 /** Things only the user can move forward. */
 export function needsAttention(r: DeletionRequestState) {
     if (r.status === "needs_verification") return true;
+    if (isV2(r)) return r.status === "received" || r.status === "no_reply" || r.status === "failed" || followUpDue(r);
     if (r.status === "failed") return ["bounced", "unmonitored", "refused"].includes(r.last_reply_category ?? "");
     return r.status === "sent" && (r.follow_up_count ?? 0) >= MAX_FOLLOW_UPS && !r.next_follow_up_at;
 }
@@ -76,6 +120,7 @@ export function emailDeadEnd(r: DeletionRequestState | null | undefined) {
 
 /** One plain sentence: where the request stands and what happens next. */
 export function nextStep(r: DeletionRequestState, serviceName = "The service"): string {
+    if (isV2(r)) return nextStepV2(r, serviceName);
     const followUps = r.follow_up_count ?? 0;
     switch (r.status) {
         case "sent":
@@ -102,6 +147,39 @@ export function nextStep(r: DeletionRequestState, serviceName = "The service"): 
             return "This request didn't go through.";
         case "expired":
             return "This request expired.";
+        default:
+            return "Not sent yet.";
+    }
+}
+
+/** v2: GhostSweep sends and tracks; the user decides how it ended. */
+function nextStepV2(r: DeletionRequestState, serviceName: string): string {
+    switch (r.status) {
+        case "queued":
+            return r.scheduled_send_at
+                ? `We'll send it from your Gmail on ${formatDay(r.scheduled_send_at)}. ${serviceName} does the deletion.`
+                : `We'll send it from your Gmail shortly. ${serviceName} does the deletion.`;
+        case "sent":
+            if ((r.follow_up_count ?? 0) > 0) return "You followed up. If they still don't reply, we'll point you to other ways to delete it.";
+            if (followUpDue(r)) return `${serviceName} hasn't confirmed your request. You can send a follow-up.`;
+            return r.follow_up_due_at
+                ? `Waiting for ${serviceName} to reply. If they haven't by ${formatDay(r.follow_up_due_at)}, we'll help you follow up.`
+                : `Waiting for ${serviceName} to reply.`;
+        case "received":
+            return `${serviceName} replied. Read it in Gmail, then tell us what happened.`;
+        case "needs_verification":
+            return `${serviceName} needs something from you first. Reply to them from your Gmail.`;
+        case "in_progress":
+            return `${serviceName} says the deletion is under way.`;
+        case "completed":
+            return "You confirmed this account is deleted.";
+        case "refused":
+            return `${serviceName} declined. Their deletion page or account settings may still work.`;
+        case "no_reply":
+            return `${serviceName} didn't reply, even after a follow-up. Try their deletion page or the steps for this account.`;
+        case "failed":
+            if (r.last_reply_category === "bounced") return "The address bounced. Use their deletion page or account settings instead.";
+            return r.send_error || "This request didn't go through.";
         default:
             return "Not sent yet.";
     }

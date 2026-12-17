@@ -38,6 +38,9 @@ import {
 import { useMarkDeleted } from "./use_mark_deleted";
 import DeletionRouteChip from "./deletion_route_chip";
 import type { DeletionRoute } from "@/lib/deletion-route";
+import { Badge } from "@/components/ui/badge";
+import { statusMeta } from "@/lib/deletion-status";
+import SendRequestsDialog from "../deletion_requests/send_requests_dialog";
 
 type StatusFilter = "all" | "breached" | "unused" | "deleted";
 type SortOption = "risk" | "alphabetical" | "oldest";
@@ -46,6 +49,7 @@ type DeletionRequestInfo = {
     status: string;
     created_at: string;
     completed_at: string | null;
+    flow_version?: number | null;
 };
 
 type AccountRow = {
@@ -82,6 +86,8 @@ interface AccountsTableProps {
         previewCount: number | null;
         locked?: LockedSummary | null;
         availableEmails: string[];
+        /** Feature flag: bulk "Send deletion requests" */
+        deletionRequestsV2?: boolean;
     };
     accountsStatus: "pending" | "error" | "success";
     status: StatusFilter;
@@ -136,6 +142,7 @@ export default function AccountsTable({
 
     // Bulk "I've deleted these": the user closes the accounts themselves, GhostSweep only records it
     const [confirmBulkOpen, setConfirmBulkOpen] = useState(false);
+    const [sendIds, setSendIds] = useState<string[] | null>(null);
     const { markDeleted: markAsDeleted, restore: restoreAccounts } = useMarkDeleted({
         onMarked: () => {
             setRowSelection({});
@@ -267,21 +274,10 @@ export default function AccountsTable({
                 const isWhitelisted = row.original.is_whitelisted;
                 const deletionRequest = row.original.deletion_request;
 
-                // Show deletion request status if exists
+                // The deletion request's status, worded the same as the Deletions tab
                 if (deletionRequest) {
-                    const drStatus = deletionRequest.status;
-                    const statusConfig: Record<string, { label: string; color: string }> = {
-                        drafted: { label: "Drafted", color: "text-muted-foreground" },
-                        sent: { label: "Sent", color: "text-blue-600 dark:text-blue-400" },
-                        received: { label: "Received", color: "text-blue-600 dark:text-blue-400" },
-                        needs_verification: { label: "Needs Verification", color: "text-amber-700 dark:text-amber-400" },
-                        in_progress: { label: "In Progress", color: "text-amber-700 dark:text-amber-400" },
-                        completed: { label: "Deleted", color: "text-emerald-600 dark:text-emerald-400" },
-                        failed: { label: "Failed", color: "text-red-600 dark:text-red-400" },
-                        expired: { label: "Expired", color: "text-orange-700 dark:text-orange-400" },
-                    };
-                    const config = statusConfig[drStatus] || { label: drStatus, color: "text-foreground/60" };
-                    return <span className={`text-sm ${config.color}`}>{config.label}</span>;
+                    const meta = statusMeta(deletionRequest);
+                    return <Badge variant="outline" className={meta.className}>{meta.label}</Badge>;
                 }
 
                 if (isWhitelisted) return <span className="text-emerald-600 dark:text-emerald-400 text-sm">Trusted</span>;
@@ -383,6 +379,10 @@ export default function AccountsTable({
 
     const selectedRows = table.getFilteredSelectedRowModel().rows;
     const selectedIds = selectedRows.map(row => row.original.id);
+    // Only accounts GhostSweep can email a request for (a confirmed deletion address, nothing under way)
+    const sendableIds = accountsResult?.deletionRequestsV2
+        ? selectedRows.filter(row => row.original.deletion_route === "send" && !row.original.deletion_request).map(row => row.original.id)
+        : [];
 
     return (
         <div className="space-y-4">
@@ -454,6 +454,16 @@ export default function AccountsTable({
                             {restoreAccounts.isPending ? <Spinner className="h-4 w-4" /> : `Restore (${selectedIds.length})`}
                         </Button>
                     )}
+                    {sendableIds.length > 0 && status !== "deleted" && (
+                        <Button
+                            size="sm"
+                            className="h-9"
+                            onClick={() => setSendIds(sendableIds)}
+                            title="GhostSweep emails the request from your Gmail. The company does the deletion."
+                        >
+                            Send deletion {sendableIds.length === 1 ? "request" : "requests"} ({sendableIds.length})
+                        </Button>
+                    )}
                     {selectedIds.length > 0 && status !== "deleted" && (
                         <Button
                             variant="ghost"
@@ -471,6 +481,15 @@ export default function AccountsTable({
                     )}
                 </div>
             </div>
+
+            {sendIds && (
+                <SendRequestsDialog
+                    open={!!sendIds}
+                    onOpenChange={(open) => !open && setSendIds(null)}
+                    userServiceIds={sendIds}
+                    onQueued={() => setRowSelection({})}
+                />
+            )}
 
             <AlertDialog open={confirmBulkOpen} onOpenChange={(open) => !markAsDeleted.isPending && setConfirmBulkOpen(open)}>
                 <AlertDialogContent className="bg-card border-foreground/10">

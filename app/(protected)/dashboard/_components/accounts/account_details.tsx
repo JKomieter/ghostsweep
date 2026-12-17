@@ -50,6 +50,9 @@ import DeletionRequestCard, { type DeletionRequestDetails } from "../deletion_re
 import { emailDeadEnd } from "@/lib/deletion-status";
 import type { EmailTrust } from "@/lib/playbook-trust";
 import { usePaywall, UpgradeRequiredError, throwIfUpgradeRequired } from "../upgrade_paywall";
+import SendRequestsDialog from "../deletion_requests/send_requests_dialog";
+import { blocksNewRequest } from "@/lib/deletion-send-policy";
+import { FREE_DELETION_REQUESTS_PER_MONTH } from "@/lib/plans";
 
 type DeletionPlaybook = {
     id: string;
@@ -72,13 +75,6 @@ type DeletionPlaybook = {
 
 type DeletionRequest = DeletionRequestDetails;
 
-/** A request that's already out (or the account is marked deleted), so it shouldn't be sent again. */
-function isRequestActive(r: DeletionRequest | null | undefined) {
-    if (!r) return false;
-    if (["sent", "received", "needs_verification", "completed"].includes(r.status)) return true;
-    return r.status === "in_progress" && r.deletion_method === "email";
-}
-
 type AccountDetails = {
     id: string;
     service_id: string;
@@ -97,6 +93,8 @@ type AccountDetails = {
     deletion_route: DeletionRoute;
     has_paid_access: boolean;
     free_send_available: boolean;
+    /** Feature flag: the v2 send flow (safety check, preview, consent, queued sends) */
+    deletion_requests_v2: boolean;
     is_whitelisted: boolean;
     days_since_last_seen: number | null;
     risk_level: "high" | "medium" | "low";
@@ -119,6 +117,7 @@ export default function AccountDetailsPage({ accountId }: Props) {
     const queryClient = useQueryClient();
     const [activeTab, setActiveTab] = useState("overview");
     const [emailModalOpen, setEmailModalOpen] = useState(false);
+    const [sendDialogOpen, setSendDialogOpen] = useState(false);
 
     // Fetch account details
     const { data: account, status } = useQuery<AccountDetails>({
@@ -590,12 +589,18 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                         <p className="mt-1 text-sm text-foreground/60">
                                             {DELETION_ROUTE_LABELS[account.deletion_route].description}
                                         </p>
-                                        {account.deletion_route === "send" && account.free_send_available && (
+                                        {account.deletion_route === "send" && account.deletion_requests_v2 && (
+                                            <p className="mt-2 text-sm text-foreground/60">
+                                                GhostSweep sends the request from your Gmail and tracks the reply. {account.name} does the deletion.
+                                                {!account.has_paid_access && ` Free accounts get ${FREE_DELETION_REQUESTS_PER_MONTH} requests a month.`}
+                                            </p>
+                                        )}
+                                        {account.deletion_route === "send" && !account.deletion_requests_v2 && account.free_send_available && (
                                             <p className="mt-2 text-sm font-medium text-emerald-700 dark:text-emerald-400">
                                                 Your first request is on us. We&apos;ll send it from your Gmail and follow up until they answer.
                                             </p>
                                         )}
-                                        {account.deletion_route === "send" && !account.has_paid_access && !account.free_send_available && (
+                                        {account.deletion_route === "send" && !account.deletion_requests_v2 && !account.has_paid_access && !account.free_send_available && (
                                             <p className="mt-2 text-sm text-foreground/60">
                                                 You&apos;ve used your free request. Buster and Pro send the rest for you, with follow-ups. You can still copy the request and send it yourself.
                                             </p>
@@ -648,9 +653,20 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                                     Open Deletion Page
                                                 </Button>
                                             )}
+                                            {account.deletion_requests_v2 &&
+                                                account.deletion_route === "send" &&
+                                                account.sender_connected &&
+                                                !blocksNewRequest(account.deletion_request) &&
+                                                !emailDeadEnd(account.deletion_request) && (
+                                                <Button className="gap-2" onClick={() => setSendDialogOpen(true)}>
+                                                    <Mail className="h-4 w-4" />
+                                                    Send deletion request
+                                                </Button>
+                                            )}
                                             {account.playbook.deletion_email &&
+                                                !(account.deletion_requests_v2 && account.deletion_route === "send" && account.sender_connected) &&
                                                 account.playbook.email_trust !== "dead" &&
-                                                !isRequestActive(account.deletion_request) &&
+                                                !blocksNewRequest(account.deletion_request) &&
                                                 !emailDeadEnd(account.deletion_request) && (
                                                 <Button
                                                     variant="outline"
@@ -764,13 +780,13 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                             />
                                         )}
 
-                                        {/* Mark as deleted step */}
+                                        {/* "I've deleted this" step */}
                                         <div className="flex items-start gap-4 p-4 rounded-lg bg-card border border-foreground/10">
                                             <div className="flex items-center justify-center h-8 w-8 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 shrink-0">
                                                 ✓
                                             </div>
                                             <div>
-                                                <p className="font-medium text-foreground">Mark as deleted</p>
+                                                <p className="font-medium text-foreground">I&apos;ve deleted this</p>
                                                 <p className="text-sm text-foreground/60 mt-1">
                                                     Once you&apos;ve deleted your account, mark it as deleted here to track your progress.
                                                 </p>
@@ -885,6 +901,11 @@ export default function AccountDetailsPage({ accountId }: Props) {
                     </TabsContent>
                 )}
             </Tabs>
+
+            {/* v2: safety check, preview and consent before GhostSweep sends */}
+            {account && sendDialogOpen && (
+                <SendRequestsDialog open={sendDialogOpen} onOpenChange={setSendDialogOpen} userServiceIds={[account.id]} />
+            )}
 
             {/* Deletion Email Modal */}
             {account && (

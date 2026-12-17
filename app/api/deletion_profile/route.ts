@@ -16,7 +16,7 @@ export async function GET() {
         }
 
         const {data, error} = await supabase.from("deletion_profiles")
-            .select("full_name, country")
+            .select("full_name, country, region")
             .eq("user_id", user.id)
             .single()
 
@@ -32,7 +32,8 @@ export async function GET() {
         return NextResponse.json(
             {
                 full_name: data.full_name,
-                country: data.country
+                country: data.country,
+                region: data.region ?? null
             },
             { status: 200 }
         );
