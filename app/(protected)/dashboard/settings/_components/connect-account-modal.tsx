@@ -74,7 +74,7 @@ export default function ConnectAccountModal({
                     <div className="flex flex-wrap gap-2">
                         <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                             <Eye className="h-3 w-3 mr-1" />
-                            Read-only access
+                            Never changes your inbox
                         </Badge>
                         <Badge className="bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30">
                             <ShieldCheck className="h-3 w-3 mr-1" />
@@ -141,9 +141,11 @@ export default function ConnectAccountModal({
                     <div className="p-4 rounded-lg bg-background/40 border border-foreground/10">
                         <p className="text-xs text-muted-foreground leading-relaxed">
                             <span className="text-foreground font-medium">Your privacy is protected.</span>{" "}
-                            GhostSweep uses OAuth 2.0 with read-only permissions. We never store 
-                            email content — only metadata about detected services. You can disconnect 
-                            at any time.
+                            GhostSweep uses Google&apos;s and Microsoft&apos;s official sign-in (OAuth 2.0).
+                            Gmail also asks to let us send email: we only send the deletion requests you
+                            approve, from your own address. Outlook connects to read only. We never move or
+                            delete your email or store its content, only metadata about detected services.
+                            You can disconnect at any time.
                         </p>
                     </div>
 
