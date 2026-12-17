@@ -82,7 +82,7 @@ export const PAID_PLANS: Record<PaidPlanId, PaidPlan> = {
             "Deep-web shadow profile search",
             "Downloadable PDF privacy report",
             "Deletion page, contact or step-by-step guide for every account",
-            "We send email deletion requests for you, follow up, and track every reply",
+            "Unlimited email deletion requests, sent from your Gmail or Outlook and tracked",
         ],
     },
     pro: {
@@ -132,6 +132,7 @@ export const FREE_PLAN = {
         { text: "1 inbox scan per month", locked: false },
         { text: "Breach summary for your email", locked: false },
         { text: `Preview of ${FREE_ACCOUNT_PREVIEW} ghost accounts`, locked: false },
+        { text: `${FREE_DELETION_REQUESTS_PER_MONTH} email deletion requests a month`, locked: false },
         { text: "Full ghost account list", locked: true },
         { text: "PDF report, gift cards & deletion tools", locked: true },
     ],
