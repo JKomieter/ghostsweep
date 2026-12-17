@@ -1,16 +1,22 @@
 // Deletion requests v2, step 3: the user reviewed every email and ticked the consent box. Re-checks each
-// account, takes the free plan's monthly allowance in one atomic step, records the consent, and queues the
+// account, takes the plan's allowance (Free 3 a month, Buster 10 per pass) in one atomic step, records the consent, and queues the
 // requests with spaced-out send times. ghostsweep-api's send queue (src/deletion-queue.ts) sends them
 // from the user's Gmail; nothing is sent here.
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
-import { getUserPlan } from "@/lib/entitlements";
+import { loadDeletionAllowance } from "@/lib/entitlements";
 import { upgradeRequired } from "@/lib/free-preview";
 import { DELETION_REQUESTS_V2, isFeatureEnabled } from "@/lib/feature-flags";
-import { MAX_REQUESTS_PER_BATCH, freeRequestsLeft, monthStartUtc, monthlyLimit, scheduleSends } from "@/lib/deletion-send-policy";
-import { CONSENT_TEXT, draftFor, loadCandidates, loadProfile } from "@/lib/deletion-requests-v2";
-import { FREE_DELETION_REQUESTS_PER_MONTH } from "@/lib/plans";
+import {
+    MAX_REQUESTS_PER_BATCH,
+    allowanceExceededMessage,
+    allowanceLimit,
+    allowanceSince,
+    requestsLeft,
+    scheduleSends,
+} from "@/lib/deletion-send-policy";
+import { consentText, draftFor, loadCandidates, loadProfile } from "@/lib/deletion-requests-v2";
 
 const MAX_SUBJECT = 300;
 const MAX_BODY = 10_000;
@@ -49,7 +55,7 @@ export async function POST(req: NextRequest) {
     const admin = createAdminClient();
     if (!(await isFeatureEnabled(DELETION_REQUESTS_V2, user.id, admin))) return fail(404, "Not available", "FEATURE_OFF");
 
-    let input: { requests?: unknown; consent?: unknown };
+    let input: { requests?: unknown; consent?: unknown; auto_follow_up?: unknown };
     try {
         input = await req.json();
     } catch {
@@ -78,13 +84,21 @@ export async function POST(req: NextRequest) {
         });
     }
 
-    // Free plan: 3 a month. The claim is all-or-nothing, so the user decides which to drop
-    const { hasPaidAccess } = await getUserPlan(supabase, user.id);
-    const since = monthStartUtc(now);
+    // Free: 3 a month; Buster: 10 per pass; Pro: unlimited. The claim is all-or-nothing, so the user decides which to drop
+    let allowance;
+    try {
+        allowance = await loadDeletionAllowance(supabase, user.id, now);
+    } catch (e) {
+        console.error("Couldn't load the deletion allowance:", e);
+        return fail(500, "Couldn't queue your requests");
+    }
+    const since = allowanceSince(allowance.allowance);
+    // Pro only, and only when the user left it ticked: the consent below then covers the follow-up too
+    const autoFollowUp = (allowance.plan === "pro" || allowance.plan === "sentinel") && input.auto_follow_up !== false;
     const { data: claims, error: claimError } = await admin.rpc("claim_deletion_sends", {
         p_user: user.id,
         p_count: items.length,
-        p_limit: monthlyLimit(hasPaidAccess),
+        p_limit: allowanceLimit(allowance.allowance),
         p_since: since.toISOString(),
     });
     if (claimError) {
@@ -100,12 +114,8 @@ export async function POST(req: NextRequest) {
             .eq("user_id", user.id)
             .eq("kind", "initial")
             .gte("created_at", since.toISOString());
-        const left = freeRequestsLeft(false, count ?? 0) ?? 0;
-        return upgradeRequired(
-            left === 0
-                ? `You've used this month's ${FREE_DELETION_REQUESTS_PER_MONTH} free deletion requests. Upgrade and we'll send as many as you need.`
-                : `Free accounts get ${FREE_DELETION_REQUESTS_PER_MONTH} deletion requests a month and you have ${left} left. Untick some accounts, or upgrade for unlimited requests.`,
-        );
+        const left = requestsLeft(allowance.allowance, count ?? 0) ?? 0;
+        return upgradeRequired(allowanceExceededMessage(allowance.allowance, left));
     }
     const releaseClaims = async () => {
         const { error } = await admin.from("deletion_request_sends").delete().in("id", claimIds).is("sent_at", null);
@@ -128,7 +138,7 @@ export async function POST(req: NextRequest) {
 
     const { data: consent, error: consentError } = await admin
         .from("deletion_request_consents")
-        .insert({ user_id: user.id, consent_text: CONSENT_TEXT })
+        .insert({ user_id: user.id, consent_text: consentText(autoFollowUp) })
         .select("id")
         .single();
     if (consentError || !consent) {
@@ -156,6 +166,7 @@ export async function POST(req: NextRequest) {
             receiver_email: c.receiver,
             scheduled_send_at: times[i].toISOString(),
             consent_id: consent.id,
+            auto_follow_up: autoFollowUp,
             // A fresh request: clear anything left from an earlier one for this account
             send_claimed_at: null,
             send_attempts: 0,

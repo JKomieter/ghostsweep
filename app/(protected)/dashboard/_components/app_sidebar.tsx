@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { logout } from "@/utils/client-logout";
-import { Menu, X, LayoutDashboard, LogOut, Fingerprint, Users, Repeat, Mail, Wallet, Settings, CreditCard } from "lucide-react";
+import { Menu, X, LayoutDashboard, LogOut, Fingerprint, Users, Repeat, Mail, Wallet, Settings, CreditCard, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
@@ -23,6 +23,7 @@ const navGroups = [
             { label: "Subscriptions", href: "/dashboard/subscriptions", icon: Repeat },
             { label: "Newsletters", href: "/dashboard/newsletters", icon: Mail },
             { label: "Value Recovery", href: "/dashboard/value-recovery", icon: Wallet },
+            { label: "Ghost Report", href: "/dashboard/ghost-report", icon: FileText },
         ],
     },
     {

@@ -52,7 +52,6 @@ import type { EmailTrust } from "@/lib/playbook-trust";
 import { usePaywall, UpgradeRequiredError, throwIfUpgradeRequired } from "../upgrade_paywall";
 import SendRequestsDialog from "../deletion_requests/send_requests_dialog";
 import { blocksNewRequest } from "@/lib/deletion-send-policy";
-import { FREE_DELETION_REQUESTS_PER_MONTH } from "@/lib/plans";
 
 type DeletionPlaybook = {
     id: string;
@@ -94,6 +93,7 @@ type AccountDetails = {
     sender_connected: boolean;
     deletion_route: DeletionRoute;
     has_paid_access: boolean;
+    deletion_allowance: { kind: "monthly" | "pass" | "unlimited"; left: number | null; limit: number | null; auto_follow_up: boolean } | null;
     free_send_available: boolean;
     /** Feature flag: the v2 send flow (safety check, preview, consent, queued sends) */
     deletion_requests_v2: boolean;
@@ -598,7 +598,11 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                         {account.deletion_route === "send" && account.deletion_requests_v2 && (
                                             <p className="mt-2 text-sm text-foreground/60">
                                                 GhostSweep sends the request from your {account.email_provider === "outlook" ? "Outlook" : "Gmail"} and tracks the reply. {account.name} does the deletion.
-                                                {!account.has_paid_access && ` Free accounts get ${FREE_DELETION_REQUESTS_PER_MONTH} requests a month.`}
+                                                {account.deletion_allowance?.kind === "monthly" &&
+                                                    ` Free accounts get ${account.deletion_allowance.limit} requests a month; you have ${account.deletion_allowance.left} left.`}
+                                                {account.deletion_allowance?.kind === "pass" &&
+                                                    ` Your Buster Pass has ${account.deletion_allowance.left} of ${account.deletion_allowance.limit} requests left.`}
+                                                {account.deletion_allowance?.auto_follow_up && " If they don't confirm in time, Pro can follow up for you automatically."}
                                             </p>
                                         )}
                                         {account.deletion_route === "send" && !account.deletion_requests_v2 && account.free_send_available && (

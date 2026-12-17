@@ -1,18 +1,21 @@
-// The send queue's pacing (spacing, daily cap) and the free plan's monthly allowance.
+// The send queue's pacing (spacing, daily cap) and each plan's deletion request allowance.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
 const {
     scheduleSends,
-    freeRequestsLeft,
-    monthlyLimit,
+    deletionAllowance,
+    requestsLeft,
+    allowanceLimit,
+    allowanceSince,
+    allowanceExceededMessage,
     monthStartUtc,
     nextMonthStartUtc,
     blocksNewRequest,
     SEND_SPACING_SECONDS,
     DAILY_SEND_CAP,
 } = await import("../lib/deletion-send-policy.ts");
-const { FREE_DELETION_REQUESTS_PER_MONTH } = await import("../lib/plans.ts");
+const { FREE_DELETION_REQUESTS_PER_MONTH, BUSTER_DELETION_REQUESTS } = await import("../lib/plans.ts");
 
 const NOW = new Date("2026-12-17T10:00:00Z");
 const gaps = (times) => times.slice(1).map((t, i) => (t.getTime() - times[i].getTime()) / 1000);
@@ -59,14 +62,54 @@ test("late in the day, sends that cross midnight still respect spacing", () => {
     assert.deepEqual(gaps(times), [20]);
 });
 
-test("free plan: 3 requests a month; paid plans: unlimited", () => {
+test("free plan: 3 requests a month, counted from the 1st (UTC)", () => {
+    const now = new Date("2026-12-17T12:00:00Z");
+    const a = deletionAllowance("free", null, now);
     assert.equal(FREE_DELETION_REQUESTS_PER_MONTH, 3);
-    assert.equal(freeRequestsLeft(false, 0), 3);
-    assert.equal(freeRequestsLeft(false, 2), 1);
-    assert.equal(freeRequestsLeft(false, 5), 0);
-    assert.equal(freeRequestsLeft(true, 99), null);
-    assert.equal(monthlyLimit(false), 3);
-    assert.equal(monthlyLimit(true), null);
+    assert.equal(a.kind, "monthly");
+    assert.equal(allowanceLimit(a), 3);
+    assert.equal(allowanceSince(a).toISOString(), "2026-12-01T00:00:00.000Z");
+    assert.equal(a.resetsAt.toISOString(), "2027-01-01T00:00:00.000Z");
+    assert.equal(requestsLeft(a, 0), 3);
+    assert.equal(requestsLeft(a, 2), 1);
+    assert.equal(requestsLeft(a, 5), 0);
+});
+
+test("Buster Pass: 10 requests counted from the purchase; passes bought before the limit stay unlimited", () => {
+    const now = new Date("2026-12-17T12:00:00Z");
+    const a = deletionAllowance("buster", { last_payment_at: "2026-12-10T09:00:00Z" }, now);
+    assert.equal(BUSTER_DELETION_REQUESTS, 10);
+    assert.equal(a.kind, "pass");
+    assert.equal(allowanceLimit(a), 10);
+    assert.equal(allowanceSince(a).toISOString(), "2026-12-10T09:00:00.000Z");
+    assert.equal(requestsLeft(a, 4), 6);
+    assert.equal(requestsLeft(a, 12), 0);
+    // No payment date on record: everything counts
+    assert.equal(allowanceSince(deletionAllowance("buster", null, now)).getTime(), 0);
+
+    const grandfathered = deletionAllowance("buster", { last_payment_at: "2026-01-01T00:00:00Z", unlimited_deletion_requests: true }, now);
+    assert.equal(grandfathered.kind, "unlimited");
+    assert.equal(requestsLeft(grandfathered, 500), null);
+});
+
+test("Pro and Annual: unlimited", () => {
+    const now = new Date("2026-12-17T12:00:00Z");
+    for (const plan of ["pro", "sentinel"]) {
+        const a = deletionAllowance(plan, null, now);
+        assert.equal(a.kind, "unlimited");
+        assert.equal(allowanceLimit(a), null);
+        assert.equal(requestsLeft(a, 1000), null);
+    }
+});
+
+test("over the allowance: the message says what's left and what Pro adds", () => {
+    const now = new Date("2026-12-17T12:00:00Z");
+    const free = deletionAllowance("free", null, now);
+    assert.match(allowanceExceededMessage(free, 0), /used this month's 3 free deletion requests\. Pro sends as many/);
+    assert.match(allowanceExceededMessage(free, 1), /you have 1 left\. Untick some accounts/);
+    const pass = deletionAllowance("buster", { last_payment_at: "2026-12-10T00:00:00Z" }, now);
+    assert.match(allowanceExceededMessage(pass, 0), /used the 10 deletion requests in your Buster Pass/);
+    assert.match(allowanceExceededMessage(pass, 1), /has 1 deletion request left/);
 });
 
 test("the allowance resets on the 1st of each month (UTC)", () => {

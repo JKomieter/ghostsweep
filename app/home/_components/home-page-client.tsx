@@ -81,7 +81,7 @@ const FAQS = [
     },
     {
         q: "Can GhostSweep help me delete old accounts?",
-        a: "Yes. Every account shows how it gets deleted. When a company only accepts deletion requests by email, GhostSweep sends the request from your own Gmail or Outlook once you've checked and approved it. We track their reply, help you follow up if they go quiet, and you tell us when it's done. Free accounts get 3 requests a month; Buster and Pro are unlimited. When deletion happens on the company's website, you get the direct page and step-by-step instructions. You can track every deletion from your dashboard.",
+        a: "Yes. Every account shows how it gets deleted. When a company only accepts deletion requests by email, GhostSweep sends the request from your own Gmail or Outlook once you've checked and approved it. We track their reply, help you follow up if they go quiet, and you tell us when it's done. Free accounts get 3 requests a month, a Buster Pass includes 10, and Pro is unlimited, with automatic follow-ups. When deletion happens on the company's website, you get the direct page and step-by-step instructions. You can track every deletion from your dashboard.",
     },
     {
         q: "How does GhostSweep find hidden value in my inbox?",
@@ -874,12 +874,13 @@ function PlanButton({ href, primary, children }: { href: string; primary?: boole
 }
 
 function PricingSection() {
-    const [billing, setBilling] = useState<Billing>("annual");
+    // Monthly first: leading with the yearly total put people off
+    const [billing, setBilling] = useState<Billing>("monthly");
     const buster = PAID_PLANS.buster;
     const pro = billing === "annual" ? PAID_PLANS.sentinel : PAID_PLANS.pro;
     const proFeatures =
         billing === "annual"
-            ? [PAID_PLANS.pro.features[0], ...PAID_PLANS.sentinel.features.slice(1)]
+            ? [...PAID_PLANS.pro.features, ...PAID_PLANS.sentinel.features.slice(1)]
             : PAID_PLANS.pro.features;
 
     return (
@@ -916,7 +917,7 @@ function PricingSection() {
                         <div className="flex items-center justify-between gap-3">
                             <h3 className="text-sm font-medium text-foreground">Pro</h3>
                             <div role="radiogroup" aria-label="Billing period" className="inline-flex rounded-md border border-foreground/15 p-0.5 text-xs">
-                                {(["annual", "monthly"] as const).map((b) => (
+                                {(["monthly", "annual"] as const).map((b) => (
                                     <button
                                         key={b}
                                         type="button"
@@ -932,7 +933,7 @@ function PricingSection() {
                                 ))}
                             </div>
                         </div>
-                        <p className="mt-1 text-sm text-foreground/60">Ongoing monitoring and alerts.</p>
+                        <p className="mt-1 text-sm text-foreground/60">Unlimited deletions, automatic follow-ups and a monthly ghost report.</p>
                         <PlanPrice price={pro.price} period={pro.period} note={pro.note} />
                         <PlanFeatures items={proFeatures} />
                         <PlanButton primary href={`/login?mode=signup&plan=${billing}`}>{pro.cta}</PlanButton>

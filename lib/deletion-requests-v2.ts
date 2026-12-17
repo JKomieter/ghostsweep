@@ -154,17 +154,48 @@ export function toCandidate(
 /** The accounts (owned by userId) with everything eligibility needs. Ids the user doesn't own are left out. */
 export async function loadCandidates(supabase: SupabaseClient, userId: string, ids: string[]): Promise<Candidate[]> {
     if (ids.length === 0) return [];
+    const { sources, senders, existing } = await loadCandidateInputs(supabase, userId, ids);
+    const byId = new Map(sources.map((us) => [us.id, us]));
+    // Keep the order the user picked them in
+    return ids.filter((id) => byId.has(id)).map((id) => toCandidate(byId.get(id)!, senders, existing.get(id)));
+}
+
+/**
+ * How many of the user's accounts GhostSweep could send a deletion request for right now (a contact
+ * address we trust, a connected mailbox, nothing under way), leaving out `exclude`. Spam senders and
+ * accounts the user chose to keep don't count. Used for "You have 26 more accounts waiting".
+ */
+export async function countSendableAccounts(supabase: SupabaseClient, userId: string, exclude: string[] = []): Promise<number> {
+    const { sources, senders, existing } = await loadCandidateInputs(supabase, userId, null);
+    const skip = new Set(exclude);
+    return sources.filter((us) => !skip.has(us.id) && toCandidate(us, senders, existing.get(us.id)).eligible).length;
+}
+
+/** The accounts (all of the user's when ids is null), their mailboxes and existing requests. */
+async function loadCandidateInputs(supabase: SupabaseClient, userId: string, ids: string[] | null) {
+    let servicesQuery = supabase
+        .from("user_services")
+        .select(
+            "id, service_id, email, email_provider, last_seen_at, services(id, name, domain, category, logo_url, service_deletion_playbooks(deletion_email, verified_at, email_status))",
+        )
+        .eq("user_id", userId);
+    let requestsQuery = supabase.from("deletion_requests").select("user_service_id, status, deletion_method").eq("user_id", userId);
+    if (ids) {
+        servicesQuery = servicesQuery.in("id", ids);
+        requestsQuery = requestsQuery.in("user_service_id", ids);
+    } else {
+        servicesQuery = servicesQuery
+            .not("is_spam", "is", true)
+            .not("is_whitelisted", "is", true)
+            .or("status.is.null,status.neq.deleted")
+            .range(0, 4999);
+        requestsQuery = requestsQuery.range(0, 4999);
+    }
     const [services, gmail, outlook, requests] = await Promise.all([
-        supabase
-            .from("user_services")
-            .select(
-                "id, service_id, email, email_provider, last_seen_at, services(id, name, domain, category, logo_url, service_deletion_playbooks(deletion_email, verified_at, email_status))",
-            )
-            .eq("user_id", userId)
-            .in("id", ids),
+        servicesQuery,
         supabase.from("gmail_accounts").select("gmail_address").eq("user_id", userId),
         supabase.from("microsoft_accounts").select("outlook_address, send_scope_granted_at").eq("user_id", userId),
-        supabase.from("deletion_requests").select("user_service_id, status, deletion_method").eq("user_id", userId).in("user_service_id", ids),
+        requestsQuery,
     ]);
     if (services.error) throw services.error;
     if (gmail.error) throw gmail.error;
@@ -179,9 +210,7 @@ export async function loadCandidates(supabase: SupabaseClient, userId: string, i
         if (a.gmail_address) senders.set(String(a.gmail_address).toLowerCase(), { provider: "gmail", canSend: true });
     }
     const existing = new Map((requests.data ?? []).map((r) => [r.user_service_id as string, r]));
-    const byId = new Map((services.data as unknown as CandidateSource[]).map((us) => [us.id, us]));
-    // Keep the order the user picked them in
-    return ids.filter((id) => byId.has(id)).map((id) => toCandidate(byId.get(id)!, senders, existing.get(id)));
+    return { sources: services.data as unknown as CandidateSource[], senders, existing };
 }
 
 // ─── Safety check ──────────────────────────────────────────────
@@ -259,3 +288,10 @@ export function draftFor(c: Candidate, profile: Profile): DeletionEmail {
 
 /** The exact consent the user ticks; stored with each consent record. */
 export const CONSENT_TEXT = "I authorise GhostSweep to send these requests from my email on my behalf.";
+const AUTO_FOLLOW_UP_CONSENT =
+    " If a company hasn't confirmed by its deadline, I also authorise GhostSweep to send one follow-up in the same thread.";
+
+/** What the user agrees to when queueing. With automatic follow-ups (Pro), it covers the follow-up too. */
+export function consentText(autoFollowUp: boolean): string {
+    return autoFollowUp ? CONSENT_TEXT + AUTO_FOLLOW_UP_CONSENT : CONSENT_TEXT;
+}

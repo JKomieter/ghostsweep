@@ -71,11 +71,19 @@ function steps(r: DeletionRequestDetails): Step[] {
     }
     if (isV2(r) && r.status === "sent" && (r.follow_up_count ?? 0) === 0 && r.follow_up_due_at) {
         const due = new Date(r.follow_up_due_at).getTime() <= Date.now();
-        list.push({
-            label: due ? "Follow-up due" : `Follow-up ${formatDay(r.follow_up_due_at)}`,
-            detail: r.legal_due_at ? "their legal deadline to answer" : "if they haven't replied",
-            future: !due,
-        });
+        list.push(
+            r.auto_follow_up
+                ? {
+                      label: due ? "Sending the follow-up" : `Automatic follow-up ${formatDay(r.follow_up_due_at)}`,
+                      detail: "if they haven't confirmed by then",
+                      future: true,
+                  }
+                : {
+                      label: due ? "Follow-up due" : `Follow-up ${formatDay(r.follow_up_due_at)}`,
+                      detail: r.legal_due_at ? "their legal deadline to answer" : "if they haven't replied",
+                      future: !due,
+                  },
+        );
     }
     if (isV2(r) && r.status === "no_reply") list.push({ label: "No reply after the follow-up", at: r.no_reply_at });
     return list;

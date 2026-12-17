@@ -4,15 +4,18 @@ import { useQuery } from "@tanstack/react-query";
 import { X, ArrowRight, Loader2 } from "lucide-react";
 import { useState, useMemo } from "react";
 import { useCheckout } from "@/hooks/use-checkout";
-import { ANNUAL_MONTHLY_EQUIVALENT, PAID_PLANS, type PaidPlanId, type PlanResponse } from "@/lib/plans";
+import { ANNUAL_MONTHLY_EQUIVALENT, BUSTER_DELETION_REQUESTS, PAID_PLANS, type PaidPlanId, type PlanResponse } from "@/lib/plans";
 
 type PlanData = PlanResponse;
 
+// Pro monthly first and featured: the yearly total up front put people off
 const TEASER_PLANS: { id: PaidPlanId; blurb: string; featured?: boolean }[] = [
-    { id: "buster", blurb: "One payment, full cleanup." },
-    { id: "pro", blurb: "Unlimited scans & monitoring." },
-    { id: "sentinel", blurb: `Best value: just ${ANNUAL_MONTHLY_EQUIVALENT}.`, featured: true },
+    { id: "pro", blurb: "Unlimited deletions, follow-ups & monitoring.", featured: true },
+    { id: "buster", blurb: `One payment, ${BUSTER_DELETION_REQUESTS} deletion requests.` },
+    { id: "sentinel", blurb: `Pro for a year: just ${ANNUAL_MONTHLY_EQUIVALENT}.` },
 ];
+
+type ValueItem = { id: string; amount: number; type: string; service_name: string | null; locked: boolean };
 
 type OverviewData = {
     totalValue: number;
@@ -63,6 +66,19 @@ export default function FreemiumUpgradeTeaser() {
         },
     });
 
+    // The biggest finds, for the blurred preview: amounts show, where they are doesn't (withheld server-side)
+    const showValue = planData?.current_plan === "free" && (overviewData?.totalValue ?? 0) > 0;
+    const { data: valueData } = useQuery<{ values: ValueItem[] }>({
+        queryKey: ["value-recovery", "teaser"],
+        queryFn: async () => {
+            const res = await fetch("/api/dashboard/value-recovery?view=open&sort=value");
+            if (!res.ok) throw new Error("Failed to fetch values");
+            return res.json();
+        },
+        enabled: showValue,
+    });
+    const topFinds = (valueData?.values ?? []).filter((v) => v.amount > 0).slice(0, 3);
+
     // Check if dismissed from sessionStorage (derived, not effect-based)
     const isDismissedFromStorage = useMemo(() => {
         if (typeof window === "undefined" || !sweepData?.sweepId) return false;
@@ -107,9 +123,27 @@ export default function FreemiumUpgradeTeaser() {
                     {totalValue > 0 ? (
                         <>
                             <h2 className="mt-2 text-xl md:text-2xl font-medium text-foreground">
-                                <span className="font-mono tabular-nums">${totalValue.toLocaleString()}</span> in gift cards and rewards found. Unlock to claim it.
+                                We found <span className="font-mono tabular-nums">${totalValue.toLocaleString()}</span> in gift cards and credits. Unlock to see where.
                             </h2>
-                            <p className="mt-2 text-sm text-foreground/65 max-w-xl">
+                            {topFinds.length > 0 && (
+                                <ul className="mt-4 max-w-md divide-y divide-foreground/10 rounded-lg border border-foreground/10" aria-label="Your biggest finds">
+                                    {topFinds.map((v) => (
+                                        <li key={v.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                                            {v.locked || !v.service_name ? (
+                                                <span className="select-none blur-sm text-foreground/70" aria-label="Hidden until you upgrade">
+                                                    Hidden merchant name
+                                                </span>
+                                            ) : (
+                                                <span className="truncate text-foreground">{v.service_name}</span>
+                                            )}
+                                            <span className="font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
+                                                ${v.amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                            <p className="mt-3 text-sm text-foreground/65 max-w-xl">
                                 Upgrade to see where each one is and get every code. The Deep Audit also searches 5 years of email for more.
                             </p>
                         </>

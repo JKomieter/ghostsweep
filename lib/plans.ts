@@ -32,8 +32,15 @@ export const FREE_SUBSCRIPTION_PREVIEW = 5;
 /** Shadow profiles a free user can see. */
 export const FREE_SHADOW_PROFILE_PREVIEW = 5;
 
-/** Deletion requests GhostSweep sends for a free user each calendar month (UTC). Follow-ups don't count. Paid plans: unlimited. */
+/** Deletion requests GhostSweep sends for a free user each calendar month (UTC). Follow-ups don't count. */
 export const FREE_DELETION_REQUESTS_PER_MONTH = 3;
+
+/**
+ * Deletion requests included with each Buster Pass purchase (counted from the purchase). Pro and Annual:
+ * unlimited. Passes bought before this limit existed keep unlimited requests
+ * (user_subscriptions.unlimited_deletion_requests).
+ */
+export const BUSTER_DELETION_REQUESTS = 10;
 
 // Raw prices; the display strings below are built from these so nothing can drift
 const BUSTER_PRICE = 12.99;
@@ -82,7 +89,7 @@ export const PAID_PLANS: Record<PaidPlanId, PaidPlan> = {
             "Deep-web shadow profile search",
             "Downloadable PDF privacy report",
             "Deletion page, contact or step-by-step guide for every account",
-            "Unlimited email deletion requests, sent from your Gmail or Outlook and tracked",
+            `${BUSTER_DELETION_REQUESTS} email deletion requests, sent from your Gmail or Outlook and tracked`,
         ],
     },
     pro: {
@@ -92,11 +99,15 @@ export const PAID_PLANS: Record<PaidPlanId, PaidPlan> = {
         price: usd(PRO_MONTHLY_PRICE),
         period: "/mo",
         note: "Cancel anytime",
-        description: "Unlimited scans and always-on monitoring.",
+        description: "Unlimited deletions, automatic follow-ups and a monthly ghost report.",
         mode: "subscription",
         cta: "Start Pro Monthly",
         features: [
             "Everything in Buster, with unlimited scans",
+            "Unlimited email deletion requests",
+            "Automatic follow-ups when a company doesn't confirm",
+            "Deletion report (PDF): every request and reply, as proof",
+            "Monthly ghost report: new accounts, breaches, price rises and more",
             "Unlimited inbox connections",
             "Real-time breach alerts",
             "Weekly shadow web re-scan",
@@ -117,7 +128,6 @@ export const PAID_PLANS: Record<PaidPlanId, PaidPlan> = {
             "Everything in Pro Monthly",
             "Priority scan queue",
             "Gift card expiry alerts",
-            "Monthly privacy report (PDF)",
             "Priority deletion support",
         ],
     },
