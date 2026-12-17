@@ -70,6 +70,8 @@ type AccountRow = {
     risk_level: "high" | "medium" | "low";
     deletion_request: DeletionRequestInfo | null;
     deletion_route?: DeletionRoute;
+    /** Added from a password manager export rather than found in a mailbox */
+    from_password_manager?: boolean;
 };
 
 interface AccountsTableProps {
@@ -295,6 +297,9 @@ export default function AccountsTable({
                 const daysSince = row.original.days_since_last_seen;
 
                 if (!lastSeen) {
+                    if (row.original.from_password_manager) {
+                        return <span className="text-foreground/55 text-sm">Password manager</span>;
+                    }
                     return <span className="text-foreground/55 text-sm">Unknown</span>;
                 }
 

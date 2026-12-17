@@ -89,6 +89,8 @@ type AccountDetails = {
     status: string | null;
     email: string | null;
     email_provider: "gmail" | "outlook" | null;
+    /** Added from a password manager export rather than found in a mailbox */
+    from_password_manager?: boolean;
     sender_connected: boolean;
     deletion_route: DeletionRoute;
     has_paid_access: boolean;
@@ -435,7 +437,11 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                 <Separator className="bg-foreground/5" />
                                 <div className="flex justify-between items-center">
                                     <span className="text-foreground/50">Email Count</span>
-                                    <span className="text-foreground">{account.email_count} emails</span>
+                                    <span className="text-foreground">
+                                        {account.from_password_manager && !account.email_count
+                                            ? "Found in your password manager"
+                                            : `${account.email_count} emails`}
+                                    </span>
                                 </div>
                             </CardContent>
                         </Card>

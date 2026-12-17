@@ -14,6 +14,9 @@ import DeletionRequestsTable, {
     type DeletionRequestsResult,
 } from "../_components/user_services/service_tabs/deletion_requests_table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { KeyRound } from "lucide-react";
+import PasswordImportDialog from "../_components/accounts/password_import_dialog";
 
 type StatusFilter = "all" | "breached" | "unused" | "deleted";
 type SortOption = "risk" | "alphabetical" | "oldest";
@@ -37,6 +40,7 @@ function AccountsPageContent() {
     const [emailFilter, setEmailFilter] = useState(searchParams.get("email") || "all");
     const [whitelistedFilter, setWhitelistedFilter] = useState(searchParams.get("whitelisted") || "");
     const [deletionsPage, setDeletionsPage] = useState(1);
+    const [importOpen, setImportOpen] = useState(false);
     const [deletionsFilter, setDeletionsFilter] = useState<DeletionFilter>(() => {
         const f = searchParams.get("deletions");
         return f === "attention" || f === "open" || f === "done" ? f : "all";
@@ -96,7 +100,15 @@ function AccountsPageContent() {
     return (
         <div className="p-4 md:p-8 min-h-[calc(100vh-3.5rem)]">
             <div className="max-w-6xl mx-auto space-y-8">
-                <AccountsPageTitle />
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <AccountsPageTitle />
+                    {/* Accounts a scan can't find: ones that never emailed the user */}
+                    <Button variant="outline" size="sm" className="gap-2 self-start sm:self-auto" onClick={() => setImportOpen(true)}>
+                        <KeyRound className="h-4 w-4" />
+                        Import from password manager
+                    </Button>
+                </div>
+                <PasswordImportDialog open={importOpen} onOpenChange={setImportOpen} />
                 
                 {/* Privacy Score and Metrics */}
                 {!accountsResult && accountsStatus === "pending" && <AccountsOverviewSkeleton />}

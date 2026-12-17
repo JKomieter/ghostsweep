@@ -8,7 +8,7 @@ import { getThread, inboundSince, replyHeaders, type ThreadMessage } from "@/lib
 import { getConversation, getOutlookSender, GraphSendError, OutlookSenderError, sendOutlookFollowUp } from "@/lib/outlook-sender";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { buildFollowUpEmail, type Jurisdiction } from "@/lib/deletion-request-template";
-import { loadProfile } from "@/lib/deletion-requests-v2";
+import { loadOutlookAddresses, loadProfile, requestSenderProvider } from "@/lib/deletion-requests-v2";
 import { NextRequest, NextResponse } from "next/server";
 
 const ALLOWED_FOLLOWUP_STATUSES = ["sent", "received", "needs_verification", "in_progress"] as const;
@@ -197,7 +197,13 @@ export async function POST(req: NextRequest) {
 
     // v2 requests for accounts found in Outlook were sent from that Outlook address
     let sentFollowUp: { id: string | null };
-    if (isV2 && (userService as any).email_provider === "outlook") {
+    const provider = requestSenderProvider(
+        isV2 ? 2 : 1,
+        (userService as any).email_provider,
+        deletionRequest.sender_email,
+        isV2 ? await loadOutlookAddresses(supabase, user.id) : new Set(),
+    );
+    if (provider === "outlook") {
         const sent = await sendFromOutlook(supabase, user.id, deletionRequest, serviceName, followUpBody);
         if (sent instanceof NextResponse) return sent;
         sentFollowUp = sent;

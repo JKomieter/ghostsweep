@@ -4,6 +4,7 @@ import { emailTrust } from "@/lib/playbook-trust";
 import { deletionRoute } from "@/lib/deletion-route";
 import { getUserPlan } from "@/lib/entitlements";
 import { DELETION_REQUESTS_V2, isFeatureEnabled } from "@/lib/feature-flags";
+import { requestSenderProvider } from "@/lib/deletion-requests-v2";
 
 export async function GET(
   req: NextRequest,
@@ -27,6 +28,7 @@ export async function GET(
       status,
       email,
       email_provider,
+      source,
       is_spam,
       is_whitelisted,
       services!inner (
@@ -48,7 +50,7 @@ export async function GET(
   }
 
   // Check if user has breaches for this service
-  const [breachesRes, playbookRes, deletionRequestRes, gmailAccountsRes] = await Promise.all([
+  const [breachesRes, playbookRes, deletionRequestRes, gmailAccountsRes, outlookAccountsRes] = await Promise.all([
     supabase
       .from("user_breaches")
       .select(`
@@ -93,6 +95,11 @@ export async function GET(
       .from("gmail_accounts")
       .select("gmail_address")
       .eq("user_id", user.id),
+    // ...and Outlook ones (an account imported from a password manager can use either)
+    supabase
+      .from("microsoft_accounts")
+      .select("outlook_address")
+      .eq("user_id", user.id),
   ]);
 
   const userBreaches = breachesRes.data;
@@ -122,6 +129,13 @@ export async function GET(
   const deletionRequest = deletionRequestRes.data;
 
   const isBreached = (userBreaches?.length ?? 0) > 0;
+
+  // A sweep row knows its mailbox; one imported from a password manager has none, so match its address.
+  const address = userService.email?.toLowerCase() ?? null;
+  const isGmailAddress = !!address && (gmailAccountsRes.data ?? []).some((a) => a.gmail_address?.toLowerCase() === address);
+  const outlookAddresses = new Set((outlookAccountsRes.data ?? []).map((a) => String(a.outlook_address ?? "").toLowerCase()).filter(Boolean));
+  const mailboxProvider = userService.email_provider
+    ?? (isGmailAddress ? "gmail" : address && outlookAddresses.has(address) ? "outlook" : null);
 
   // Calculate days since last seen
   let daysSinceLastSeen: number | null = null;
@@ -160,7 +174,10 @@ export async function GET(
     last_seen_at: userService.last_seen_at,
     status: userService.status,
     email: userService.email,
-    email_provider: userService.email_provider ?? null,
+    // The mailbox this account's address belongs to (for an imported account, the connected one that matches)
+    email_provider: mailboxProvider,
+    // Added from a password manager export, not found in a mailbox
+    from_password_manager: userService.source === "password_manager" && !userService.email_provider,
     // True when this account's address is a connected Gmail mailbox, so GhostSweep can send from it
     deletion_route: deletionRoute(playbook, service?.domain),
     // Sending requests is a paid feature with one free send: the page says which applies
@@ -168,12 +185,7 @@ export async function GET(
     free_send_available: !plan.hasPaidAccess && !freeSendUsedAt,
     // Deletion requests v2 (feature flag): bulk sends with a safety check, preview and consent
     deletion_requests_v2: v2,
-    sender_connected:
-      userService.email_provider === "gmail" &&
-      !!userService.email &&
-      (gmailAccountsRes.data ?? []).some(
-        (a) => a.gmail_address?.toLowerCase() === userService.email!.toLowerCase()
-      ),
+    sender_connected: mailboxProvider === "gmail" && isGmailAddress,
     is_whitelisted: userService.is_whitelisted || false,
     days_since_last_seen: daysSinceLastSeen,
     risk_level: isBreached ? "high" : (daysSinceLastSeen && daysSinceLastSeen > 365 ? "medium" : "low"),
@@ -214,7 +226,7 @@ export async function GET(
       gmail_message_id: deletionRequest.gmail_message_id,
       flow_version: deletionRequest.flow_version,
       // v2 requests go out from the mailbox the account was found in: Gmail or Outlook
-      sender_provider: deletionRequest.flow_version === 2 && userService.email_provider === "outlook" ? "outlook" : "gmail",
+      sender_provider: requestSenderProvider(deletionRequest.flow_version, userService.email_provider, deletionRequest.sender_email, outlookAddresses),
       scheduled_send_at: deletionRequest.scheduled_send_at,
       send_error: deletionRequest.send_error,
       legal_due_at: deletionRequest.legal_due_at,

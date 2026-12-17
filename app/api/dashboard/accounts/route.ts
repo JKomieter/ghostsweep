@@ -40,6 +40,8 @@ export async function GET(req: NextRequest) {
         last_seen_at,
         status,
         email,
+        email_provider,
+        source,
         is_spam,
         is_whitelisted,
         services!inner (
@@ -261,6 +263,8 @@ export async function GET(req: NextRequest) {
       status: us.status,
       email: us.email,
       is_whitelisted: us.is_whitelisted || false,
+      // Added from a password manager export and not (yet) seen in any inbox
+      from_password_manager: us.source === "password_manager" && !us.email_provider,
       days_since_last_seen: daysSinceLastSeen,
       risk_level: isBreached ? "high" : (daysSinceLastSeen && daysSinceLastSeen > 365 ? "medium" : "low"),
       deletion_route: deletionRoute(firstPlaybook(service?.service_deletion_playbooks), service?.domain),
