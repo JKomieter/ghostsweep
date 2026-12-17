@@ -195,74 +195,87 @@ export async function POST(req: NextRequest) {
     const followUpNumber = (deletionRequest.follow_up_count ?? 0) + 1;
     const followUpBody = providedBody.trim();
 
-    // v2 requests for accounts found in Outlook were sent from that Outlook address
-    let sentFollowUp: { id: string | null };
-    const provider = requestSenderProvider(
-        isV2 ? 2 : 1,
-        (userService as any).email_provider,
-        deletionRequest.sender_email,
-        isV2 ? await loadOutlookAddresses(supabase, user.id) : new Set(),
-    );
-    if (provider === "outlook") {
-        const sent = await sendFromOutlook(supabase, user.id, deletionRequest, serviceName, followUpBody);
-        if (sent instanceof NextResponse) return sent;
-        sentFollowUp = sent;
-    } else {
-        let sender: { gmailAddress: string; accessToken: string };
-        try {
-            sender = await getGmailSender(supabase, user.id, deletionRequest.sender_email);
-        } catch (e) {
-            if (e instanceof GmailSenderError) {
-                return NextResponse.json({ error: e.message, code: e.code }, { status: 400 });
-            }
-            console.error("Failed to load Gmail sender:", e);
-            return NextResponse.json({ error: "Failed to load Gmail connection" }, { status: 500 });
-        }
-
-        // 6) Read the thread: don't nudge a service that has answered, and reply in-thread
-        let thread: ThreadMessage[] = [];
-        try {
-            if (deletionRequest.thread_id) thread = await getThread(sender.accessToken, deletionRequest.thread_id);
-        } catch (e) {
-            console.warn("Couldn't read deletion request thread, sending unthreaded:", e);
-        }
-        const seenUntil = Math.max(
-            Date.parse(deletionRequest.last_follow_up_at || deletionRequest.sent_at || "") || 0,
-            Date.parse(deletionRequest.last_reply_check_at || "") || 0,
+    // v2: take the follow-up before sending, so it can't go out twice: Pro's automatic follow-ups
+    // (ghostsweep-api) claim it the same way
+    if (isV2 && !(await claimV2FollowUp(supabase, deletionRequest.id, user.id))) {
+        return NextResponse.json({ error: "This request has already been followed up.", code: "ALREADY_FOLLOWED_UP" }, { status: 409 });
+    }
+    const outcome = await (async (): Promise<{ id: string | null } | NextResponse> => {
+        let sentFollowUp: { id: string | null };
+        // v2 requests for accounts found in Outlook were sent from that Outlook address
+        const provider = requestSenderProvider(
+            isV2 ? 2 : 1,
+            (userService as any).email_provider,
+            deletionRequest.sender_email,
+            isV2 ? await loadOutlookAddresses(supabase, user.id) : new Set(),
         );
-        if (inboundSince(thread, sender.gmailAddress, seenUntil).length > 0) {
-            return NextResponse.json(
-                { error: `${serviceName} has replied. Check your inbox before following up.`, code: "SERVICE_REPLIED" },
-                { status: 409 }
-            );
-        }
-        const reply = thread.length
-            ? replyHeaders(thread)
-            : { subject: `Follow-up: Data deletion request (${serviceName})`, inReplyTo: undefined, references: undefined };
+        if (provider === "outlook") {
+            const sent = await sendFromOutlook(supabase, user.id, deletionRequest, serviceName, followUpBody);
+            if (sent instanceof NextResponse) return sent;
+            sentFollowUp = sent;
+        } else {
+            let sender: { gmailAddress: string; accessToken: string };
+            try {
+                sender = await getGmailSender(supabase, user.id, deletionRequest.sender_email);
+            } catch (e) {
+                if (e instanceof GmailSenderError) {
+                    return NextResponse.json({ error: e.message, code: e.code }, { status: 400 });
+                }
+                console.error("Failed to load Gmail sender:", e);
+                return NextResponse.json({ error: "Failed to load Gmail connection" }, { status: 500 });
+            }
 
-        // 7) Send the follow-up
-        try {
-            sentFollowUp = await sendEmail({
-                accessToken: sender.accessToken,
-                from: sender.gmailAddress,
-                to: deletionRequest.receiver_email, // whoever received the original request
-                subject: reply.subject,
-                body: followUpBody,
-                threadId: thread.length ? deletionRequest.thread_id : undefined,
-                inReplyTo: reply.inReplyTo,
-                references: reply.references,
-            });
-        } catch (e: any) {
-            if (e instanceof GmailSendError && (e.status === 401 || e.status === 403)) {
+            // 6) Read the thread: don't nudge a service that has answered, and reply in-thread
+            let thread: ThreadMessage[] = [];
+            try {
+                if (deletionRequest.thread_id) thread = await getThread(sender.accessToken, deletionRequest.thread_id);
+            } catch (e) {
+                console.warn("Couldn't read deletion request thread, sending unthreaded:", e);
+            }
+            const seenUntil = Math.max(
+                Date.parse(deletionRequest.last_follow_up_at || deletionRequest.sent_at || "") || 0,
+                Date.parse(deletionRequest.last_reply_check_at || "") || 0,
+            );
+            if (inboundSince(thread, sender.gmailAddress, seenUntil).length > 0) {
                 return NextResponse.json(
-                    { error: `Reconnect ${sender.gmailAddress} to give GhostSweep permission to send.`, code: "RECONNECT_GMAIL" },
-                    { status: 400 }
+                    { error: `${serviceName} has replied. Check your inbox before following up.`, code: "SERVICE_REPLIED" },
+                    { status: 409 }
                 );
             }
-            console.error("sendEmail failed:", e);
-            return NextResponse.json({ error: "Failed to send follow-up email" }, { status: 500 });
+            const reply = thread.length
+                ? replyHeaders(thread)
+                : { subject: `Follow-up: Data deletion request (${serviceName})`, inReplyTo: undefined, references: undefined };
+
+            // 7) Send the follow-up
+            try {
+                sentFollowUp = await sendEmail({
+                    accessToken: sender.accessToken,
+                    from: sender.gmailAddress,
+                    to: deletionRequest.receiver_email, // whoever received the original request
+                    subject: reply.subject,
+                    body: followUpBody,
+                    threadId: thread.length ? deletionRequest.thread_id : undefined,
+                    inReplyTo: reply.inReplyTo,
+                    references: reply.references,
+                });
+            } catch (e: any) {
+                if (e instanceof GmailSendError && (e.status === 401 || e.status === 403)) {
+                    return NextResponse.json(
+                        { error: `Reconnect ${sender.gmailAddress} to give GhostSweep permission to send.`, code: "RECONNECT_GMAIL" },
+                        { status: 400 }
+                    );
+                }
+                console.error("sendEmail failed:", e);
+                return NextResponse.json({ error: "Failed to send follow-up email" }, { status: 500 });
+            }
         }
+        return sentFollowUp;
+    })();
+    if (outcome instanceof NextResponse) {
+        if (isV2) await releaseV2FollowUp(supabase, deletionRequest.id, user.id);
+        return outcome;
     }
+    const sentFollowUp = outcome;
 
     // 8) Update deletion request
     const now = new Date().toISOString();
@@ -359,4 +372,33 @@ async function sendFromOutlook(
         console.error("Outlook follow-up failed:", e);
         return NextResponse.json({ error: "Failed to send follow-up email" }, { status: 500 });
     }
+}
+
+/** Take a v2 request's one follow-up (only while it's still "sent" with none). False when it's already taken. */
+async function claimV2FollowUp(supabase: any, id: string, userId: string): Promise<boolean> {
+    const now = new Date().toISOString();
+    const { data, error } = await supabase
+        .from("deletion_requests")
+        .update({ follow_up_count: 1, last_follow_up_at: now, updated_at: now })
+        .eq("id", id)
+        .eq("user_id", userId)
+        .eq("status", "sent")
+        .eq("follow_up_count", 0)
+        .select("id");
+    if (error) {
+        console.error("Couldn't claim the follow-up:", error);
+        return false;
+    }
+    return (data ?? []).length === 1;
+}
+
+/** Nothing was sent: give the follow-up back. */
+async function releaseV2FollowUp(supabase: any, id: string, userId: string) {
+    const { error } = await supabase
+        .from("deletion_requests")
+        .update({ follow_up_count: 0, last_follow_up_at: null, updated_at: new Date().toISOString() })
+        .eq("id", id)
+        .eq("user_id", userId)
+        .eq("follow_up_count", 1);
+    if (error) console.error("Couldn't release the follow-up claim:", error);
 }

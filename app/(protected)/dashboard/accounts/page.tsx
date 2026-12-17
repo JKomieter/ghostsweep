@@ -16,6 +16,7 @@ import DeletionRequestsTable, {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { KeyRound } from "lucide-react";
+import DeletionReportButton from "../_components/deletion_requests/deletion_report_button";
 import PasswordImportDialog from "../_components/accounts/password_import_dialog";
 
 type StatusFilter = "all" | "breached" | "unused" | "deleted";
@@ -169,6 +170,9 @@ function AccountsPageContent() {
                     </TabsContent>
 
                     <TabsContent value="deletions" className="space-y-6">
+                        <div className="flex justify-end">
+                            <DeletionReportButton />
+                        </div>
                         {(deletionRequestsResult || deletionRequestsStatus === "pending") && (
                             <DeletionRequestsTable
                                 deletionRequestsResult={deletionRequestsResult}

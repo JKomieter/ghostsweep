@@ -45,8 +45,22 @@ type PreviewAccount = {
 type Preview = {
     accounts: PreviewAccount[];
     profile: { full_name: string | null; country: string | null; region: string | null; jurisdiction_label: string };
-    plan: { has_paid_access: boolean; free_left: number | null; monthly_limit: number | null; resets_at: string };
+    plan: {
+        plan: "free" | "buster" | "pro" | "sentinel";
+        has_paid_access: boolean;
+        /** "monthly" (Free), "pass" (Buster), "unlimited" (Pro) */
+        allowance: "monthly" | "pass" | "unlimited";
+        /** Requests left; null when unlimited */
+        left: number | null;
+        limit: number | null;
+        resets_at: string | null;
+        /** Other accounts ready for a request (limited plans only) */
+        more_waiting: number | null;
+        /** Pro: GhostSweep sends the follow-up itself */
+        auto_follow_up: boolean;
+    };
     consent_text: string;
+    consent_text_auto_follow_up: string | null;
 };
 
 type Step = "check" | "preview" | "confirm";
@@ -176,6 +190,7 @@ export default function SendRequestsDialog({
     const [included, setIncluded] = React.useState<Set<string>>(new Set());
     const [drafts, setDrafts] = React.useState<Record<string, { subject: string; body: string }>>({});
     const [consent, setConsent] = React.useState(false);
+    const [autoFollowUp, setAutoFollowUp] = React.useState(true);
     const [editingLocation, setEditingLocation] = React.useState(false);
 
     // Seed from each fresh preview (not on every render); reset when the dialog closes
@@ -197,6 +212,7 @@ export default function SendRequestsDialog({
             setIncluded(new Set());
             setDrafts({});
             setConsent(false);
+            setAutoFollowUp(true);
             setEditingLocation(false);
         }
     }
@@ -204,8 +220,11 @@ export default function SendRequestsDialog({
     const data = preview.data;
     const accounts = data?.accounts ?? [];
     const chosen = accounts.filter((a) => a.eligible && included.has(a.user_service_id));
-    const freeLeft = data?.plan.free_left ?? null;
-    const overLimit = freeLeft !== null && chosen.length > freeLeft;
+    const left = data?.plan.left ?? null;
+    const overLimit = left !== null && chosen.length > left;
+    const useAutoFollowUp = !!data?.plan.auto_follow_up && autoFollowUp;
+    // Accounts that won't get a request on this plan: the ones ticked over the limit, plus the rest waiting
+    const waiting = left === null ? 0 : Math.max(0, chosen.length - left) + (data?.plan.more_waiting ?? 0);
 
     const queue = useMutation({
         mutationFn: async () => {
@@ -214,6 +233,7 @@ export default function SendRequestsDialog({
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     consent,
+                    auto_follow_up: useAutoFollowUp,
                     requests: chosen.map((a) => ({ user_service_id: a.user_service_id, ...drafts[a.user_service_id] })),
                 }),
             });
@@ -228,7 +248,7 @@ export default function SendRequestsDialog({
             if ("upgrade" in result) {
                 toast.error(result.message);
                 onOpenChange(false);
-                openPaywall("generic");
+                openPaywall("deletions");
                 return;
             }
             if ("stale" in result) {
@@ -301,19 +321,31 @@ export default function SendRequestsDialog({
                     </div>
                 ) : step === "check" ? (
                     <div className="space-y-4">
-                        {data?.plan.free_left !== null && data?.plan.free_left !== undefined && (
+                        {data && data.plan.left !== null && (
                             <div className={cn(
                                 "rounded-lg border p-3 text-sm",
-                                overLimit ? "border-amber-500/30 bg-amber-500/5" : "border-foreground/10 bg-foreground/[0.02]",
+                                overLimit || data.plan.left === 0 ? "border-amber-500/30 bg-amber-500/5" : "border-foreground/10 bg-foreground/[0.02]",
                             )}>
                                 <p className="text-foreground/80">
-                                    Free plan: {plural(data.plan.free_left, "request")} left this month (resets {formatDay(data.plan.resets_at)}).
-                                    {overLimit && ` Untick ${chosen.length - data.plan.free_left} or upgrade for unlimited requests.`}
+                                    {data.plan.allowance === "pass"
+                                        ? `Buster Pass: ${plural(data.plan.left, "request")} left of ${data.plan.limit}.`
+                                        : `Free plan: ${plural(data.plan.left, "request")} left this month${data.plan.resets_at ? ` (resets ${formatDay(data.plan.resets_at)})` : ""}.`}
+                                    {overLimit && ` Untick ${chosen.length - data.plan.left}, or upgrade to Pro for unlimited requests.`}
                                 </p>
-                                {overLimit && (
-                                    <Button size="sm" className="mt-2" onClick={() => { onOpenChange(false); openPaywall("generic"); }}>
-                                        Upgrade for unlimited requests
-                                    </Button>
+                                {(overLimit || data.plan.left === 0 || waiting > 0) && (
+                                    <div className="mt-2 space-y-2">
+                                        {waiting > 0 && (
+                                            <p className="font-medium text-foreground">
+                                                You have {plural(waiting, "more account")} waiting for a deletion request.
+                                            </p>
+                                        )}
+                                        <p className="text-foreground/65">
+                                            Pro sends as many as you need and follows up automatically when a company goes quiet.
+                                        </p>
+                                        <Button size="sm" onClick={() => { onOpenChange(false); openPaywall("deletions"); }}>
+                                            Upgrade to Pro for unlimited requests
+                                        </Button>
+                                    </div>
                                 )}
                             </div>
                         )}
@@ -462,9 +494,20 @@ export default function SendRequestsDialog({
                             We send about {Math.round(60 / SEND_SPACING_SECONDS)} a minute from the email address each account uses, never all at once.
                             You&apos;ll see each one in your Sent folder. We read only the reply threads of these emails to tell you when a company answers.
                         </p>
+                        {data?.plan.auto_follow_up && (
+                            <label className="flex items-start gap-3 rounded-lg border border-foreground/10 p-3 text-sm">
+                                <Checkbox className="mt-0.5" checked={autoFollowUp} onCheckedChange={(v) => { setAutoFollowUp(!!v); setConsent(false); }} />
+                                <span>
+                                    <span className="font-medium text-foreground">Follow up automatically</span>
+                                    <span className="block text-foreground/60">
+                                        If a company hasn&apos;t confirmed by its deadline, we send one follow-up in the same thread. Untick to check it yourself first.
+                                    </span>
+                                </span>
+                            </label>
+                        )}
                         <label className="flex items-start gap-3 rounded-lg border border-foreground/10 p-3 text-sm">
                             <Checkbox className="mt-0.5" checked={consent} onCheckedChange={(v) => setConsent(!!v)} />
-                            <span>{data?.consent_text}</span>
+                            <span>{useAutoFollowUp ? data?.consent_text_auto_follow_up : data?.consent_text}</span>
                         </label>
                         <div className="flex justify-between gap-3">
                             <Button variant="ghost" onClick={() => setStep("preview")} disabled={queue.isPending}>Back</Button>

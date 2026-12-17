@@ -1,7 +1,7 @@
-// How deletion requests (v2) are paced and limited: the free plan's monthly allowance, spacing between
+// How deletion requests (v2) are paced and limited: each plan's allowance, spacing between
 // sends, and a daily cap per user, so a mailbox never fires off a burst of legal emails at once.
 // Pure functions, shared by the queue route and its tests. Safe for client components.
-import { FREE_DELETION_REQUESTS_PER_MONTH } from "@/lib/plans";
+import { BUSTER_DELETION_REQUESTS, FREE_DELETION_REQUESTS_PER_MONTH, type PlanId } from "@/lib/plans";
 
 /** Seconds between two sends from one user: 3 a minute. */
 export const SEND_SPACING_SECONDS = 20;
@@ -27,15 +27,47 @@ function utcDayStart(d: Date): number {
     return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
 }
 
-/** Free requests left this month; null means unlimited (paid plans). */
-export function freeRequestsLeft(hasPaidAccess: boolean, usedThisMonth: number): number | null {
-    if (hasPaidAccess) return null;
-    return Math.max(0, FREE_DELETION_REQUESTS_PER_MONTH - usedThisMonth);
+/**
+ * How many deletion requests a user may send, and from when they're counted:
+ * - Free: FREE_DELETION_REQUESTS_PER_MONTH each UTC month
+ * - Buster Pass: BUSTER_DELETION_REQUESTS from the purchase (buying another pass starts a new 10).
+ *   Passes bought before the limit existed are unlimited.
+ * - Pro and Annual: unlimited
+ */
+export type DeletionAllowance =
+    | { kind: "unlimited" }
+    | { kind: "monthly"; limit: number; since: Date; resetsAt: Date }
+    | { kind: "pass"; limit: number; since: Date };
+
+export type AllowanceSubscription = {
+    last_payment_at?: string | null;
+    unlimited_deletion_requests?: boolean | null;
+} | null | undefined;
+
+export function deletionAllowance(plan: PlanId, row: AllowanceSubscription, now: Date): DeletionAllowance {
+    if (plan === "pro" || plan === "sentinel") return { kind: "unlimited" };
+    if (plan === "buster") {
+        if (row?.unlimited_deletion_requests) return { kind: "unlimited" };
+        const paid = row?.last_payment_at ? new Date(row.last_payment_at) : null;
+        return { kind: "pass", limit: BUSTER_DELETION_REQUESTS, since: paid && !isNaN(paid.getTime()) ? paid : new Date(0) };
+    }
+    return { kind: "monthly", limit: FREE_DELETION_REQUESTS_PER_MONTH, since: monthStartUtc(now), resetsAt: nextMonthStartUtc(now) };
 }
 
-/** The monthly limit to claim against: null (unlimited) for paid plans. */
-export function monthlyLimit(hasPaidAccess: boolean): number | null {
-    return hasPaidAccess ? null : FREE_DELETION_REQUESTS_PER_MONTH;
+/** Requests left under an allowance, given how many were sent since it started; null means unlimited. */
+export function requestsLeft(allowance: DeletionAllowance, used: number): number | null {
+    if (allowance.kind === "unlimited") return null;
+    return Math.max(0, allowance.limit - used);
+}
+
+/** The limit to claim against (claim_deletion_sends): null when unlimited. */
+export function allowanceLimit(allowance: DeletionAllowance): number | null {
+    return allowance.kind === "unlimited" ? null : allowance.limit;
+}
+
+/** When the count starts: the claim function counts initial sends from here. */
+export function allowanceSince(allowance: DeletionAllowance): Date {
+    return allowance.kind === "unlimited" ? new Date(0) : allowance.since;
 }
 
 /**
@@ -72,4 +104,21 @@ export function blocksNewRequest(row: { status: string | null; deletion_method: 
     if (!row) return false;
     if (["queued", "sent", "received", "needs_verification", "completed"].includes(row.status ?? "")) return true;
     return row.status === "in_progress" && row.deletion_method === "email";
+}
+
+/**
+ * Why a batch can't be queued on a limited plan, and what upgrading gets. `left` is what the allowance has
+ * left (0 when it's used up).
+ */
+export function allowanceExceededMessage(allowance: DeletionAllowance, left: number): string {
+    if (allowance.kind === "unlimited") return "";
+    const pro = "Pro sends as many as you need, with automatic follow-ups.";
+    if (allowance.kind === "pass") {
+        return left === 0
+            ? `You've used the ${allowance.limit} deletion requests in your Buster Pass. ${pro}`
+            : `Your Buster Pass has ${left} deletion request${left === 1 ? "" : "s"} left. Untick some accounts, or upgrade to Pro for unlimited requests.`;
+    }
+    return left === 0
+        ? `You've used this month's ${allowance.limit} free deletion requests. ${pro}`
+        : `Free accounts get ${allowance.limit} deletion requests a month and you have ${left} left. Untick some accounts, or upgrade to Pro for unlimited requests.`;
 }

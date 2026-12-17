@@ -141,11 +141,11 @@ export default async function BillingPage({ searchParams }: PageProps) {
                                 {isBuster && (
                                     <div className="mt-4 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-4 space-y-2">
                                         <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                                            Want unlimited scans &amp; real-time monitoring?
+                                            Want unlimited deletions &amp; scans?
                                         </p>
                                         <p className="text-xs text-foreground/50">
                                             Upgrade to {PAID_PLANS.pro.name} ({PAID_PLANS.pro.price}{PAID_PLANS.pro.period}) or {PAID_PLANS.sentinel.name} ({PAID_PLANS.sentinel.price}{PAID_PLANS.sentinel.period}) for
-                                            unlimited scans and continuous protection.
+                                            unlimited deletion requests with automatic follow-ups, unlimited scans, and a monthly ghost report.
                                         </p>
                                         <div className="flex gap-2 pt-1 flex-wrap">
                                             <Link

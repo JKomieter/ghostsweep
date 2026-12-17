@@ -3,14 +3,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
-import { getUserPlan } from "@/lib/entitlements";
+import { loadDeletionAllowance } from "@/lib/entitlements";
 import { DELETION_REQUESTS_V2, isFeatureEnabled } from "@/lib/feature-flags";
 import { VALUE_TOTAL_COLUMNS } from "@/lib/found-values";
 import { JURISDICTION_LABEL, jurisdictionFor } from "@/lib/deletion-request-template";
-import { MAX_REQUESTS_PER_BATCH, freeRequestsLeft, monthStartUtc, nextMonthStartUtc } from "@/lib/deletion-send-policy";
-import { FREE_DELETION_REQUESTS_PER_MONTH } from "@/lib/plans";
+import { MAX_REQUESTS_PER_BATCH } from "@/lib/deletion-send-policy";
 import {
-    CONSENT_TEXT,
+    consentText,
+    countSendableAccounts,
     draftFor,
     loadCandidates,
     loadProfile,
@@ -46,18 +46,18 @@ export async function POST(req: NextRequest) {
 
     const now = new Date();
     try {
-        const [candidates, profile, { hasPaidAccess }, used] = await Promise.all([
+        const [candidates, profile, allowance] = await Promise.all([
             loadCandidates(supabase, user.id, ids),
             loadProfile(supabase, user.id),
-            getUserPlan(supabase, user.id),
-            admin
-                .from("deletion_request_sends")
-                .select("id", { count: "exact", head: true })
-                .eq("user_id", user.id)
-                .eq("kind", "initial")
-                .gte("created_at", monthStartUtc(now).toISOString()),
+            loadDeletionAllowance(supabase, user.id, now),
         ]);
-        if (used.error) throw used.error;
+        // On a limited plan, how many other accounts are ready for a request: the reason to upgrade
+        const moreWaiting =
+            allowance.left === null ? null : await countSendableAccounts(supabase, user.id, ids).catch((e) => {
+                console.error("Couldn't count accounts waiting for a request:", e);
+                return null;
+            });
+        const autoFollowUp = allowance.plan === "pro" || allowance.plan === "sentinel";
 
         const serviceIds = [...new Set(candidates.map((c) => c.service_id).filter((s): s is string => !!s))];
         const { data: values, error: valuesError } = serviceIds.length
@@ -89,12 +89,19 @@ export async function POST(req: NextRequest) {
             })),
             profile: { ...profile, jurisdiction, jurisdiction_label: JURISDICTION_LABEL[jurisdiction] },
             plan: {
-                has_paid_access: hasPaidAccess,
-                free_left: freeRequestsLeft(hasPaidAccess, used.count ?? 0),
-                monthly_limit: hasPaidAccess ? null : FREE_DELETION_REQUESTS_PER_MONTH,
-                resets_at: nextMonthStartUtc(now).toISOString(),
+                plan: allowance.plan,
+                has_paid_access: allowance.hasPaidAccess,
+                // "monthly" (Free), "pass" (Buster), "unlimited" (Pro, and passes bought before the limit)
+                allowance: allowance.allowance.kind,
+                left: allowance.left,
+                limit: allowance.allowance.kind === "unlimited" ? null : allowance.allowance.limit,
+                resets_at: allowance.allowance.kind === "monthly" ? allowance.allowance.resetsAt.toISOString() : null,
+                more_waiting: moreWaiting,
+                // Pro: GhostSweep sends the follow-up itself if the company hasn't confirmed by the deadline
+                auto_follow_up: autoFollowUp,
             },
-            consent_text: CONSENT_TEXT,
+            consent_text: consentText(false),
+            consent_text_auto_follow_up: autoFollowUp ? consentText(true) : null,
         });
     } catch (e) {
         console.error("Deletion request preview failed:", e);

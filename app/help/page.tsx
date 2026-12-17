@@ -1,7 +1,7 @@
 // app/help/page.tsx
 import Link from "next/link"
 import { ShieldCheck, Mail, HelpCircle, AlertTriangle, Lock } from "lucide-react"
-import { BUSTER_SCAN_CREDITS, FREE_ACCOUNT_PREVIEW, PAID_PLANS, scanCreditsLabel } from "@/lib/plans"
+import { BUSTER_DELETION_REQUESTS, BUSTER_SCAN_CREDITS, FREE_ACCOUNT_PREVIEW, FREE_DELETION_REQUESTS_PER_MONTH, PAID_PLANS, scanCreditsLabel } from "@/lib/plans"
 
 export default function HelpPage() {
     return (
@@ -205,7 +205,10 @@ export default function HelpPage() {
                                 unlocks everything for a one-off cleanup and includes{" "}
                                 {scanCreditsLabel(BUSTER_SCAN_CREDITS)}. {PAID_PLANS.pro.name} ({PAID_PLANS.pro.price}
                                 {PAID_PLANS.pro.period}) and {PAID_PLANS.sentinel.name} ({PAID_PLANS.sentinel.price}
-                                {PAID_PLANS.sentinel.period}) add unlimited scans and ongoing monitoring.
+                                {PAID_PLANS.sentinel.period}) add unlimited scans and ongoing monitoring. Email deletion requests: Free
+                                includes {FREE_DELETION_REQUESTS_PER_MONTH} a month and the {PAID_PLANS.buster.name}{" "}
+                                {BUSTER_DELETION_REQUESTS}; Pro is unlimited, follows up automatically when a company
+                                goes quiet, and adds a PDF deletion report and a monthly ghost report.
                             </p>
                         </div>
                         <div>

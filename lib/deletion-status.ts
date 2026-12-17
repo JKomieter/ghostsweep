@@ -42,6 +42,8 @@ export type DeletionRequestState = {
     last_reply_snippet?: string | null;
     /** v2: the mailbox it's sent from (null/undefined: Gmail, as every v1 request was). */
     sender_provider?: "gmail" | "outlook" | null;
+    /** v2, Pro: GhostSweep sends the follow-up itself when it's due (false once the user isn't on Pro). */
+    auto_follow_up?: boolean | null;
 };
 
 /** "Gmail" or "Outlook": the mailbox a request goes out from, for copy like "from your Gmail". */
@@ -89,6 +91,7 @@ export function daysWaiting(r: Pick<DeletionRequestState, "sent_at">, now = new 
 export function followUpDue(r: DeletionRequestState, now = new Date()) {
     return (
         isV2(r) &&
+        !r.auto_follow_up &&
         r.status === "sent" &&
         (r.follow_up_count ?? 0) === 0 &&
         !!r.follow_up_due_at &&

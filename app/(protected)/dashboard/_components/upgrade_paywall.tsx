@@ -10,7 +10,7 @@ import { useCheckout } from "@/hooks/use-checkout";
 import { CHECKOUT_REASSURANCE, FREE_ACCOUNT_PREVIEW, PAID_PLANS, type PaidPlanId, type PlanResponse } from "@/lib/plans";
 import { trackFunnel } from "@/lib/analytics";
 
-export type PaywallReason = "report" | "accounts" | "value" | "generic";
+export type PaywallReason = "report" | "accounts" | "value" | "deletions" | "ghost_report" | "generic";
 
 const COPY: Record<PaywallReason, { title: string; subtitle: string }> = {
     report: {
@@ -25,6 +25,14 @@ const COPY: Record<PaywallReason, { title: string; subtitle: string }> = {
     value: {
         title: "Claim the gift cards and rewards in your inbox",
         subtitle: "Unlock every code, PIN and redemption link your scan found.",
+    },
+    deletions: {
+        title: "Delete every account, not just a few",
+        subtitle: "Pro sends unlimited deletion requests from your own Gmail or Outlook, follows up automatically when a company goes quiet, and gives you a PDF record of every request.",
+    },
+    ghost_report: {
+        title: "Get your monthly ghost report",
+        subtitle: "Each month, Pro shows what's new: accounts found since your last scan, new breaches, subscription price rises, gift cards about to expire, and deletions confirmed.",
     },
     generic: {
         title: "Finish cleaning up your digital footprint",
@@ -161,6 +169,14 @@ function UpgradePaywall({ reason, onClose }: { reason: PaywallReason | null; onC
                 )}
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {/* Pro first: it's the plan with unlimited deletions, and the monthly price reads easier than a yearly total */}
+                    <PlanCard
+                        planId="pro"
+                        featured
+                        cta={`${PAID_PLANS.pro.cta} — ${PAID_PLANS.pro.price}${PAID_PLANS.pro.period}`}
+                        onSelect={startCheckout}
+                        pendingPlan={pendingPlan}
+                    />
                     {ownsBuster ? (
                         <PlanCard
                             planId="sentinel"
@@ -176,13 +192,6 @@ function UpgradePaywall({ reason, onClose }: { reason: PaywallReason | null; onC
                             pendingPlan={pendingPlan}
                         />
                     )}
-                    <PlanCard
-                        planId="pro"
-                        featured
-                        cta={`${PAID_PLANS.pro.cta} — ${PAID_PLANS.pro.price}${PAID_PLANS.pro.period}`}
-                        onSelect={startCheckout}
-                        pendingPlan={pendingPlan}
-                    />
                 </div>
 
                 {!ownsBuster && (

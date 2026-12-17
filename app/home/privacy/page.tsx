@@ -239,6 +239,11 @@ export default function PrivacyPolicyPage() {
                                     </li>
                                     <li>Sweep history (status, progress, timestamps).</li>
                                     <li>
+                                        Subscription price changes we spot between renewal
+                                        emails, and (on Pro) your monthly ghost reports: names,
+                                        counts and amounts, never email content.
+                                    </li>
+                                    <li>
                                         If you import a password manager export: the website
                                         domains and any email-address usernames in it. Your
                                         browser reads the file; the file itself, passwords,

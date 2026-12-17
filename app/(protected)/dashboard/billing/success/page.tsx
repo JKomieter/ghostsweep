@@ -200,7 +200,7 @@ export default async function SuccessPage({
                                 </li>
                                 <li className="flex items-start gap-2">
                                     <span className="mt-0.5 inline-block h-1.5 w-1.5 rounded-full bg-emerald-400/80" />
-                                    Use deletion guides, then enable auto follow-ups + status tracking.
+                                    Tick the accounts you don&apos;t use and send deletion requests: we send them from your inbox and track the replies.
                                 </li>
                                 <li className="flex items-start gap-2">
                                     <span className="mt-0.5 inline-block h-1.5 w-1.5 rounded-full bg-emerald-400/80" />
