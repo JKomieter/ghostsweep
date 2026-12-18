@@ -5,15 +5,16 @@ import { useQuery } from "@tanstack/react-query";
 import { X, ArrowRight, Loader2 } from "lucide-react";
 import { useState, useMemo } from "react";
 import { useCheckout } from "@/hooks/use-checkout";
-import { ANNUAL_MONTHLY_EQUIVALENT, BUSTER_DELETION_REQUESTS, PAID_PLANS, type PaidPlanId, type PlanResponse } from "@/lib/plans";
+import { ANNUAL_MONTHLY_EQUIVALENT, ANNUAL_SAVINGS_PERCENT, BUSTER_DELETION_REQUESTS, PAID_PLANS, type PaidPlanId, type PlanResponse } from "@/lib/plans";
+import { scanHeadline } from "@/lib/scan-pitch";
 
 type PlanData = PlanResponse;
 
-// Pro monthly first and featured: the yearly total up front put people off
-const TEASER_PLANS: { id: PaidPlanId; blurb: string; featured?: boolean }[] = [
-    { id: "pro", blurb: "Unlimited deletions, follow-ups & monitoring.", featured: true },
+// Annual first and featured, shown per month like the upgrade dialog (the yearly total up front put people off)
+const TEASER_PLANS: { id: PaidPlanId; blurb: string; featured?: boolean; perMonth?: string }[] = [
+    { id: "sentinel", blurb: `Pro for a year · save ${ANNUAL_SAVINGS_PERCENT}%.`, featured: true, perMonth: ANNUAL_MONTHLY_EQUIVALENT },
+    { id: "pro", blurb: "Unlimited deletions, follow-ups & monitoring." },
     { id: "buster", blurb: `One payment, ${BUSTER_DELETION_REQUESTS} deletion requests.` },
-    { id: "sentinel", blurb: `Pro for a year: just ${ANNUAL_MONTHLY_EQUIVALENT}.` },
 ];
 
 type ValueItem = { id: string; amount: number; type: string; service_name: string | null; locked: boolean };
@@ -80,6 +81,17 @@ export default function FreemiumUpgradeTeaser() {
     });
     const topFinds = (valueData?.values ?? []).filter((v) => v.amount > 0).slice(0, 3);
 
+    // The same breach count as the dashboard and the upgrade dialog (lib/breaches.ts)
+    const { data: breachData } = useQuery<{ total: number }>({
+        queryKey: ["user_breaches"],
+        queryFn: async () => {
+            const res = await fetch("/api/user_breaches");
+            if (!res.ok) throw new Error("Failed to fetch breaches");
+            return res.json();
+        },
+        enabled: planData?.current_plan === "free",
+    });
+
     // Check if dismissed from sessionStorage (derived, not effect-based)
     const isDismissedFromStorage = useMemo(() => {
         if (typeof window === "undefined" || !sweepData?.sweepId) return false;
@@ -107,6 +119,7 @@ export default function FreemiumUpgradeTeaser() {
     }
 
     const valueCents = overviewData?.valueCents || 0;
+    const headline = scanHeadline({ accounts: overviewData?.accounts ?? 0, breaches: breachData?.total ?? null, valueCents });
     return (
         <section className="relative rounded-lg border border-foreground/10 bg-card">
             <button
@@ -120,6 +133,9 @@ export default function FreemiumUpgradeTeaser() {
             <div className="grid gap-8 p-6 md:p-7 lg:grid-cols-[1.2fr_1fr]">
                 <div>
                     <p className="font-mono text-xs text-foreground/55">Free scan complete</p>
+                    {headline && (
+                        <p className="mt-2 text-sm font-medium text-foreground/80">{headline}</p>
+                    )}
                     {/* Money first: recovering cash converts better than privacy */}
                     {valueCents > 0 ? (
                         <>
@@ -183,7 +199,7 @@ export default function FreemiumUpgradeTeaser() {
 
             {/* CTA — straight to Stripe checkout */}
             <div className="grid grid-cols-1 gap-px border-t border-foreground/10 bg-foreground/10 sm:grid-cols-3 rounded-b-lg overflow-hidden">
-                {TEASER_PLANS.map(({ id, blurb, featured }) => {
+                {TEASER_PLANS.map(({ id, blurb, featured, perMonth }) => {
                     const plan = PAID_PLANS[id];
                     return (
                         <button
@@ -206,10 +222,14 @@ export default function FreemiumUpgradeTeaser() {
                                 )}
                             </div>
                             <div className="font-mono text-lg font-medium tabular-nums text-foreground">
-                                {plan.price}
-                                {plan.period !== "one-time" && <span className="font-sans text-sm font-normal text-foreground/50">{plan.period}</span>}
+                                {perMonth ? perMonth.replace("/mo", "") : plan.price}
+                                {perMonth ? (
+                                    <span className="font-sans text-sm font-normal text-foreground/50">/mo</span>
+                                ) : (
+                                    plan.period !== "one-time" && <span className="font-sans text-sm font-normal text-foreground/50">{plan.period}</span>
+                                )}
                             </div>
-                            <div className="text-xs text-foreground/55">{plan.note}</div>
+                            <div className="text-xs text-foreground/55">{perMonth ? `${plan.price} billed yearly` : plan.note}</div>
                             <div className="mt-1 text-xs text-foreground/65">{blurb}</div>
                         </button>
                     );
