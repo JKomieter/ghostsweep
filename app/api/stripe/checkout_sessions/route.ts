@@ -4,10 +4,29 @@ import { headers } from 'next/headers'
 import { createClient } from '@/utils/supabase/server';
 import stripe from '@/lib/stripe';
 import { resolvePlan } from '@/lib/entitlements';
+import { createAdminClient } from '@/utils/supabase/admin';
+import { REFERRAL_COUPON, busterCreditCents, busterCreditCoupon, referralApplies } from '@/lib/checkout-discounts';
+import type Stripe from 'stripe';
 import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
 
 const redis = Redis.fromEnv();
+
+/** Create a coupon the first time it's needed; returns its ID. */
+async function ensureCoupon(coupon: Stripe.CouponCreateParams & { id: string }): Promise<string> {
+    try {
+        await stripe.coupons.retrieve(coupon.id);
+    } catch (err) {
+        if ((err as { code?: string })?.code !== "resource_missing") throw err;
+        try {
+            await stripe.coupons.create(coupon);
+        } catch (createErr) {
+            // Two checkouts created it at once: fine, it exists now
+            if ((createErr as { code?: string })?.code !== "resource_already_exists") throw createErr;
+        }
+    }
+    return coupon.id;
+}
 const checkoutRateLimit = new Ratelimit({
     redis,
     limiter: Ratelimit.slidingWindow(5, '60 s'),
@@ -100,7 +119,7 @@ export async function POST(req: NextRequest) {
         // Check existing subscription
         const { data: subRow } = await supabase
             .from("user_subscriptions")
-            .select("stripe_customer_id, current_plan, renews_at")
+            .select("stripe_customer_id, current_plan, renews_at, last_payment_at")
             .eq("user_id", user.id)
             .maybeSingle();
 
@@ -157,30 +176,35 @@ export async function POST(req: NextRequest) {
             if (funcError) console.error("Failed to store Stripe customer ID:", funcError);
         }
 
-        // get thr user_subscription row for the referrer if referral_code is provided
+        // Referral: the friend gets 50% off their first payment, whatever plan the referrer is on.
+        // The referrer's row belongs to another user, so it's read with the admin client: the user's
+        // own client can only see their own user_subscriptions row (RLS), which hid every referrer.
         let referrerStripeCustomerId: string | null = null;
         let referrerSupabaseId: string | null = null;
         if (referral_code) {
-            const { data: referrerSub } = await supabase
+            const { data: referrerSub } = await createAdminClient()
                 .from("user_subscriptions")
-                .select("id, stripe_customer_id, user_id")
+                .select("stripe_customer_id, user_id")
                 .eq("referral_code", referral_code)
                 .maybeSingle();
 
             if (!referrerSub) {
-                console.warn("Invalid referral code provided:", referral_code);
-            } else {
-                referrerStripeCustomerId = referrerSub.stripe_customer_id;
+                console.warn("Unknown referral code at checkout");
+            } else if (referralApplies({ referrerUserId: referrerSub.user_id, userId: user.id, lastPaymentAt: subRow?.last_payment_at })) {
+                referrerStripeCustomerId = referrerSub.stripe_customer_id ?? null;
                 referrerSupabaseId = referrerSub.user_id;
             }
         }
 
-        // Stripe needs the promotion code's ID (promo_…), not the customer-facing code string
-        let referralPromotionCodeId: string | null = null;
-        if (referrerStripeCustomerId) {
-            const promos = await stripe.promotionCodes.list({ code: 'SWEEP50', active: true, limit: 1 });
-            referralPromotionCodeId = promos.data[0]?.id ?? null;
-            if (!referralPromotionCodeId) console.warn("Referral promotion code SWEEP50 not found or inactive");
+        // One discount per session (Stripe allows a single coupon here)
+        let couponId: string | null = null;
+        if (referrerSupabaseId) {
+            couponId = await ensureCoupon(REFERRAL_COUPON);
+        } else if (activePlan === "buster" && price_mode === "subscription") {
+            // A Buster Pass bought in the last BUSTER_CREDIT_DAYS comes off the first Pro or Annual payment
+            const sessions = await stripe.checkout.sessions.list({ customer: stripeCustomerId, limit: 20 });
+            const cents = busterCreditCents(sessions.data);
+            if (cents > 0) couponId = await ensureCoupon(busterCreditCoupon(cents));
         }
         // Create Checkout Session
         const session = await stripe.checkout.sessions.create({
@@ -195,8 +219,8 @@ export async function POST(req: NextRequest) {
             customer_update: { address: 'auto' },
             billing_address_collection: 'auto',
             // Stripe rejects allow_promotion_codes and discounts together
-            ...(referralPromotionCodeId
-                ? { discounts: [{ promotion_code: referralPromotionCodeId }] }
+            ...(couponId
+                ? { discounts: [{ coupon: couponId }] }
                 : { allow_promotion_codes: true }),
             metadata: {
                 supabase_user_id: user.id,
@@ -211,6 +235,14 @@ export async function POST(req: NextRequest) {
         if (!session.url) {
             throw new Error("Failed to create checkout session URL");
         }
+
+        // Remember the checkout, so one reminder goes out if it isn't paid (backend lifecycle job).
+        // Users can't write their own subscription row, hence the admin client. Never blocks checkout.
+        const { error: startedError } = await createAdminClient()
+            .from("user_subscriptions")
+            .update({ checkout_started_at: new Date().toISOString(), checkout_started_plan: planKey })
+            .eq("user_id", user.id);
+        if (startedError) console.error("Couldn't record checkout start:", safeError(startedError));
 
         // Return URL for client-side redirect
         return NextResponse.json({

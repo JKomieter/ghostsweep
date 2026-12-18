@@ -42,18 +42,27 @@ export const FREE_DELETION_REQUESTS_PER_MONTH = 3;
  */
 export const BUSTER_DELETION_REQUESTS = 10;
 
-// Raw prices; the display strings below are built from these so nothing can drift
-const BUSTER_PRICE = 12.99;
-const PRO_MONTHLY_PRICE = 7.99;
-const PRO_ANNUAL_PRICE = 59.99;
+// Raw prices; the display strings below are built from these so nothing can drift.
+// One month of Pro must not be a cheaper one-off cleanup than the Buster Pass, and Annual is the best
+// value per month. Must match the Stripe prices in STRIPE_PRICE_BUSTER / _PRO / _SENTINEL.
+// Existing subscribers keep the price they signed up at.
+const BUSTER_PRICE = 14.99;
+const PRO_MONTHLY_PRICE = 12.99;
+const PRO_ANNUAL_PRICE = 89;
 
 const usd = (n: number) => `$${n.toFixed(2)}`;
 
-/** Pro Annual vs 12 × Pro Monthly, e.g. 37 */
+/** Pro Annual vs 12 × Pro Monthly, e.g. 43 */
 export const ANNUAL_SAVINGS_PERCENT = Math.round((1 - PRO_ANNUAL_PRICE / (PRO_MONTHLY_PRICE * 12)) * 100);
 
-/** Pro Annual expressed per month, e.g. "$5/mo" */
-export const ANNUAL_MONTHLY_EQUIVALENT = `$${Math.round(PRO_ANNUAL_PRICE / 12)}/mo`;
+/** Pro Annual expressed per month, e.g. "$7.41/mo" (rounded down, so it never overstates the saving) */
+export const ANNUAL_MONTHLY_EQUIVALENT = `${usd(Math.floor((PRO_ANNUAL_PRICE / 12) * 100) / 100)}/mo`;
+
+/**
+ * Days after a Buster Pass purchase during which what was paid for it comes off the first Pro or Annual
+ * payment (applied in app/api/stripe/checkout_sessions/route.ts).
+ */
+export const BUSTER_CREDIT_DAYS = 30;
 
 /** Shown under every checkout button (homepage pricing and the in-app paywall). */
 export const CHECKOUT_REASSURANCE = "Secure checkout by Stripe · 30-day money-back guarantee · Subscriptions cancel anytime";
@@ -171,4 +180,6 @@ export type PlanResponse = {
     current_plan: PlanId;
     scan_credits_remaining?: number;
     renews_at?: string | null;
+    /** Buster Pass owners: until when the pass's price comes off the first Pro or Annual payment */
+    buster_credit_until?: string | null;
 };

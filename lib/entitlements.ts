@@ -1,14 +1,25 @@
 // Server-side plan resolution. Every API route that gates a paid feature should go through
 // here so Buster, Pro and Annual (sentinel) users are treated the same everywhere.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isPaidPlan, type PlanId } from "@/lib/plans";
+import { BUSTER_CREDIT_DAYS, isPaidPlan, type PlanId } from "@/lib/plans";
 import { allowanceSince, deletionAllowance, requestsLeft, type DeletionAllowance } from "@/lib/deletion-send-policy";
 
 export type SubscriptionRow = {
     current_plan?: string | null;
     renews_at?: string | null;
     scan_credits_remaining?: number | null;
+    last_payment_at?: string | null;
 };
+
+/**
+ * Until when a Buster Pass owner's purchase still comes off their first Pro or Annual payment, or null.
+ * The exact amount comes from Stripe at checkout; this only says whether the window is open.
+ */
+export function busterCreditUntil(row: SubscriptionRow | null | undefined, now = new Date()): string | null {
+    if (resolvePlan(row) !== "buster" || !row?.last_payment_at) return null;
+    const until = new Date(new Date(row.last_payment_at).getTime() + BUSTER_CREDIT_DAYS * 24 * 60 * 60 * 1000);
+    return until > now ? until.toISOString() : null;
+}
 
 /** Effective plan for a user_subscriptions row (expired subscriptions count as free). */
 export function resolvePlan(row: SubscriptionRow | null | undefined): PlanId {
@@ -28,7 +39,7 @@ export function resolvePlan(row: SubscriptionRow | null | undefined): PlanId {
 export async function getUserPlan(supabase: SupabaseClient, userId: string) {
     const { data: row, error } = await supabase
         .from("user_subscriptions")
-        .select("current_plan, renews_at, scan_credits_remaining")
+        .select("current_plan, renews_at, scan_credits_remaining, last_payment_at")
         .eq("user_id", userId)
         .maybeSingle();
 

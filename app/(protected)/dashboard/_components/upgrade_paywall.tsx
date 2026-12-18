@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useCheckout } from "@/hooks/use-checkout";
-import { CHECKOUT_REASSURANCE, FREE_ACCOUNT_PREVIEW, PAID_PLANS, type PaidPlanId, type PlanResponse } from "@/lib/plans";
+import { ANNUAL_MONTHLY_EQUIVALENT, ANNUAL_SAVINGS_PERCENT, CHECKOUT_REASSURANCE, FREE_ACCOUNT_PREVIEW, PAID_PLANS, type PaidPlanId, type PlanResponse } from "@/lib/plans";
 import { trackFunnel } from "@/lib/analytics";
 
 export type PaywallReason = "report" | "accounts" | "value" | "deletions" | "ghost_report" | "generic";
@@ -136,6 +136,7 @@ function UpgradePaywall({ reason, onClose }: { reason: PaywallReason | null; onC
         enabled: open,
     });
     const ownsBuster = planData?.current_plan === "buster";
+    const busterCreditUntil = ownsBuster ? planData?.buster_credit_until ?? null : null;
 
     return (
         <Dialog open={open} onOpenChange={(o) => !o && !busy && onClose()}>
@@ -171,41 +172,42 @@ function UpgradePaywall({ reason, onClose }: { reason: PaywallReason | null; onC
                     </div>
                 )}
 
+                {busterCreditUntil && (
+                    <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/[0.06] px-4 py-2.5 text-sm text-emerald-800 dark:text-emerald-300">
+                        What you paid for your {PAID_PLANS.buster.name} comes off your first payment if you upgrade by{" "}
+                        {new Date(busterCreditUntil).toLocaleDateString(undefined, { month: "long", day: "numeric" })}.
+                    </p>
+                )}
+
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {/* Pro first: it's the plan with unlimited deletions, and the monthly price reads easier than a yearly total */}
+                    {/* Annual first: the best value, and subscribers on it stay far longer than monthly ones.
+                        Shown per month, since leading with the yearly total put people off. */}
+                    <PlanCard
+                        planId="sentinel"
+                        featured
+                        badge={`Best value · save ${ANNUAL_SAVINGS_PERCENT}%`}
+                        perMonth={ANNUAL_MONTHLY_EQUIVALENT}
+                        cta={`${PAID_PLANS.sentinel.cta} — ${PAID_PLANS.sentinel.price}${PAID_PLANS.sentinel.period}`}
+                        onSelect={startCheckout}
+                        pendingPlan={pendingPlan}
+                    />
                     <PlanCard
                         planId="pro"
-                        featured
                         cta={`${PAID_PLANS.pro.cta} — ${PAID_PLANS.pro.price}${PAID_PLANS.pro.period}`}
                         onSelect={startCheckout}
                         pendingPlan={pendingPlan}
                     />
-                    {ownsBuster ? (
-                        <PlanCard
-                            planId="sentinel"
-                            cta={`${PAID_PLANS.sentinel.cta} — ${PAID_PLANS.sentinel.price}${PAID_PLANS.sentinel.period}`}
-                            onSelect={startCheckout}
-                            pendingPlan={pendingPlan}
-                        />
-                    ) : (
-                        <PlanCard
-                            planId="buster"
-                            cta={`${PAID_PLANS.buster.cta} — ${PAID_PLANS.buster.price}`}
-                            onSelect={startCheckout}
-                            pendingPlan={pendingPlan}
-                        />
-                    )}
                 </div>
 
                 {!ownsBuster && (
                 <button
                     type="button"
-                    onClick={() => startCheckout("sentinel")}
+                    onClick={() => startCheckout("buster")}
                     disabled={busy}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-emerald-500/40 px-4 py-2.5 text-sm text-emerald-700 transition hover:bg-emerald-500/5 disabled:opacity-60 dark:text-emerald-400"
+                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-foreground/20 px-4 py-2.5 text-sm text-foreground/70 transition hover:bg-foreground/[0.03] disabled:opacity-60"
                 >
-                    {pendingPlan === "sentinel" && <Loader2 className="h-4 w-4 animate-spin" />}
-                    Prefer annual? {PAID_PLANS.sentinel.name} — {PAID_PLANS.sentinel.price}{PAID_PLANS.sentinel.period} ({PAID_PLANS.sentinel.note.split(" · ")[0].toLowerCase()})
+                    {pendingPlan === "buster" && <Loader2 className="h-4 w-4 animate-spin" />}
+                    Just want a one-off cleanup? {PAID_PLANS.buster.name} — {PAID_PLANS.buster.price} once
                 </button>
                 )}
 
@@ -220,12 +222,17 @@ function UpgradePaywall({ reason, onClose }: { reason: PaywallReason | null; onC
 function PlanCard({
     planId,
     featured = false,
+    badge = "Most popular",
+    perMonth,
     cta,
     onSelect,
     pendingPlan,
 }: {
     planId: PaidPlanId;
     featured?: boolean;
+    badge?: string;
+    /** Shown as the headline price instead of the plan's own, e.g. Annual as "$7.41/mo" */
+    perMonth?: string;
     cta: string;
     onSelect: (plan: PaidPlanId) => void;
     pendingPlan: PaidPlanId | null;
@@ -242,15 +249,17 @@ function PlanCard({
         >
             {featured && (
                 <span className="absolute -top-2.5 left-5 inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-0.5 text-xs font-bold text-primary-foreground">
-                    Most popular
+                    {badge}
                 </span>
             )}
             <div className="text-sm font-semibold text-foreground">{plan.name}</div>
             <div className="mt-1 flex items-baseline gap-1">
-                <span className="text-3xl font-semibold tracking-tight text-foreground">{plan.price}</span>
-                <span className="text-sm text-foreground/55">{plan.period}</span>
+                <span className="text-3xl font-semibold tracking-tight text-foreground">{perMonth ? perMonth.replace("/mo", "") : plan.price}</span>
+                <span className="text-sm text-foreground/55">{perMonth ? "/mo" : plan.period}</span>
             </div>
-            <p className="mt-0.5 text-xs text-foreground/55">{plan.note}</p>
+            <p className="mt-0.5 text-xs text-foreground/55">
+                {perMonth ? `${plan.price} billed yearly. Cancel anytime.` : plan.note}
+            </p>
             <ul className="mt-4 mb-5 flex-1 space-y-2">
                 {plan.features.map((f) => (
                     <li key={f} className="flex items-start gap-2 text-sm text-foreground/80">

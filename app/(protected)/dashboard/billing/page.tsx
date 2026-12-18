@@ -7,7 +7,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import CheckoutForm from "../_components/checkout";
 import { ANNUAL_SAVINGS_PERCENT, PAID_PLANS, scanCreditsLabel } from "@/lib/plans";
-import { resolvePlan } from "@/lib/entitlements";
+import { busterCreditUntil, resolvePlan } from "@/lib/entitlements";
 import { billingPathForPlan } from "@/lib/pending-plan";
 import TrackFunnelEvent from "@/components/track-funnel-event";
 import Testimonials from "@/components/testimonials";
@@ -23,8 +23,8 @@ type PageProps = {
 // Display styling per tab; names, prices and features come from lib/plans.ts
 const PLAN_BADGES: Record<PlanTab, { badge: string | null; badgeStyle: string }> = {
     buster: { badge: null, badgeStyle: "" },
-    pro: { badge: "Most popular", badgeStyle: "bg-foreground text-background" },
-    sentinel: { badge: `Save ${ANNUAL_SAVINGS_PERCENT}%`, badgeStyle: "bg-primary text-primary-foreground" },
+    pro: { badge: null, badgeStyle: "" },
+    sentinel: { badge: `Best value · save ${ANNUAL_SAVINGS_PERCENT}%`, badgeStyle: "bg-primary text-primary-foreground" },
 };
 
 function formatDate(d: string) {
@@ -51,7 +51,7 @@ export default async function BillingPage({ searchParams }: PageProps) {
 
     const { data: sub } = await supabase
         .from("user_subscriptions")
-        .select("current_plan, renews_at, scan_credits_remaining")
+        .select("current_plan, renews_at, scan_credits_remaining, last_payment_at")
         .eq("user_id", user.id)
         .maybeSingle();
 
@@ -66,11 +66,12 @@ export default async function BillingPage({ searchParams }: PageProps) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const creditsRemaining = (sub as any)?.scan_credits_remaining ?? 0;
     const wasCanceled = params?.canceled === "true";
+    const creditUntil = busterCreditUntil(sub);
 
-    // Selected tab from URL (?plan=buster|pro|sentinel, or marketing names monthly|annual), default pro
+    // Selected tab from URL (?plan=buster|pro|sentinel, or marketing names monthly|annual), default Annual
     const tabFromUrl = billingPathForPlan(params?.plan)?.split("plan=")[1];
     const selectedTab: PlanTab =
-        tabFromUrl === "buster" || tabFromUrl === "sentinel" ? tabFromUrl : "pro";
+        tabFromUrl === "buster" || tabFromUrl === "pro" ? tabFromUrl : "sentinel";
 
     const planConfig = { ...PAID_PLANS[selectedTab], ...PLAN_BADGES[selectedTab] };
 
@@ -147,18 +148,24 @@ export default async function BillingPage({ searchParams }: PageProps) {
                                             Upgrade to {PAID_PLANS.pro.name} ({PAID_PLANS.pro.price}{PAID_PLANS.pro.period}) or {PAID_PLANS.sentinel.name} ({PAID_PLANS.sentinel.price}{PAID_PLANS.sentinel.period}) for
                                             unlimited deletion requests with automatic follow-ups, unlimited scans, and a monthly ghost report.
                                         </p>
+                                        {creditUntil && (
+                                            <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                                                What you paid for your {PAID_PLANS.buster.name} comes off your first payment if you upgrade by{" "}
+                                                {formatDate(creditUntil)}.
+                                            </p>
+                                        )}
                                         <div className="flex gap-2 pt-1 flex-wrap">
                                             <Link
-                                                href="/dashboard/billing?plan=pro"
+                                                href="/dashboard/billing?plan=sentinel"
                                                 className="inline-flex items-center justify-center rounded-md px-3 py-2 text-xs bg-primary text-primary-foreground hover:bg-primary/90 transition font-medium"
                                             >
-                                                {PAID_PLANS.pro.name} — {PAID_PLANS.pro.price}{PAID_PLANS.pro.period}
+                                                {PAID_PLANS.sentinel.name} — {PAID_PLANS.sentinel.price}{PAID_PLANS.sentinel.period}
                                             </Link>
                                             <Link
-                                                href="/dashboard/billing?plan=sentinel"
+                                                href="/dashboard/billing?plan=pro"
                                                 className="inline-flex items-center justify-center rounded-md px-3 py-2 text-xs border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 transition"
                                             >
-                                                {PAID_PLANS.sentinel.name} — {PAID_PLANS.sentinel.price}{PAID_PLANS.sentinel.period}
+                                                {PAID_PLANS.pro.name} — {PAID_PLANS.pro.price}{PAID_PLANS.pro.period}
                                             </Link>
                                         </div>
                                     </div>
@@ -191,7 +198,7 @@ export default async function BillingPage({ searchParams }: PageProps) {
                     <>
                         {/* Plan tabs */}
                         <div className="flex rounded-lg border border-foreground/10 bg-card p-1 text-xs gap-1">
-                            {(["buster", "pro", "sentinel"] as PlanTab[]).map((tab) => {
+                            {(["sentinel", "pro", "buster"] as PlanTab[]).map((tab) => {
                                 const isActive = selectedTab === tab;
                                 const p = PAID_PLANS[tab];
                                 const label = `${p.shortName} · ${p.price}${p.period === "one-time" ? "" : p.period}`;
