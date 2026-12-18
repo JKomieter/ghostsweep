@@ -1,7 +1,7 @@
 // app/api/plan/route.ts
 import { NextResponse } from "next/server"
 import { createClient } from "@/utils/supabase/server"
-import { getUserPlan } from "@/lib/entitlements"
+import { busterCreditUntil, getUserPlan } from "@/lib/entitlements"
 import type { PlanResponse } from "@/lib/plans"
 
 export async function GET() {
@@ -36,5 +36,6 @@ export async function GET() {
         current_plan: plan,
         scan_credits_remaining: plan === "buster" ? (row?.scan_credits_remaining ?? 0) : undefined,
         renews_at: plan === "pro" || plan === "sentinel" ? (row?.renews_at ?? null) : null,
+        buster_credit_until: busterCreditUntil(row),
     }, { status: 200 })
 }

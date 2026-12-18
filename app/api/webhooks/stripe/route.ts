@@ -6,6 +6,11 @@ import Stripe from "stripe"
 import * as Sentry from "@sentry/nextjs"
 import stripe from "@/lib/stripe"
 import { PAID_PLANS, planPriceCents } from "@/lib/plans"
+import { createAdminClient } from "@/utils/supabase/admin"
+import { resolvePlan } from "@/lib/entitlements"
+import { freeMonthUntil, referralReward } from "@/lib/checkout-discounts"
+
+class ReferralAlreadyRewarded extends Error {}
 
 const MONTHLY_PRICE_ID = process.env.STRIPE_PRICE_PRO!
 
@@ -122,26 +127,52 @@ export async function POST(req: Request) {
 
         console.log(`✅ Checkout completed for user ${supabaseUserId}`)
 
-        // Handle referral credits
-        const referrerStripeCustomerId = session.metadata?.referrer_stripe_customer_id
+        // Handle referral credits. Checkout only sets referrer_supabase_id when the friend's discount
+        // applied, so every referrer is rewarded, paying or not.
         const referrerSupabaseId = session.metadata?.referrer_supabase_id
 
-        if (referrerStripeCustomerId && referrerSupabaseId) {
+        if (referrerSupabaseId) {
           // "A free month" = one month of Pro Monthly
           const REFERRAL_REWARD_CENTS = planPriceCents("pro");
+          const admin = createAdminClient()
 
           try {
-            // 1. Apply credit to Stripe
-            await stripe.customers.createBalanceTransaction(
-              referrerStripeCustomerId,
-              {
-                amount: -REFERRAL_REWARD_CENTS,
-                currency: 'usd',
-                description: `Referral reward for bringing in user ${supabaseUserId}`,
-              }
-            );
+            // Stripe retries webhooks: once the friend is linked to a referrer, they've been rewarded
+            const [{ data: referred }, { data: referrer }] = await Promise.all([
+              admin.from("user_subscriptions").select("referred_by").eq("user_id", supabaseUserId).maybeSingle(),
+              admin.from("user_subscriptions").select("current_plan, renews_at, stripe_customer_id").eq("user_id", referrerSupabaseId).maybeSingle(),
+            ])
+            if (referred?.referred_by) {
+              console.log(`Referral for ${supabaseUserId} already rewarded`)
+              throw new ReferralAlreadyRewarded()
+            }
 
-            console.log(`💰 ${PAID_PLANS.pro.price} credit added to Stripe for ${referrerStripeCustomerId}`);
+            // 1. The reward: Stripe credit for anyone with a paid plan, otherwise a free month of Pro
+            const reward = referralReward({ plan: resolvePlan(referrer), stripeCustomerId: referrer?.stripe_customer_id })
+            if (reward === "stripe_credit") {
+              await stripe.customers.createBalanceTransaction(
+                referrer!.stripe_customer_id as string,
+                {
+                  amount: -REFERRAL_REWARD_CENTS,
+                  currency: 'usd',
+                  description: `Referral reward for bringing in user ${supabaseUserId}`,
+                },
+                { idempotencyKey: `referral-credit-${session.id}` }
+              );
+              console.log(`💰 ${PAID_PLANS.pro.price} credit added to Stripe for referrer ${referrerSupabaseId}`);
+            } else {
+              const { error: grantError } = await admin
+                .from("user_subscriptions")
+                .update({
+                  current_plan: "pro",
+                  renews_at: freeMonthUntil(resolvePlan(referrer) === "pro" ? referrer?.renews_at : null),
+                  scan_credits_remaining: null,
+                  updated_at: new Date().toISOString(),
+                })
+                .eq("user_id", referrerSupabaseId)
+              if (grantError) throw grantError
+              console.log(`🎁 Free month of Pro for referrer ${referrerSupabaseId}`);
+            }
 
             // 2. Update Supabase
             const { error: edgeError } = await supabase.functions.invoke('update-referral-credits', {
@@ -159,8 +190,10 @@ export async function POST(req: Request) {
               reportWebhookError("update-referral-credits failed", edgeError, event, { referrerSupabaseId, supabaseUserId });
             }
 
-          } catch (stripeErr) {
-            reportWebhookError("Stripe referral balance credit failed", stripeErr, event, { referrerStripeCustomerId, supabaseUserId });
+          } catch (rewardErr) {
+            if (!(rewardErr instanceof ReferralAlreadyRewarded)) {
+              reportWebhookError("Referral reward failed", rewardErr, event, { referrerSupabaseId, supabaseUserId });
+            }
           }
         }
 

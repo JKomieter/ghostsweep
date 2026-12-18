@@ -32,7 +32,7 @@ import ProductDemo from "./product-demo";
 import SiteFooter from "./site-footer";
 import Testimonials from "@/components/testimonials";
 import { TESTIMONIALS } from "@/lib/testimonials";
-import { CHECKOUT_REASSURANCE, FREE_PLAN, PAID_PLANS } from "@/lib/plans";
+import { ANNUAL_MONTHLY_EQUIVALENT, ANNUAL_SAVINGS_PERCENT, CHECKOUT_REASSURANCE, FREE_PLAN, PAID_PLANS } from "@/lib/plans";
 import { trackFunnel } from "@/lib/analytics";
 
 const SIGNUP_HREF = "/login?mode=signup";
@@ -874,10 +874,19 @@ function PlanButton({ href, primary, children }: { href: string; primary?: boole
 }
 
 function PricingSection() {
-    // Monthly first: leading with the yearly total put people off
-    const [billing, setBilling] = useState<Billing>("monthly");
+    // Annual first, shown per month: annual subscribers stay far longer than monthly ones, and
+    // leading with the yearly total put people off
+    const [billing, setBilling] = useState<Billing>("annual");
     const buster = PAID_PLANS.buster;
     const pro = billing === "annual" ? PAID_PLANS.sentinel : PAID_PLANS.pro;
+    const proPrice =
+        billing === "annual"
+            ? {
+                  price: ANNUAL_MONTHLY_EQUIVALENT.replace("/mo", ""),
+                  period: "/mo",
+                  note: `${PAID_PLANS.sentinel.price} billed yearly · save ${ANNUAL_SAVINGS_PERCENT}%`,
+              }
+            : { price: pro.price, period: pro.period, note: pro.note };
     const proFeatures =
         billing === "annual"
             ? [...PAID_PLANS.pro.features, ...PAID_PLANS.sentinel.features.slice(1)]
@@ -917,7 +926,7 @@ function PricingSection() {
                         <div className="flex items-center justify-between gap-3">
                             <h3 className="text-sm font-medium text-foreground">Pro</h3>
                             <div role="radiogroup" aria-label="Billing period" className="inline-flex rounded-md border border-foreground/15 p-0.5 text-xs">
-                                {(["monthly", "annual"] as const).map((b) => (
+                                {(["annual", "monthly"] as const).map((b) => (
                                     <button
                                         key={b}
                                         type="button"
@@ -934,7 +943,7 @@ function PricingSection() {
                             </div>
                         </div>
                         <p className="mt-1 text-sm text-foreground/60">Unlimited deletions, automatic follow-ups and a monthly ghost report.</p>
-                        <PlanPrice price={pro.price} period={pro.period} note={pro.note} />
+                        <PlanPrice price={proPrice.price} period={proPrice.period} note={proPrice.note} />
                         <PlanFeatures items={proFeatures} />
                         <PlanButton primary href={`/login?mode=signup&plan=${billing}`}>{pro.cta}</PlanButton>
                     </div>
