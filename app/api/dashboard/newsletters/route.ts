@@ -4,6 +4,8 @@ import { FREE_NEWSLETTER_PREVIEW } from "@/lib/plans";
 import { getUserPlan } from "@/lib/entitlements";
 import { pickPreviewIds, upgradeRequired } from "@/lib/free-preview";
 import { NextRequest, NextResponse } from "next/server";
+import { isAccountRow } from "@/lib/account-risk";
+import { protectedReason, PROTECTED_REASON_LABEL } from "@/lib/protected-senders";
 
 export async function GET(req: NextRequest) {
   const supabase = await createClient();
@@ -33,6 +35,7 @@ export async function GET(req: NextRequest) {
       services!inner (
         id,
         name,
+        domain,
         category,
         unsubscribe_url,
         unsubscribe_method
@@ -63,10 +66,19 @@ export async function GET(req: NextRequest) {
 
   // Filter in memory for newsletters OR spam
   // This is our "Universe" of relevant items
-  const allRelevantServices = (allServices || []).filter(us => {
-    const service = Array.isArray(us.services) ? us.services[0] : us.services;
-    return us.is_spam === true || service?.category === "Newsletter";
-  });
+  // Not accounts (lib/account-risk isAccountRow, the same rule the Accounts page and counts use).
+  // Banks, government, schools, email providers, utilities, healthcare and shipping are always
+  // accounts (lib/protected-senders), so they're never listed here or offered for unsubscribe.
+  const allRelevantServices = (allServices || []).filter(us => !isAccountRow(us, us.services));
+  // Senders flagged as newsletters that we keep off this page, so the page can say so
+  const importantSenders = (allServices || [])
+    .filter(us => us.is_spam === true && (us.status === null || us.status === "active"))
+    .map(us => {
+      const service = Array.isArray(us.services) ? us.services[0] : us.services;
+      const reason = protectedReason(service);
+      return reason ? { name: service?.name ?? null, reason: PROTECTED_REASON_LABEL[reason] } : null;
+    })
+    .filter((x): x is { name: string | null; reason: string } => x !== null);
 
   // Calculate counts based on the full relevant set
   const activeCount = allRelevantServices.filter(us => us.status === null || us.status === "active").length;
@@ -173,6 +185,9 @@ export async function GET(req: NextRequest) {
     totalCount, // Count of returned items (filtered)
     activeCount, // Count of all active items
     unsubscribedCount, // Count of all unsubscribed items
+    // Important senders (banks, government, healthcare...) kept off this page: they're on Accounts
+    importantHiddenCount: importantSenders.length,
+    importantHidden: hasPaidAccess ? importantSenders.slice(0, 50) : [],
     emailsPerMonth: totalEmailsPerMonth,
     frequencyBreakdown,
     newsletters: processedNewsletters, // Limited + blurred for free, full for pro
@@ -196,6 +211,29 @@ export async function PATCH(req: NextRequest) {
   }
 
   try {
+    // Never mark an important sender (bank, government, healthcare...) unsubscribed: skip and say which
+    let allowedIds: string[] = ids;
+    const skipped: { id: string; name: string | null; reason: string }[] = [];
+    if (status === "unsubscribed") {
+      const { data: rows, error: lookupError } = await supabase
+        .from("user_services")
+        .select("id, services!inner(name, domain, category)")
+        .eq("user_id", user.id)
+        .in("id", ids);
+      if (lookupError) {
+        console.error("Error checking newsletters before unsubscribe:", lookupError);
+        return NextResponse.json({ error: "Failed to update newsletters" }, { status: 500 });
+      }
+      for (const row of rows ?? []) {
+        const service = (Array.isArray(row.services) ? row.services[0] : row.services) as { name?: string; domain?: string | null; category?: string | null } | null;
+        const reason = protectedReason(service);
+        if (reason) skipped.push({ id: row.id, name: service?.name ?? null, reason: PROTECTED_REASON_LABEL[reason] });
+      }
+      const skippedIds = new Set(skipped.map((s) => s.id));
+      allowedIds = ids.filter((id: string) => !skippedIds.has(id));
+      if (allowedIds.length === 0) return NextResponse.json({ success: true, updated: 0, skipped });
+    }
+
     // Update the status
     const updateData = { 
       status: status, // Store the explicit status value
@@ -206,7 +244,7 @@ export async function PATCH(req: NextRequest) {
       .from("user_services")
       .update(updateData)
       .eq("user_id", user.id)
-      .in("id", ids)
+      .in("id", allowedIds)
       .select();
 
     if (error) {
@@ -217,6 +255,7 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ 
       success: true, 
       updated: data?.length || 0,
+      skipped,
       message: `Successfully updated ${data?.length || 0} newsletter(s)`
     });
   } catch (error) {

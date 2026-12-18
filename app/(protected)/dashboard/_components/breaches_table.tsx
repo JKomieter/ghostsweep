@@ -31,7 +31,7 @@ export default function Breaches() {
     const [userBreachId, setUserBreachId] = useState<string | null>(null);
     const [open, setOpen] = useState(false);
 
-    const { data: userBreachesQueryResult, status } = useQuery<UserBreachesQueryResult>({
+    const { data: userBreachesQueryResult, status, refetch } = useQuery<UserBreachesQueryResult>({
         queryKey: ["user_breaches"],
         queryFn: async () => {
             const res = await fetch("/api/user_breaches");
@@ -42,6 +42,8 @@ export default function Breaches() {
     });
 
     const isLoading = status === "pending";
+    const loadFailed = status === "error";
+    const check = userBreachesQueryResult?.check;
     const totalCount = userBreachesQueryResult?.total ?? 0;
     const gated = userBreachesQueryResult?.gated ?? false;
     const currentPlan = userBreachesQueryResult?.currentPlan ?? "free";
@@ -66,6 +68,17 @@ export default function Breaches() {
             <div className="mb-4">
                 <h2 className="text-sm font-medium tracking-wide text-foreground">Recent Breaches</h2>
 
+                {check?.state === "failed" && (
+                    <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
+                        Couldn&apos;t check breaches for {check.failedInboxes.filter(Boolean).join(", ") || "your inbox"}. We&apos;ll try again automatically; this isn&apos;t the same as &quot;no breaches&quot;.
+                    </p>
+                )}
+                {check?.state === "not_checked" && (
+                    <p className="mt-2 text-xs text-foreground/55">
+                        Breaches haven&apos;t been checked yet for {check.uncheckedInboxes.filter(Boolean).join(", ") || "your inbox"}. Run a scan to check them.
+                    </p>
+                )}
+
                 {showUpgradeBanner && (
                     <div className="mt-3 rounded-lg border border-foreground/10 bg-card p-3">
                         <p className="text-xs text-foreground/60">
@@ -85,21 +98,29 @@ export default function Breaches() {
                 <Table className="h-full flex-1">
                     <TableHeader>
                         <TableRow>
-                            <TableHead className="w-[30%] text-xs font-medium text-foreground/55">Service</TableHead>
-                            <TableHead className="w-[15%] text-xs font-medium text-foreground/55">Breach Date</TableHead>
-                            <TableHead className="w-[30%] text-xs font-medium text-foreground/55">Data Exposed</TableHead>
-                            <TableHead className="w-[15%] text-xs font-medium text-foreground/55">Severity</TableHead>
+                            <TableHead className="w-[25%] text-xs font-medium text-foreground/55">Breach</TableHead>
+                            <TableHead className="w-[20%] text-xs font-medium text-foreground/55">Your account</TableHead>
+                            <TableHead className="w-[12%] text-xs font-medium text-foreground/55">Breach Date</TableHead>
+                            <TableHead className="w-[23%] text-xs font-medium text-foreground/55">Data Exposed</TableHead>
+                            <TableHead className="w-[10%] text-xs font-medium text-foreground/55">Severity</TableHead>
                             <TableHead className="w-[10%] text-xs font-medium text-foreground/55 text-right">Actions</TableHead>
                         </TableRow>
                     </TableHeader>
 
                     <TableBody>
                         {isLoading ? (
-                            <TableRowsSkeleton rows={4} columns={5} />
+                            <TableRowsSkeleton rows={4} columns={6} />
+                        ) : loadFailed ? (
+                            <TableRow>
+                                <TableCell colSpan={6} className="h-24 text-center text-xs text-foreground/55">
+                                    Couldn&apos;t load your breaches.{" "}
+                                    <button className="underline underline-offset-2" onClick={() => refetch()}>Try again</button>
+                                </TableCell>
+                            </TableRow>
                         ) : gated ? (
                             // ✅ Free tier: do NOT show list at all
                             <TableRow>
-                                <TableCell colSpan={5} className="h-24 text-center text-xs text-foreground/55">
+                                <TableCell colSpan={6} className="h-24 text-center text-xs text-foreground/55">
                                     {totalCount > 0
                                         ? `Breach list is Pro-only. You have ${totalCount} breach${totalCount === 1 ? "" : "es"} detected.`
                                         : "No breaches found."}
@@ -130,6 +151,13 @@ export default function Breaches() {
                                                 {breach.domain && (
                                                     <span className="text-xs text-foreground/55">{breach.domain}</span>
                                                 )}
+                                            </div>
+                                        </TableCell>
+
+                                        <TableCell className="align-top">
+                                            <div className="flex flex-col gap-0.5">
+                                                <span className="text-sm text-foreground">{ub.service?.name || ub.service?.domain || "Unknown account"}</span>
+                                                {ub.email && <span className="text-xs text-foreground/55">{ub.email}</span>}
                                             </div>
                                         </TableCell>
 
@@ -187,8 +215,12 @@ export default function Breaches() {
                             })
                         ) : (
                             <TableRow>
-                                <TableCell colSpan={5} className="h-24 text-center text-xs text-foreground/55">
-                                    No breaches found
+                                <TableCell colSpan={6} className="h-24 text-center text-xs text-foreground/55">
+                                    {check?.state === "ok"
+                                        ? "No breaches found for your accounts"
+                                        : check?.state === "failed"
+                                            ? "Couldn't check breaches"
+                                            : "Breaches not checked yet"}
                                 </TableCell>
                             </TableRow>
                         )}

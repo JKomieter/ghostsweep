@@ -116,13 +116,15 @@ function AccountsPageContent() {
                 {accountsResult && (
                     <>
                         <div className="grid grid-cols-1 lg:grid-cols-5 gap-3">
-                            <PrivacyScoreCard 
+                            <PrivacyScoreCard
                                 privacyScore={accountsResult.privacyScore}
+                                factors={accountsResult.privacyScoreFactors}
                             />
                             <div className="lg:col-span-4">
                                 <AccountsMetrics
                                     totalCount={accountsResult.totalCount}
                                     breachedCount={accountsResult.breachedCount}
+                                    breachCheck={accountsResult.breachCheck}
                                     unusedCount={accountsResult.unusedCount}
                                     deletedCount={accountsResult.deletedCount}
                                     isLoading={isLoading}

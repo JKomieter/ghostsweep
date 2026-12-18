@@ -213,20 +213,27 @@ export default function SweepDialog({
             <div className="space-y-2 rounded-lg border border-cyan-500/20 bg-cyan-500/5 p-3">
               {!connectedEmail ? (
                 <>
-                  <p className="font-medium text-cyan-700 dark:text-cyan-300">Permissions Required:</p>
+                  <p className="font-medium text-cyan-700 dark:text-cyan-300">What connecting allows:</p>
                   <div className="space-y-2 text-[11px] text-foreground/70">
                     <div className="flex gap-2">
                       <span className="text-emerald-600 dark:text-emerald-400">✓</span>
                       <div>
-                        <span className="font-medium text-foreground">Read Email</span>
-                        <p className="text-foreground/60">Required to scan your inbox for accounts and breaches</p>
+                        <span className="font-medium text-foreground">Read your email</span>
+                        <p className="text-foreground/60">To find your accounts, subscriptions, gift cards and security alerts. We keep what we find, not your messages.</p>
                       </div>
                     </div>
                     <div className="flex gap-2">
-                      <span className="text-amber-700 dark:text-amber-400">◆</span>
+                      <span className="text-emerald-600 dark:text-emerald-400">✓</span>
                       <div>
-                        <span className="font-medium text-foreground">Send Email (Optional)</span>
-                        <p className="text-foreground/60">Allow this to send deletion requests directly from GhostSweep</p>
+                        <span className="font-medium text-foreground">See your email address</span>
+                        <p className="text-foreground/60">To know which inbox is connected and check it against known breaches.</p>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <span className="text-foreground/50">–</span>
+                      <div>
+                        <span className="font-medium text-foreground">Sending email isn&apos;t asked for now</span>
+                        <p className="text-foreground/60">Only when you send your first deletion request, and then only the requests you approve.</p>
                       </div>
                     </div>
                   </div>

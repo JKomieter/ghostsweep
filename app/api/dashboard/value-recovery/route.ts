@@ -4,7 +4,8 @@ import { getUserPlan } from "@/lib/entitlements";
 import { newestFirst, pickPreviewIds } from "@/lib/free-preview";
 import { NextRequest, NextResponse } from "next/server";
 import { saveValueLabels, VALUE_LABELS } from "@/lib/value-feedback";
-import { RECOVERABLE_VALUE_TYPES, claimableCents, isCounted, isPossible, possibleCents, type ValueUserLabel } from "@/lib/found-values";
+import { RECOVERABLE_VALUE_TYPES, claimableCents, isCounted, isDetectedUsed, isPossible, possibleCents, type ValueUserLabel } from "@/lib/found-values";
+import { fetchAllRows } from "@/lib/user-counts";
 
 type Row = Record<string, unknown> & {
   id: string;
@@ -29,7 +30,7 @@ type View = (typeof VIEWS)[number];
 
 const isExpired = (v: Row) => v.status === "expired" || v.expiry_state === "expired";
 const isHidden = (v: Row) =>
-  v.user_label === "not_recoverable" || v.user_label === "already_used" || (v.confidence === "low" && v.user_label !== "correct");
+  v.user_label === "not_recoverable" || v.user_label === "already_used" || isDetectedUsed(v) || (v.confidence === "low" && v.user_label !== "correct");
 
 /** Which list a row belongs in. "open" = what's worth claiming or checking. */
 function inView(v: Row, view: View): boolean {
@@ -57,17 +58,28 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const type = searchParams.get("type"); // gift_card, coupon, rewards, refund, or null for all
   const viewParam = searchParams.get("view") ?? searchParams.get("status"); // status kept for old links
-  const view: View = (VIEWS as readonly string[]).includes(viewParam ?? "") ? (viewParam as View) : "open";
+  // Default: the recoverable list, whose amounts add up to the headline total
+  const view: View = (VIEWS as readonly string[]).includes(viewParam ?? "") ? (viewParam as View) : "recoverable";
   const sort = searchParams.get("sort"); // value, expiry, recent (received date)
 
   const allowedTypes: string[] = [...RECOVERABLE_VALUE_TYPES];
-  const { data } = await supabase
-    .from("found_values")
-    .select("*")
-    .eq("user_id", user.id)
-    .in("type", allowedTypes)
-    .in("status", ["active", "recovered", "expired", "ignored"]);
-  const all = (data ?? []) as Row[];
+  // Every row (paged: PostgREST returns at most 1000), so the total matches the dashboard's
+  let all: Row[];
+  try {
+    all = await fetchAllRows<Row>((from, to) =>
+      supabase
+        .from("found_values")
+        .select("*")
+        .eq("user_id", user.id)
+        .in("type", allowedTypes)
+        .in("status", ["active", "recovered", "expired", "ignored"])
+        .order("id")
+        .range(from, to) as unknown as PromiseLike<{ data: Row[] | null; error: unknown }>,
+    );
+  } catch (error) {
+    console.error("Error fetching found values:", error);
+    return NextResponse.json({ error: "Couldn't load your finds" }, { status: 500 });
+  }
 
   // Duplicates (repeat reminders) are folded into the item they merged into
   const duplicates = new Map<string, number>();
@@ -76,10 +88,12 @@ export async function GET(req: NextRequest) {
 
   // Totals over everything, not just the current view or preview
   const centsOf = (v: { amount: unknown }) => Number(v.amount) || 0;
-  const totalValue = claimableCents(items) / 100;
-  const possibleValue = possibleCents(items) / 100;
+  // Same function as the dashboard card (lib/found-values claimableCents): the headline is exactly
+  // the sum of the "recoverable" list. Integer cents; the page formats them.
+  const totalCents = claimableCents(items);
+  const possibleTotalCents = possibleCents(items);
   const recoveredRows = items.filter((v) => v.status === "recovered");
-  const recoveredValue = recoveredRows.reduce((sum, v) => sum + centsOf(v), 0) / 100;
+  const recoveredCents = recoveredRows.reduce((sum, v) => sum + centsOf(v), 0);
   const openCount = items.filter((v) => inView(v, "open")).length;
 
   let list = items.filter((v) => inView(v, view) && (!type || v.type === type));
@@ -117,12 +131,16 @@ export async function GET(req: NextRequest) {
     return {
       ...val,
       amount: Number(val.amount) / 100,
+      amount_cents: centsOf(val),
+      // Gift card and voucher balances are never checked against the merchant: say so instead of "High"
+      balance_checked: false,
       // Risk fields are safety critical, so always present
       risk_level: val.risk_level || "unknown",
       is_verified: val.is_verified ?? false,
       warning_message: val.warning_message,
       confidence: val.confidence ?? "medium", // not yet assessed: treated as Medium
       counted: isCounted(val),
+      detected_used: isDetectedUsed(val),
       duplicate_count: duplicates.get(val.id) ?? 0,
       locked,
       has_secret: Boolean(val.code || val.pin || val.redemption_url),
@@ -146,9 +164,9 @@ export async function GET(req: NextRequest) {
     previewCount: isFree ? FREE_VALUE_PREVIEW : null,
     // Real totals for everyone (over all items, not just the preview): seeing the full amount is
     // what makes the upgrade worth it; paying unlocks the rest of the list and recovery
-    totalValue,
-    possibleValue,
-    recoveredValue,
+    totalCents,
+    possibleCents: possibleTotalCents,
+    recoveredCents,
     totalCount: openCount,
     recoveredCount: recoveredRows.length,
     values,

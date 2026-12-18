@@ -100,11 +100,15 @@ type AccountDetails = {
     is_whitelisted: boolean;
     days_since_last_seen: number | null;
     risk_level: "high" | "medium" | "low";
+    /** The breach lookup failed: is_breached is unknown, not false */
+    breaches_error?: boolean;
     breaches?: Array<{
         id: string;
         breach_name: string;
         breach_date: string;
         description?: string;
+        data_classes?: string[];
+        email?: string | null;
     }>;
     playbook?: DeletionPlaybook | null;
     deletion_request?: DeletionRequest | null;
@@ -140,7 +144,7 @@ export default function AccountDetailsPage({ accountId }: Props) {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ ids: [accountId], is_whitelisted: isWhitelisted }),
             });
-            if (!res.ok) throw new Error("Failed to update whitelist status");
+            if (!res.ok) throw new Error("Couldn't update Keep");
             return res.json();
         },
         onSuccess: () => {
@@ -277,7 +281,7 @@ export default function AccountDetailsPage({ accountId }: Props) {
                             {account.is_whitelisted && (
                                 <Badge className="gap-1 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
                                     <ShieldCheck className="h-3 w-3" />
-                                    Trusted
+                                    Kept
                                 </Badge>
                             )}
                             {isDeleted && (
@@ -334,12 +338,12 @@ export default function AccountDetailsPage({ accountId }: Props) {
                         ) : account.is_whitelisted ? (
                             <>
                                 <ShieldCheck className="h-4 w-4 mr-2" />
-                                Trusted
+                                Kept
                             </>
                         ) : (
                             <>
                                 <ShieldCheck className="h-4 w-4 mr-2" />
-                                Trust
+                                Keep
                             </>
                         )}
                     </Button>
@@ -367,6 +371,11 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                         ? `No activity in ${Math.floor(account.days_since_last_seen / 365)} year(s). Consider deleting if unused.`
                                         : "This account appears to be in good standing."}
                                 </p>
+                                {account.breaches_error && (
+                                    <p className="text-xs text-amber-700 dark:text-amber-400 mt-1">
+                                        Couldn&apos;t check this account&apos;s breaches right now. Reload to try again.
+                                    </p>
+                                )}
                             </div>
                         </div>
                     </div>
@@ -470,7 +479,7 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                     disabled={toggleWhitelist.isPending}
                                 >
                                     <ShieldCheck className="h-4 w-4" />
-                                    {account.is_whitelisted ? "Remove from Trusted" : "Mark as Trusted"}
+                                    {account.is_whitelisted ? "Stop keeping" : "Keep this account"}
                                 </Button>
                                 {!isDeleted ? (
                                     <AlertDialog>
@@ -861,6 +870,14 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                                         {formatDate(breach.breach_date)}
                                                     </Badge>
                                                 </div>
+                                                {breach.email && (
+                                                    <p className="text-xs text-foreground/55 mt-1">Your account: {breach.email}</p>
+                                                )}
+                                                {breach.data_classes && breach.data_classes.length > 0 && (
+                                                    <p className="text-sm text-foreground/80 mt-2">
+                                                        <span className="font-medium">Data exposed:</span> {breach.data_classes.join(", ")}
+                                                    </p>
+                                                )}
                                                 {breach.description && (
                                                     <p className="text-sm text-foreground/60 mt-2">{breach.description}</p>
                                                 )}

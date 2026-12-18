@@ -2,7 +2,10 @@ import { createClient } from "@/utils/supabase/server";
 import { NextResponse } from "next/server";
 import { getUserPlan } from "@/lib/entitlements";
 import { FREE_ACCOUNT_PREVIEW } from "@/lib/plans";
-import { compareRisk, isAccountRow, isBreached, isUnused, unusedCutoff } from "@/lib/account-risk";
+import { isAccountRow, isBreached, isUnused, unusedCutoff } from "@/lib/account-risk";
+import { loadUserBreaches } from "@/lib/breaches";
+import { fetchAllRows } from "@/lib/user-counts";
+import { accountRisk, breachesByService, compareAccountRisk, riskInputOf, type AccountRisk } from "@/lib/risk-score";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +17,9 @@ type UrgencyTeaser = {
   breached: boolean;
   emailCount: number;
   lastSeenAt: string | null;
+  riskLevel: AccountRisk["level"];
+  /** Why it's risky, most important first */
+  riskReasons: string[];
 };
 
 type UrgencyResponse = {
@@ -68,13 +74,21 @@ export async function GET() {
     trial?.is_trial && trial?.trial_ends_at ? trial.trial_ends_at : null;
 
   // 3) Accounts, breaches and deletions (same universe as the Accounts page)
-  const [servicesRes, breachesRes, deletionsRes] = await Promise.all([
+  const servicesPage = (from: number, to: number) =>
     supabase
       .from("user_services")
       .select("id, service_id, email_count, last_seen_at, first_seen_at, is_spam, service:services!inner(id,name,domain,category,logo_url)")
-      .eq("user_id", userId),
-    supabase.from("user_breaches").select("service_id").eq("user_id", userId),
-    supabase.from("deletion_requests").select("user_service_id").eq("user_id", userId),
+      .eq("user_id", userId)
+      .order("id")
+      .range(from, to);
+  type ServiceRow = NonNullable<Awaited<ReturnType<typeof servicesPage>>["data"]>[number];
+  const settle = <T,>(p: Promise<T>) => p.then((data) => ({ data, error: null }), (error) => ({ data: null, error }));
+  const [servicesRes, breachesRes, deletionsRes] = await Promise.all([
+    settle(fetchAllRows<ServiceRow>(servicesPage)),
+    // Shared breach loader: only the user's own accounts, with each breach's details for risk
+    settle(loadUserBreaches(supabase, userId)),
+    settle(fetchAllRows<{ user_service_id: string }>((from, to) =>
+      supabase.from("deletion_requests").select("user_service_id").eq("user_id", userId).order("id").range(from, to))),
   ]);
 
   if (servicesRes.error) {
@@ -91,11 +105,16 @@ export async function GET() {
     );
   }
 
+  if (deletionsRes.error) {
+    console.error("Error loading deletion requests:", deletionsRes.error);
+    return NextResponse.json({ error: "Failed to load user services" }, { status: 500 });
+  }
+
   const allRows = servicesRes.data ?? [];
   const deleted = new Set((deletionsRes.data ?? []).map((d) => d.user_service_id));
-  const breachedServiceIds = new Set(
-    (breachesRes.data ?? []).map((b) => b.service_id).filter((id): id is string => Boolean(id))
-  );
+  const links = breachesRes.data?.links ?? [];
+  const breachedServiceIds = new Set(links.map((b) => b.service_id));
+  const breachMap = breachesByService(links);
 
   const rows = allRows.filter((r) => isAccountRow(r, r.service) && !deleted.has(r.id));
   const totalServices = rows.length;
@@ -123,13 +142,15 @@ export async function GET() {
     }
   }
 
-  // 4) High-risk accounts: only breached or unused ones, breached first, then longest unused.
+  // 4) High-risk accounts, ranked by the risk score (lib/risk-score): breaches first and biggest,
+  // then sensitive data, how long unused and (a little) age. Same order as the Accounts page.
   // How many emails a service sends says nothing about risk, so it plays no part.
-  const topRiskTeasersAll = rows
-    .filter((r) => isBreached(r, breachedServiceIds) || isUnused(r, cutoff))
-    .sort(compareRisk(breachedServiceIds))
+  const scored = rows.map((r) => ({ r, id: r.id as string, last_seen_at: r.last_seen_at, risk: accountRisk(riskInputOf(r, r.service, breachMap)) }));
+  const topRiskTeasersAll = scored
+    .filter((x) => x.risk.level !== "low")
+    .sort(compareAccountRisk)
     .slice(0, 6)
-    .map((r) => {
+    .map(({ r, risk }) => {
       const service = Array.isArray(r.service) ? r.service[0] : r.service;
       return {
         id: r.id as string,
@@ -139,6 +160,8 @@ export async function GET() {
         breached: isBreached(r, breachedServiceIds),
         emailCount: typeof r.email_count === "number" ? r.email_count : 0,
         lastSeenAt: r.last_seen_at ?? null,
+        riskLevel: risk.level,
+        riskReasons: risk.reasons,
       } satisfies UrgencyTeaser;
     });
   const topRiskTeasers = gated ? topRiskTeasersAll.slice(0, 4) : topRiskTeasersAll;

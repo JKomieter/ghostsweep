@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { formatCents } from "@/lib/subscriptions";
 import Link from "next/link";
 import type { PlanResponse } from "@/lib/plans";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -55,29 +56,34 @@ export default function SummaryCards() {
     });
 
     const isLoading = status === "pending";
-    const totalValue = Math.round(data?.totalValue ?? 0);
-    const totalSubs = data?.totalSubs ?? 0;
+    const failed = status === "error";
+    // All money from the API is integer cents (lib/subscriptions.ts, lib/found-values.ts)
+    const valueCents: number = data?.valueCents ?? 0;
+    const subsCount: number = data?.subscriptionsCount ?? 0;
+    const subsMonthlyCents: number = data?.subscriptionsMonthlyCents ?? 0;
     const newsletters = data?.newsletters ?? 0;
-    const oldAccounts = data?.oldAccounts ?? 0;
+    const accounts = data?.accounts ?? 0;
+    const show = (v: React.ReactNode) =>
+        isLoading ? <Skeleton className="inline-block align-middle h-7 w-20" /> : failed ? <span className="text-sm text-foreground/55">Couldn&apos;t load</span> : v;
     const recent = data?.recent ?? [];
 
     return (
         <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-foreground/10 bg-foreground/10 sm:grid-cols-2 xl:grid-cols-5">
             <StatCell
                 label="Total Value Found"
-                value={isLoading ? <Skeleton className="inline-block align-middle h-7 w-20" /> : `$${totalValue.toLocaleString()}`}
+                value={show(formatCents(valueCents))}
                 accent="success"
                 href="/dashboard/value-recovery"
-                hint={planData?.current_plan === "free" && totalValue > 0 ? "Unlock to claim →" : undefined}
+                hint={planData?.current_plan === "free" && valueCents > 0 ? "Unlock to claim →" : undefined}
             />
             <StatCell
                 label="Active Subscriptions"
-                value={isLoading ? <Skeleton className="inline-block align-middle h-7 w-20" /> : `${usd.format(totalSubs)}/mo`}
+                value={show(<>{formatCents(subsMonthlyCents)}/mo <span className="text-sm text-foreground/55">· {subsCount}</span></>)}
                 accent="warning"
                 href="/dashboard/subscriptions"
             />
-            <StatCell label="Newsletters" value={isLoading ? <Skeleton className="inline-block align-middle h-7 w-20" /> : newsletters} href="/dashboard/newsletters" />
-            <StatCell label="Accounts" value={isLoading ? <Skeleton className="inline-block align-middle h-7 w-20" /> : oldAccounts} href="/dashboard/accounts" />
+            <StatCell label="Newsletters" value={show(newsletters)} href="/dashboard/newsletters" />
+            <StatCell label="Accounts" value={show(accounts)} href="/dashboard/accounts" />
             <div className="flex h-full flex-col gap-3 bg-card p-5 sm:col-span-2 xl:col-span-1">
                 <span className="text-xs text-foreground/60">Recent finds</span>
                 <div>

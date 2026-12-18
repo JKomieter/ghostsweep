@@ -1,4 +1,5 @@
 import Input from "@/components/ui/input";
+import type { ScoreFactor } from "@/lib/risk-score";
 import { Search, Trash2, AlertTriangle } from "lucide-react";
 import ServiceLogo from "@/components/service-logo";
 import { useRouter } from "next/navigation";
@@ -68,6 +69,10 @@ type AccountRow = {
     is_whitelisted: boolean;
     days_since_last_seen: number | null;
     risk_level: "high" | "medium" | "low";
+    /** 0-100, from lib/risk-score */
+    risk_score?: number;
+    /** Why it's risky, most important first */
+    risk_reasons?: string[];
     deletion_request: DeletionRequestInfo | null;
     deletion_route?: DeletionRoute;
     /** Added from a password manager export rather than found in a mailbox */
@@ -78,10 +83,11 @@ interface AccountsTableProps {
     accountsResult: {
         accounts: AccountRow[];
         totalCount: number;
-        breachedCount: number;
+        breachedCount: number | null;
         unusedCount: number;
         deletedCount: number;
-        privacyScore: number;
+        privacyScore: number | null;
+        privacyScoreFactors?: ScoreFactor[] | null;
         plan: string;
         blurred: boolean;
         previewOnly: boolean;
@@ -162,15 +168,15 @@ export default function AccountsTable({
             });
 
              if (!res.ok) {
-                throw new Error("Failed to update whitelist status");
+                throw new Error("Couldn't update Keep");
             }
             return res.json();
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["accounts"] });
-            toast.success("Updated whitelist status");
+            toast.success("Updated");
         },
-        onError: () => toast.error("Failed to update whitelist status")
+        onError: () => toast.error("Couldn't update Keep")
     });
 
     const hardDeleteMutation = useMutation({
@@ -245,7 +251,7 @@ export default function AccountsTable({
                                 {daysSinceLastSeen && daysSinceLastSeen > 365 && !isWhitelisted && <div className="h-1.5 w-1.5 rounded-full bg-amber-400" title="Unused" />}
                                 {isWhitelisted && (
                                     <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[10px] font-medium border border-emerald-500/20">
-                                        Safe
+                                        Kept
                                     </span>
                                 )}
                             </div>
@@ -282,11 +288,28 @@ export default function AccountsTable({
                     return <Badge variant="outline" className={meta.className}>{meta.label}</Badge>;
                 }
 
-                if (isWhitelisted) return <span className="text-emerald-600 dark:text-emerald-400 text-sm">Trusted</span>;
+                if (isWhitelisted) return <span className="text-emerald-600 dark:text-emerald-400 text-sm">Kept</span>;
                 if (isBreached) return <span className="text-red-600 dark:text-red-400 text-sm">Breached</span>;
                 if (daysSinceLastSeen && daysSinceLastSeen > 365) return <span className="text-amber-700 dark:text-amber-400 text-sm">Unused</span>;
 
                 return <span className="text-foreground/60 text-sm">Active</span>;
+            },
+        },
+        {
+            accessorKey: "risk_score",
+            header: "Risk",
+            cell: ({ row }) => {
+                const level = row.original.risk_level;
+                const reasons = row.original.risk_reasons ?? [];
+                const className = level === "high" ? "text-red-600 dark:text-red-400" : level === "medium" ? "text-amber-700 dark:text-amber-400" : "text-foreground/60";
+                return (
+                    <div className="max-w-[260px] space-y-0.5">
+                        <span className={`text-sm font-medium capitalize ${className}`}>{level}</span>
+                        {reasons.slice(0, 2).map((r) => (
+                            <div key={r} className="text-xs text-foreground/55 leading-snug">{r}</div>
+                        ))}
+                    </div>
+                );
             },
         },
         {
@@ -339,8 +362,9 @@ export default function AccountsTable({
                             size="sm"
                             className={`text-xs ${isWhitelisted ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground/55 hover:text-foreground'}`}
                             onClick={() => toggleWhitelist.mutate({ id, currentStatus: isWhitelisted })}
+                            title={isWhitelisted ? "Kept: we won't suggest deleting it. Click to undo." : "Keep this account: we won't suggest deleting it"}
                         >
-                            {isWhitelisted ? "Trusted" : "Whitelist"}
+                            {isWhitelisted ? "Kept" : "Keep"}
                         </Button>
                         {confirmDeleteId === id ? (
                             <Button
@@ -428,7 +452,7 @@ export default function AccountsTable({
                             checked={whitelistedFilter === "true"}
                             onCheckedChange={(checked) => setWhitelistedFilter(checked ? "true" : "")}
                         />
-                        <Label htmlFor="whitelist-mode" className="text-xs text-foreground/70">Show Trusted Only</Label>
+                        <Label htmlFor="whitelist-mode" className="text-xs text-foreground/70">Show kept only</Label>
                     </div>
 
                     <DropdownMenu>
@@ -597,7 +621,7 @@ export default function AccountsTable({
                         You have <span className="text-purple-600 dark:text-purple-400 font-bold">{accountsResult.totalCount} accounts</span> scattered across the internet.
                         We&apos;re only showing {accountsResult.previewCount} of them.
                     </p>
-                    {accountsResult.breachedCount > 0 && (
+                    {(accountsResult.breachedCount ?? 0) > 0 && (
                         <p className="text-red-600 dark:text-red-400 text-sm mb-4">
                             ⚠️ {accountsResult.breachedCount} account(s) found in data breaches
                         </p>

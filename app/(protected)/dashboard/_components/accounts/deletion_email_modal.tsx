@@ -1,5 +1,6 @@
 "use client";
 
+import { allowGmailSendUrl } from "@/utils/google-oauth";
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -222,10 +223,16 @@ export default function DeletionEmailModal({
             });
             const j = await res.json().catch(() => ({}));
             if (res.status === 402) return { upgrade: true as const };
+            // First send from this Gmail: connecting only allowed reading, so ask Google for send access now
+            if (j?.code === "GMAIL_SEND_NOT_ALLOWED" && userEmail) {
+                window.location.assign(allowGmailSendUrl(userEmail, window.location.pathname + window.location.search));
+                return { upgrade: false as const, redirecting: true as const };
+            }
             if (!res.ok) throw new Error(j?.error || "Couldn't send the request");
             return { upgrade: false as const, warning: j?.warning as string | undefined };
         },
         onSuccess: (result) => {
+            if ("redirecting" in result) return;
             if (result.upgrade) {
                 onOpenChange(false);
                 openPaywall("generic");

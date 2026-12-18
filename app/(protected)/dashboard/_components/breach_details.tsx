@@ -197,6 +197,20 @@ export function BreachDetailsSheet({
                                 </p>
                             </div>
                         </div>
+
+                        {/* What to do */}
+                        <div className="space-y-3">
+                            <h3 className="text-xs font-medium text-foreground/55">What to do</h3>
+                            <ol className="list-decimal pl-5 space-y-1.5 text-xs text-foreground/70">
+                                <li>
+                                    Change your password on {service?.name || breach.domain || "this service"}
+                                    {data?.userBreach?.email ? ` (the account for ${data.userBreach.email})` : ""}.
+                                </li>
+                                <li>If you used the same password anywhere else, change it there too.</li>
+                                <li>Turn on two-factor authentication if the service offers it.</li>
+                                <li>If you don&apos;t use the account any more, delete it from its account page.</li>
+                            </ol>
+                        </div>
                     </div>
                 )}
             </SheetContent>

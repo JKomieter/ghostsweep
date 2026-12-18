@@ -11,7 +11,7 @@ export default function ShareResultsCard() {
     const ref = useRef<HTMLElement>(null);
     const [copied, setCopied] = useState(false);
 
-    const { data: overview } = useQuery<{ oldAccounts: number }>({
+    const { data: overview } = useQuery<{ accounts: number }>({
         queryKey: ["dashboard-overview"],
         queryFn: async () => {
             const res = await fetch("/api/dashboard/overview");
@@ -30,7 +30,7 @@ export default function ShareResultsCard() {
         staleTime: 5 * 60 * 1000,
     });
 
-    const count = overview?.oldAccounts ?? 0;
+    const count = overview?.accounts ?? 0;
 
     // Post-scan emails link to /dashboard?share=1
     useEffect(() => {

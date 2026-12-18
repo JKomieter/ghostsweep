@@ -148,7 +148,7 @@ export async function PATCH(
     if (updateError) {
         console.error("Error updating user service whitelist:", updateError);
         return NextResponse.json(
-            { error: "Problem updating whitelist flag" },
+            { error: "Couldn't update Keep" },
             { status: 500 }
         );
     }

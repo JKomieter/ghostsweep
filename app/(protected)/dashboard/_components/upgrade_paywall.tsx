@@ -1,5 +1,7 @@
 "use client";
 
+import { formatCents } from "@/lib/subscriptions";
+import { breachCountLabel, type BreachCheckStatus } from "@/lib/breaches";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, FileText, Ghost, Gift, Loader2, Lock, Shield } from "lucide-react";
@@ -40,8 +42,8 @@ const COPY: Record<PaywallReason, { title: string; subtitle: string }> = {
     },
 };
 
-type OverviewData = { totalValue: number; oldAccounts: number };
-type LatestSweep = { breachesFound?: number | null };
+type OverviewData = { valueCents: number; accounts: number };
+type BreachSummary = { total: number; check: BreachCheckStatus };
 
 type PaywallContextValue = { openPaywall: (reason?: PaywallReason) => void };
 
@@ -83,19 +85,20 @@ function UpgradePaywall({ reason, onClose }: { reason: PaywallReason | null; onC
         },
         enabled: open,
     });
-    const { data: sweep } = useQuery<LatestSweep>({
-        queryKey: ["latestSweep", "includeRead"],
+    // The same breach count as the dashboard and Accounts (lib/breaches.ts)
+    const { data: breaches } = useQuery<BreachSummary>({
+        queryKey: ["user_breaches"],
         queryFn: async () => {
-            const res = await fetch("/api/sweep/status/latest?includeRead=true");
-            if (!res.ok) throw new Error("Failed to fetch sweep");
+            const res = await fetch("/api/user_breaches");
+            if (!res.ok) throw new Error("Failed to fetch breaches");
             return res.json();
         },
         enabled: open,
     });
 
     // Money is the strongest reason to upgrade: lead with the user's own total whenever there is one
-    const claimable = Math.round(overview?.totalValue ?? 0);
-    const accountsFound = overview?.oldAccounts ?? 0;
+    const claimable = Math.round((overview?.valueCents ?? 0) / 100);
+    const accountsFound = overview?.accounts ?? 0;
     const copy =
         reason === "value" && claimable > 0
             ? {
@@ -110,11 +113,11 @@ function UpgradePaywall({ reason, onClose }: { reason: PaywallReason | null; onC
               : COPY[reason ?? "generic"];
 
     const stats = [
-        { icon: Ghost, value: overview?.oldAccounts ?? 0, label: "accounts found", tone: "text-purple-600 dark:text-purple-400" },
-        { icon: Shield, value: sweep?.breachesFound ?? 0, label: "breaches", tone: "text-red-600 dark:text-red-400" },
+        { icon: Ghost, value: overview?.accounts ?? 0, label: "accounts found", tone: "text-purple-600 dark:text-purple-400" },
+        { icon: Shield, value: breaches ? breachCountLabel(breaches.total, breaches.check) : "…", label: "breaches", tone: "text-red-600 dark:text-red-400" },
         {
             icon: Gift,
-            value: overview?.totalValue ? `$${Math.round(overview.totalValue).toLocaleString()}` : 0,
+            value: overview?.valueCents ? formatCents(overview.valueCents) : 0,
             label: "unclaimed value",
             tone: "text-emerald-600 dark:text-emerald-400",
         },

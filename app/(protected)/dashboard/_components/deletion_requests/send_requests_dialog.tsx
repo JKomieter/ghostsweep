@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { allowOutlookSendUrl } from "@/utils/microsoft-oauth";
+import { allowGmailSendUrl } from "@/utils/google-oauth";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
@@ -382,6 +383,20 @@ export default function SendRequestsDialog({
                                                     }
                                                 >
                                                     Allow sending from Outlook
+                                                </Button>
+                                            )}
+                                            {a.code === "GMAIL_SEND_NOT_ALLOWED" && a.account_email && (
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="h-7 text-xs"
+                                                    onClick={() =>
+                                                        window.location.assign(
+                                                            allowGmailSendUrl(a.account_email!, window.location.pathname + window.location.search),
+                                                        )
+                                                    }
+                                                >
+                                                    Allow sending from Gmail
                                                 </Button>
                                             )}
                                             {a.warnings.length > 0 && (

@@ -3,6 +3,7 @@ import { createClient } from "@/utils/supabase/server";
 import { isPaidPlan } from "@/lib/plans";
 import { resolvePlan } from "@/lib/entitlements";
 import { NextResponse } from "next/server";
+import { protectedReason, PROTECTED_REASON_LABEL } from "@/lib/protected-senders";
 
 export async function POST(request: Request) {
   try {
@@ -50,6 +51,8 @@ export async function POST(request: Request) {
         services (
           id,
           name,
+          domain,
+          category,
           unsubscribe_url,
           unsubscribe_method
         )
@@ -72,11 +75,32 @@ export async function POST(request: Request) {
       );
     }
 
-    // Mark all as unsubscribed
+    // Never unsubscribe from banks, government, healthcare, shipping and other important senders
+    // (lib/protected-senders), even if they were selected: skip them and say which
+    const serviceOf = (us: (typeof userServices)[number]) =>
+      (Array.isArray(us.services) ? us.services[0] : us.services) as { name?: string; domain?: string | null; category?: string | null; unsubscribe_url?: string } | null;
+    const skipped = userServices
+      .map((us) => ({ us, reason: protectedReason(serviceOf(us)) }))
+      .filter((x) => x.reason)
+      .map(({ us, reason }) => ({ id: us.id, name: serviceOf(us)?.name ?? null, reason: PROTECTED_REASON_LABEL[reason!] }));
+    const skippedIds = new Set(skipped.map((s) => s.id));
+    const toUnsubscribe = userServices.filter((us) => !skippedIds.has(us.id));
+
+    if (toUnsubscribe.length === 0) {
+      return NextResponse.json({
+        success: true,
+        unsubscribedCount: 0,
+        urlsToOpen: [],
+        skipped,
+        message: "Nothing to unsubscribe: every selected sender is an important one we skip",
+      });
+    }
+
+    // Mark the rest as unsubscribed
     const { error: updateError } = await supabase
       .from("user_services")
       .update({ status: "unsubscribed" })
-      .in("id", ids)
+      .in("id", toUnsubscribe.map((us) => us.id))
       .eq("user_id", user.id);
 
     if (updateError) {
@@ -88,7 +112,7 @@ export async function POST(request: Request) {
     }
 
     // Return the unsubscribe URLs so frontend can open them
-    const unsubscribeUrls = userServices
+    const unsubscribeUrls = toUnsubscribe
       .filter(us => us.services && (us.services as { unsubscribe_url?: string }).unsubscribe_url)
       .map(us => {
         const serviceArray = us.services as { id: string; name: string; unsubscribe_url: string }[];
@@ -102,9 +126,10 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       success: true,
-      unsubscribedCount: userServices.length,
+      unsubscribedCount: toUnsubscribe.length,
       urlsToOpen: unsubscribeUrls,
-      message: `Marked ${userServices.length} newsletters as unsubscribed`,
+      skipped,
+      message: `Marked ${toUnsubscribe.length} newsletters as unsubscribed`,
     });
 
   } catch (error) {

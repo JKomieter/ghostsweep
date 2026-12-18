@@ -1,3 +1,4 @@
+import type { BreachCheckStatus } from "@/lib/breaches";
 // Value Recovery types
 export type RiskLevel = "safe" | "caution" | "high_risk" | "unknown";
 
@@ -41,6 +42,13 @@ export type FoundValue = {
     user_label?: "not_recoverable" | "already_used" | "correct" | null;
     /** Counts in the headline total */
     counted?: boolean;
+    /** The amount in integer cents (amount is dollars, kept for old callers) */
+    amount_cents?: number;
+    /** Whether the balance was checked with the merchant (never, today): shown instead of "High confidence" */
+    balance_checked?: boolean;
+    /** A later email shows the code was redeemed: out of the totals until the user says it isn't */
+    detected_used?: boolean;
+    used_evidence_date?: string | null;
     /** Earlier emails merged into this one (repeat reminders) */
     duplicate_count?: number;
 };
@@ -52,10 +60,11 @@ export interface ValueRecoveryQueryResult {
     blurred: boolean;
     previewOnly: boolean;
     previewCount: number | null;
-    totalValue: number | null;
-    recoveredValue: number | null;
-    /** Medium items and likely-expired ones: "Possible: $X to check" */
-    possibleValue: number | null;
+    /** Headline total in cents: exactly the sum of the "recoverable" list */
+    totalCents: number;
+    recoveredCents: number;
+    /** Medium items and likely-expired ones: "Possible: $X to check" (cents) */
+    possibleCents: number;
     totalCount: number;
     recoveredCount: number;
     values: FoundValue[];
@@ -127,8 +136,11 @@ export interface DashboardMetricsQueryResult {
 }
 
 export interface UserBreachesQueryResult {
-    userBreaches: Array<UserBreach & { breach: Breach }> | null;
+    userBreaches: Array<UserBreach & { breach: Breach; service: { id: string; name: string | null; domain: string | null; logo_url: string | null } | null }> | null;
+    /** Distinct breaches affecting the user's own accounts */
     total: number
+    /** Whether the breach check ran (lib/breaches.ts) */
+    check: BreachCheckStatus;
     gated: boolean;
     currentPlan: Plan
 }

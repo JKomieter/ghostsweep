@@ -1,5 +1,9 @@
 "use client";
 
+import { formatCents } from "@/lib/subscriptions";
+import { DELETED_ITEMS, KEPT_ITEMS } from "@/lib/scanned-data";
+import { breachCountLabel } from "@/lib/breaches";
+import type { UserBreachesQueryResult } from "@/queryTypes";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -61,11 +65,13 @@ type EmailAccount = {
 
 type PlanData = PlanResponse;
 
+// Same response the dashboard cards read (app/api/dashboard/overview), so both show the same numbers
 type OverviewData = {
-    totalValue: number;
-    totalSubs: number;
+    valueCents: number;
+    subscriptionsCount: number;
+    subscriptionsMonthlyCents: number;
     newsletters: number;
-    oldAccounts: number;
+    accounts: number;
 };
 
 type LatestSweepData = {
@@ -75,6 +81,8 @@ type LatestSweepData = {
     breachesFound?: number;
     completedAt?: string | null;
     startedAt?: string | null;
+    lastCompletedAt?: string | null;
+    hasCompletedScan?: boolean;
 };
 
 // Settings Section Component
@@ -193,7 +201,7 @@ export default function SettingsPage() {
     });
 
     // Fetch overview stats
-    const { data: overviewData, isLoading: overviewLoading } = useQuery<OverviewData>({
+    const { data: overviewData, isLoading: overviewLoading, isError: overviewError } = useQuery<OverviewData>({
         queryKey: ["dashboard-overview"],
         queryFn: async () => {
             const res = await fetch("/api/dashboard/overview");
@@ -203,11 +211,22 @@ export default function SettingsPage() {
     });
 
     // Fetch latest sweep (include read sweeps for settings page)
-    const { data: sweepData, isLoading: sweepLoading } = useQuery<LatestSweepData>({
+    const { data: sweepData, isLoading: sweepLoading, isError: sweepError } = useQuery<LatestSweepData>({
         queryKey: ["latestSweep", "settings"],
         queryFn: async () => {
             const res = await fetch("/api/sweep/status/latest?includeRead=true");
             if (!res.ok) throw new Error("Failed to fetch sweep");
+            return res.json();
+        },
+    });
+
+    // Breaches: the same count and check status as the dashboard and Accounts (lib/breaches.ts),
+    // not the latest scan's number
+    const { data: breachData, isLoading: breachLoading, isError: breachError } = useQuery<UserBreachesQueryResult>({
+        queryKey: ["user_breaches"],
+        queryFn: async () => {
+            const res = await fetch("/api/user_breaches");
+            if (!res.ok) throw new Error("Failed to fetch breaches");
             return res.json();
         },
     });
@@ -259,12 +278,12 @@ export default function SettingsPage() {
             return res.json();
         },
         onSuccess: () => {
-            toast.success("All scanned data has been deleted. You can run a new scan anytime.");
+            // Scans used aren't reset (see KEPT_ITEMS), so don't promise a free rescan
+            toast.success("Your scanned data has been deleted.");
             setDeleteDataDialogOpen(false);
             setDeleteConfirmText("");
-            queryClient.invalidateQueries({ queryKey: ["dashboard-overview"] });
-            queryClient.invalidateQueries({ queryKey: ["user_services"] });
-            queryClient.invalidateQueries({ queryKey: ["metrics"] });
+            // Everything on screen came from the deleted data
+            queryClient.invalidateQueries();
         },
         onError: (error: Error) => {
             toast.error(error.message || "Failed to delete data");
@@ -402,9 +421,9 @@ export default function SettingsPage() {
                                                 <p className="text-xs text-muted-foreground">
                                                     <CheckCircle className="h-3 w-3 inline mr-1 text-emerald-600 dark:text-emerald-400" />
                                                     Connected
-                                                    {sweepData?.completedAt && (
+                                                    {sweepData?.lastCompletedAt && (
                                                         <span className="ml-2">
-                                                            • Last scan: {new Date(sweepData.completedAt).toLocaleDateString()}
+                                                            • Last scan: {new Date(sweepData.lastCompletedAt).toLocaleDateString()}
                                                         </span>
                                                     )}
                                                 </p>
@@ -513,29 +532,46 @@ export default function SettingsPage() {
                                     <Skeleton className="h-5 w-20 mt-1 bg-foreground/10" />
                                 ) : (
                                     <p className="text-sm font-medium text-foreground">
-                                        {sweepData?.completedAt 
-                                            ? new Date(sweepData.completedAt).toLocaleDateString()
-                                            : "Never"}
+                                        {sweepError || !sweepData
+                                            ? "Couldn't load"
+                                            : sweepData.lastCompletedAt
+                                                ? new Date(sweepData.lastCompletedAt).toLocaleDateString()
+                                                : "Never"}
                                     </p>
                                 )}
                             </div>
                             <div className="p-3 rounded-lg bg-background/40 border border-foreground/10">
                                 <p className="text-xs text-muted-foreground">Status</p>
-                                <p className="text-sm font-medium text-foreground capitalize">
-                                    {sweepData?.status || "Idle"}
-                                </p>
+                                {sweepLoading ? (
+                                    <Skeleton className="h-5 w-16 mt-1 bg-foreground/10" />
+                                ) : (
+                                    <p className="text-sm font-medium text-foreground capitalize">
+                                        {sweepError || !sweepData ? "Couldn't load" : sweepData.status || "Idle"}
+                                    </p>
+                                )}
                             </div>
                             <div className="p-3 rounded-lg bg-background/40 border border-foreground/10">
-                                <p className="text-xs text-muted-foreground">Services found</p>
-                                <p className="text-sm font-medium text-foreground">
-                                    {sweepData?.servicesFound ?? 0}
-                                </p>
+                                {/* Same count as the dashboard and Accounts (lib/user-counts.ts), not the scan's raw service total */}
+                                <p className="text-xs text-muted-foreground">Accounts</p>
+                                {overviewLoading ? (
+                                    <Skeleton className="h-5 w-12 mt-1 bg-foreground/10" />
+                                ) : (
+                                    <p className="text-sm font-medium text-foreground">
+                                        {overviewError || !overviewData ? "Couldn't load" : overviewData.accounts}
+                                    </p>
+                                )}
                             </div>
                             <div className="p-3 rounded-lg bg-background/40 border border-foreground/10">
                                 <p className="text-xs text-muted-foreground">Breaches found</p>
-                                <p className="text-sm font-medium text-foreground">
-                                    {sweepData?.breachesFound ?? 0}
-                                </p>
+                                {breachLoading ? (
+                                    <Skeleton className="h-5 w-12 mt-1 bg-foreground/10" />
+                                ) : (
+                                    <p className="text-sm font-medium text-foreground">
+                                        {breachError || !breachData
+                                            ? "Couldn't load"
+                                            : breachCountLabel(breachData.total, breachData.check)}
+                                    </p>
+                                )}
                             </div>
                         </div>
 
@@ -580,13 +616,15 @@ export default function SettingsPage() {
                                     <Skeleton className="h-4 w-40 bg-foreground/10" />
                                     <Skeleton className="h-4 w-32 bg-foreground/10" />
                                 </div>
+                            ) : overviewError || !overviewData ? (
+                                <p className="text-xs text-muted-foreground">Couldn&apos;t load your data summary.</p>
                             ) : (
                                 <ul className="text-xs text-muted-foreground space-y-1">
-                                    <li>• Found values: {overviewData?.totalValue ? `$${overviewData.totalValue.toFixed(2)}` : "$0.00"}</li>
-                                    <li>• Subscriptions: {overviewData?.totalSubs || 0} tracked</li>
-                                    <li>• Newsletters: {overviewData?.newsletters || 0} subscriptions</li>
-                                    <li>• Old accounts: {overviewData?.oldAccounts || 0} accounts</li>
-                                    <li>• Last scan: {sweepData?.completedAt ? new Date(sweepData.completedAt).toLocaleString() : "Never"}</li>
+                                    <li>• Found values: {formatCents(overviewData.valueCents)}</li>
+                                    <li>• Subscriptions: {overviewData.subscriptionsCount} tracked ({formatCents(overviewData.subscriptionsMonthlyCents)}/mo)</li>
+                                    <li>• Newsletters: {overviewData.newsletters}</li>
+                                    <li>• Accounts: {overviewData.accounts}</li>
+                                    <li>• Last scan: {sweepData?.lastCompletedAt ? new Date(sweepData.lastCompletedAt).toLocaleString() : "Never"}</li>
                                 </ul>
                             )}
                         </div>
@@ -853,12 +891,31 @@ export default function SettingsPage() {
                             Delete All Scanned Data?
                         </AlertDialogTitle>
                         <AlertDialogDescription className="text-muted-foreground">
-                            This will permanently delete all gift cards, subscriptions, newsletters, and 
-                            accounts we&apos;ve found. Your account and subscription will be kept.
-                            <br /><br />
-                            <span className="text-red-600 dark:text-red-400 font-medium">This action cannot be undone.</span>
+                            Everything GhostSweep found in your inbox is permanently deleted.{" "}
+                            <span className="text-red-600 dark:text-red-400 font-medium">This can&apos;t be undone.</span>
                         </AlertDialogDescription>
                     </AlertDialogHeader>
+                    <div className="max-h-[45vh] overflow-y-auto space-y-4 text-xs">
+                        <div>
+                            <p className="font-medium text-foreground mb-1.5">Deleted</p>
+                            <ul className="list-disc pl-4 space-y-1 text-muted-foreground">
+                                {DELETED_ITEMS.map((item) => <li key={item}>{item}</li>)}
+                            </ul>
+                        </div>
+                        <div>
+                            <p className="font-medium text-foreground mb-1.5">Kept</p>
+                            <ul className="space-y-1.5 text-muted-foreground">
+                                {KEPT_ITEMS.map((item) => (
+                                    <li key={item.what}>
+                                        <span className="text-foreground/80">{item.what}.</span> {item.howLong}.
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                        <p className="text-muted-foreground">
+                            To remove everything, including your login and billing details, delete your account instead.
+                        </p>
+                    </div>
                     <div className="py-4">
                         <label className="text-sm text-muted-foreground mb-2 block">
                             Type <span className="font-mono text-foreground">DELETE</span> to confirm:

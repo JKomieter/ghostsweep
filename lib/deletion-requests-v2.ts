@@ -20,6 +20,7 @@ export type IneligibleCode =
     | "SENDER_NOT_CONNECTED"
     | "IMPORTED_NO_MAILBOX"
     | "OUTLOOK_SEND_NOT_ALLOWED"
+    | "GMAIL_SEND_NOT_ALLOWED"
     | "NO_DELETION_EMAIL"
     | "UNTRUSTED_EMAIL"
     | "EMAIL_DEAD"
@@ -30,6 +31,7 @@ const INELIGIBLE_REASON: Record<IneligibleCode, string> = {
     SENDER_NOT_CONNECTED: "The email account this was found in isn't connected anymore. Reconnect it in Settings to send from it.",
     IMPORTED_NO_MAILBOX: "This account came from your password manager, and its email address isn't a connected Gmail or Outlook mailbox. Connect that mailbox to send from it, or use the steps on the account page.",
     OUTLOOK_SEND_NOT_ALLOWED: "Your Outlook connection is read-only. Allow GhostSweep to send from this address to send it.",
+    GMAIL_SEND_NOT_ALLOWED: "Your Gmail connection is read-only. Allow GhostSweep to send from this address to send it.",
     NO_DELETION_EMAIL: "We don't have a deletion email address for this company. Use the steps on the account page instead.",
     UNTRUSTED_EMAIL: "We haven't confirmed this company's deletion address, so we won't send from your email. The account page lets you send it yourself.",
     EMAIL_DEAD: "That address doesn't take deletion requests. Use their deletion page or account settings instead.",
@@ -147,7 +149,7 @@ export function toCandidate(
         // Imported from a password manager: send from the connected mailbox with this address, if there is one
         if (!sender) return no("IMPORTED_NO_MAILBOX");
     }
-    if (!sender.canSend) return no("OUTLOOK_SEND_NOT_ALLOWED");
+    if (!sender.canSend) return no(sender.provider === "gmail" ? "GMAIL_SEND_NOT_ALLOWED" : "OUTLOOK_SEND_NOT_ALLOWED");
     return { ...base, receiver, eligible: true };
 }
 
@@ -193,7 +195,7 @@ async function loadCandidateInputs(supabase: SupabaseClient, userId: string, ids
     }
     const [services, gmail, outlook, requests] = await Promise.all([
         servicesQuery,
-        supabase.from("gmail_accounts").select("gmail_address").eq("user_id", userId),
+        supabase.from("gmail_accounts").select("gmail_address, send_scope_granted_at").eq("user_id", userId),
         supabase.from("microsoft_accounts").select("outlook_address, send_scope_granted_at").eq("user_id", userId),
         requestsQuery,
     ]);
@@ -207,7 +209,7 @@ async function loadCandidateInputs(supabase: SupabaseClient, userId: string, ids
         if (a.outlook_address) senders.set(String(a.outlook_address).toLowerCase(), { provider: "outlook", canSend: !!a.send_scope_granted_at });
     }
     for (const a of gmail.data ?? []) {
-        if (a.gmail_address) senders.set(String(a.gmail_address).toLowerCase(), { provider: "gmail", canSend: true });
+        if (a.gmail_address) senders.set(String(a.gmail_address).toLowerCase(), { provider: "gmail", canSend: !!a.send_scope_granted_at });
     }
     const existing = new Map((requests.data ?? []).map((r) => [r.user_service_id as string, r]));
     return { sources: services.data as unknown as CandidateSource[], senders, existing };

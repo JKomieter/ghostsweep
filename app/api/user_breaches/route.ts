@@ -2,6 +2,7 @@ import { createClient } from "@/utils/supabase/server";
 import { isPaidPlan } from "@/lib/plans";
 import { resolvePlan } from "@/lib/entitlements";
 import { NextResponse } from "next/server";
+import { loadUserBreaches } from "@/lib/breaches";
 
 export async function GET() {
     const supabase = await createClient();
@@ -33,55 +34,23 @@ export async function GET() {
 
     const currentPlan: "free" | "pro" = isPaidPlan(resolvePlan(subscriptionData)) ? "pro" : "free";
 
-    // 3) Always compute total count (safe for both tiers)
-    const { count: breachCount, error: countError } = await supabase
-        .from("user_breaches")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", user.id);
-
-    if (countError) {
-        console.error("Error counting user breaches:", countError);
+    // 3) The user's breaches: links to their own accounts only, plus whether the check ran
+    // (lib/breaches.ts, shared with Settings, Accounts and account details)
+    let result;
+    try {
+        result = await loadUserBreaches(supabase, user.id);
+    } catch (err) {
+        console.error("Error loading user breaches:", err);
         return NextResponse.json(
-            { error: "Internal Server Error", code: "BREACH_COUNT_ERROR" },
-            { status: 500 }
-        );
-    }
-
-    // 5) Pro tier: return list + count
-    const { data: userBreaches, error: listError } = await supabase
-        .from("user_breaches")
-        .select(
-            `
-        id,
-        user_id,
-        breach_id,
-        service_id,
-        created_at,
-        breach:breaches (
-          id,
-          breach_date,
-          domain,
-          pwn_count,
-          data_classes,
-          is_sensitive,
-          raw
-        )
-      `
-        )
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false });
-
-    if (listError && listError.code !== "PGRST116") {
-        console.error("Error fetching user breaches:", listError);
-        return NextResponse.json(
-            { error: "Internal Server Error", code: "BREACHES_FETCH_ERROR" },
+            { error: "Couldn't load breaches", code: "BREACHES_FETCH_ERROR" },
             { status: 500 }
         );
     }
 
     return NextResponse.json({
-        userBreaches: userBreaches ?? [],
-        total: breachCount ?? 0,
+        userBreaches: result.links,
+        total: result.count,
+        check: result.check,
         gated: false,
         currentPlan,
     });

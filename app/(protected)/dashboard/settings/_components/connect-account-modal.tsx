@@ -137,15 +137,31 @@ export default function ConnectAccountModal({
                         </button>
                     </div>
 
-                    {/* Privacy note */}
-                    <div className="p-4 rounded-lg bg-background/40 border border-foreground/10">
-                        <p className="text-xs text-muted-foreground leading-relaxed">
-                            <span className="text-foreground font-medium">Your privacy is protected.</span>{" "}
-                            GhostSweep uses Google&apos;s and Microsoft&apos;s official sign-in (OAuth 2.0).
-                            Gmail also asks to let us send email: we only send the deletion requests you
-                            approve, from your own address. Outlook connects to read only. We never move or
-                            delete your email or keep full messages, only what we find in them (like services and gift cards).
-                            You can disconnect at any time.
+                    {/* What each permission on Google's or Microsoft's screen is for, in plain words */}
+                    <div className="p-4 rounded-lg bg-background/40 border border-foreground/10 space-y-2.5">
+                        <p className="text-xs font-medium text-foreground">What you&apos;re allowing, and why</p>
+                        <ul className="space-y-2 text-xs text-muted-foreground leading-relaxed">
+                            <li>
+                                <span className="text-foreground font-medium">Read your email.</span>{" "}
+                                To find the accounts, subscriptions, gift cards and security alerts in your inbox. We keep only
+                                what we find (like a service&apos;s name, a date or an amount), never full messages.
+                            </li>
+                            <li>
+                                <span className="text-foreground font-medium">See your email address.</span>{" "}
+                                To know which inbox you connected and check that address against known data breaches.
+                            </li>
+                            <li>
+                                <span className="text-foreground font-medium">Stay connected.</span>{" "}
+                                So a scan keeps running after you close the tab. Disconnect any time in Settings and we lose access.
+                            </li>
+                            <li>
+                                <span className="text-foreground font-medium">Not asked now: sending email.</span>{" "}
+                                Only if you choose to send a deletion request do we ask, at that moment. Then we send only the
+                                requests you approve, from your own address.
+                            </li>
+                        </ul>
+                        <p className="text-xs text-muted-foreground">
+                            We never delete, move, label or change your email. Sign-in uses Google&apos;s and Microsoft&apos;s official OAuth.
                         </p>
                     </div>
 

@@ -1,6 +1,10 @@
+import { breachCountLabel, type BreachCheckStatus } from "@/lib/breaches";
+
 interface AccountsMetricsProps {
     totalCount: number;
-    breachedCount: number;
+    /** null when breaches couldn't be loaded */
+    breachedCount: number | null;
+    breachCheck?: BreachCheckStatus | null;
     unusedCount: number;
     deletedCount: number;
     isLoading: boolean;
@@ -9,8 +13,16 @@ interface AccountsMetricsProps {
 export default function AccountsMetrics({
     totalCount,
     breachedCount,
+    breachCheck,
     unusedCount,
 }: AccountsMetricsProps) {
+    // Never show 0 for a check that failed or never ran
+    const breached =
+        breachedCount === null
+            ? "Couldn't check"
+            : breachCheck
+                ? breachCountLabel(breachedCount, breachCheck)
+                : breachedCount;
     const metrics = [
         {
             label: "Accounts",
@@ -18,7 +30,7 @@ export default function AccountsMetrics({
         },
         {
             label: "Breached",
-            value: breachedCount,
+            value: breached,
             color: "text-red-600 dark:text-red-400",
         },
         {
@@ -35,7 +47,7 @@ export default function AccountsMetrics({
                     <span className="text-xs font-medium text-foreground/55">
                         {metric.label}
                     </span>
-                    <div className={`text-2xl font-mono font-medium tabular-nums ${metric.color || "text-foreground"}`}>
+                    <div className={`${typeof metric.value === "number" ? "text-2xl font-mono" : "text-sm pt-2"} font-medium tabular-nums ${metric.color || "text-foreground"}`}>
                         {metric.value}
                     </div>
                 </div>
