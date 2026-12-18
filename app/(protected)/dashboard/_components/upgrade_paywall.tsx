@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { useCheckout } from "@/hooks/use-checkout";
 import { ANNUAL_MONTHLY_EQUIVALENT, ANNUAL_SAVINGS_PERCENT, CHECKOUT_REASSURANCE, FREE_ACCOUNT_PREVIEW, PAID_PLANS, type PaidPlanId, type PlanResponse } from "@/lib/plans";
 import { trackFunnel } from "@/lib/analytics";
+import { scanHeadline } from "@/lib/scan-pitch";
 
 export type PaywallReason = "report" | "accounts" | "value" | "deletions" | "ghost_report" | "generic";
 
@@ -99,6 +100,18 @@ function UpgradePaywall({ reason, onClose }: { reason: PaywallReason | null; onC
     // Money is the strongest reason to upgrade: lead with the user's own total whenever there is one
     const claimable = Math.round((overview?.valueCents ?? 0) / 100);
     const accountsFound = overview?.accounts ?? 0;
+    // The general and deletion prompts lead with everything this user's scan found
+    const headline = scanHeadline({ accounts: accountsFound, breaches: breaches?.total ?? null, valueCents: overview?.valueCents ?? 0 });
+    const personal =
+        headline && (reason === "generic" || reason === "deletions")
+            ? {
+                  title: headline,
+                  subtitle:
+                      reason === "deletions"
+                          ? COPY.deletions.subtitle
+                          : `Unlock everything, let us send the deletion requests for you, and get an alert the day a new breach hits. From ${ANNUAL_MONTHLY_EQUIVALENT}.`,
+              }
+            : null;
     const copy =
         reason === "value" && claimable > 0
             ? {
@@ -110,7 +123,7 @@ function UpgradePaywall({ reason, onClose }: { reason: PaywallReason | null; onC
                     title: `${accountsFound.toLocaleString()} accounts hold your data. You've seen ${FREE_ACCOUNT_PREVIEW}.`,
                     subtitle: "Unlock the full list, see which ones were breached, and let us send the deletion requests for you.",
                 }
-              : COPY[reason ?? "generic"];
+              : personal ?? COPY[reason ?? "generic"];
 
     const stats = [
         { icon: Ghost, value: overview?.accounts ?? 0, label: "accounts found", tone: "text-purple-600 dark:text-purple-400" },
