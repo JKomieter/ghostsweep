@@ -40,14 +40,6 @@ export function ComparisonMatrix() {
       ghostsweepDetail: "HaveIBeenPwned Integration",
     },
     {
-      name: "Multi-User (B2B)",
-      description: "Admin dashboard for team/executive management",
-      manual: false,
-      deleteMe: false,
-      ghostsweep: true,
-      ghostsweepDetail: "Built-in Admin Suite",
-    },
-    {
       name: "CCPA Compliance",
       description: "Legal right-to-delete workflow",
       manual: true,
