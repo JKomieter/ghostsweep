@@ -1,6 +1,7 @@
 // components/dashboard-title.tsx
 "use client";
 
+import { showReadyToScan } from "@/lib/onboarding";
 import { useEffect, useCallback } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -33,6 +34,8 @@ type LatestSweepResponse = {
     breachesFound?: number | null;
     startedAt?: string | null;
     completedAt?: string | null;
+    lastCompletedAt?: string | null;
+    hasCompletedScan?: boolean;
     message?: string;
     errorMessage?: string | null;
 };
@@ -553,7 +556,7 @@ export default function DashboardTitle() {
                 </div>
             )}
 
-            {connectedEmail && sweepLoaded && !latestSweep?.status && (
+            {showReadyToScan({ connectedEmail, sweepLoaded, hasCompletedScan: latestSweep?.hasCompletedScan, scanInProgress: isInProgress }) && (
                 <div className="mb-4 rounded-lg border border-cyan-500/25 bg-cyan-500/5 p-5 sm:p-6">
                     <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                         <div className="space-y-1.5">

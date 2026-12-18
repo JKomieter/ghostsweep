@@ -5,10 +5,32 @@ import { type NextRequest, NextResponse } from "next/server";
 import { clearOAuthStateCookie, oauthStateMatches } from "@/utils/oauth-state";
 import { safeError } from "@/utils/safe-error";
 import { isFirstInboxConnection } from "@/utils/first-inbox";
+import { GMAIL_SEND_COOKIE, grantsGmailSend } from "@/utils/google-oauth";
+import { safeReturnTo } from "@/utils/microsoft-oauth";
 
-// The state cookie is single-use: cleared on every response, whatever the outcome
+// The state cookies are single-use: cleared on every response, whatever the outcome
 export async function GET(request: NextRequest) {
-    return clearOAuthStateCookie(await handleCallback(request), "gmail_oauth_state");
+    const res = clearOAuthStateCookie(await handleCallback(request), "gmail_oauth_state");
+    return clearOAuthStateCookie(res, GMAIL_SEND_COOKIE);
+}
+
+/** Set by /api/google/oauth/start?purpose=send: the user is allowing GhostSweep to send from this address. */
+function readSendFlow(request: NextRequest): { address: string; returnTo: string } | null {
+    const raw = request.cookies.get(GMAIL_SEND_COOKIE)?.value;
+    if (!raw) return null;
+    try {
+        const v = JSON.parse(raw);
+        return { address: String(v?.address ?? "").toLowerCase(), returnTo: safeReturnTo(v?.returnTo) };
+    } catch {
+        return null;
+    }
+}
+
+/** Back to the page the send flow started on, with the result for it to show. */
+function sendFlowRedirect(request: NextRequest, returnTo: string, result: "allowed" | "denied" | "other_account") {
+    const url = new URL(returnTo, request.nextUrl.origin);
+    url.searchParams.set("gmail_send", result);
+    return NextResponse.redirect(url);
 }
 
 async function handleCallback(request: NextRequest): Promise<NextResponse> {
@@ -41,7 +63,12 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
         return NextResponse.redirect(url)
     }
 
+    const sendFlow = readSendFlow(request);
+
     // The user closed or declined Google's consent screen
+    if (sendFlow && (searchParams.get("error") || !code)) {
+        return sendFlowRedirect(request, sendFlow.returnTo, "denied");
+    }
     if (searchParams.get("error") || !code) {
         const url = request.nextUrl.clone()
         url.pathname = '/dashboard'
@@ -74,6 +101,11 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
         const accessTokenEnc = encryptToken(tokens.access_token || "");
         // Only encrypt refresh token if Google returned one (they only return it on first consent)
         const refreshTokenEnc = tokens.refresh_token ? encryptToken(tokens.refresh_token) : "";
+        // gmail.send is only requested when the user first sends a deletion request (?purpose=send).
+        // include_granted_scopes returns earlier grants too, so a normal reconnect keeps it; a token
+        // without it can't send, so the grant is cleared to match.
+        const canSend = grantsGmailSend(tokens.scope);
+        const sendScopeGrantedAt = canSend ? new Date().toISOString() : null;
 
         // 5. Check if this Gmail account already exists
         const { data: existingAccount } = await supabase
@@ -90,11 +122,12 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
             if (existingAccount.user_id === user.id) {
                 // Update tokens for the same user
                 // Only update refresh_token if Google returned a new one, otherwise keep existing
-                const updateData: Record<string, string> = {
+                const updateData: Record<string, string | null> = {
                     access_token_encrypted: accessTokenEnc,
                     token_expires_at: tokens.expiry_date
                         ? new Date(tokens.expiry_date).toISOString()
                         : new Date().toISOString(),
+                    send_scope_granted_at: sendScopeGrantedAt,
                 };
                 
                 // Only overwrite refresh token if we got a new one from Google
@@ -131,6 +164,7 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
                     token_expires_at: tokens.expiry_date
                         ? new Date(tokens.expiry_date).toISOString()
                         : new Date().toISOString(),
+                    send_scope_granted_at: sendScopeGrantedAt,
                 });
             error = insertError;
         }
@@ -142,6 +176,11 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
             url.search = ''
             url.searchParams.set('google_oauth_error', '1');
             return NextResponse.redirect(url)
+        }
+
+        if (sendFlow && existingAccount) {
+            const sameAddress = !sendFlow.address || sendFlow.address === String(userInfo.email).toLowerCase();
+            return sendFlowRedirect(request, sendFlow.returnTo, !canSend ? "denied" : sameAddress ? "allowed" : "other_account");
         }
 
         // 6. Optionally clear the state cookie now that we’re done

@@ -3,8 +3,11 @@ import { createClient } from "@/utils/supabase/server";
 import { FREE_ACCOUNT_PREVIEW } from "@/lib/plans";
 import { getUserPlan } from "@/lib/entitlements";
 import { pickPreviewIds, upgradeRequired } from "@/lib/free-preview";
-import { compareRisk, isAccountRow, unusedCutoff } from "@/lib/account-risk";
+import { isAccountRow, unusedCutoff } from "@/lib/account-risk";
+import { accountRisk, breachesByService, compareAccountRisk, privacyScore as computePrivacyScore, riskInputOf, scoredAccount } from "@/lib/risk-score";
 import { NextRequest, NextResponse } from "next/server";
+import { loadUserBreaches } from "@/lib/breaches";
+import { countUserServices, fetchAllRows } from "@/lib/user-counts";
 import { deletionRoute, type RoutePlaybook } from "@/lib/deletion-route";
 import { DELETION_REQUESTS_V2, isFeatureEnabled } from "@/lib/feature-flags";
 
@@ -29,7 +32,8 @@ export async function GET(req: NextRequest) {
   // Fetch all user services to perform accurate filtering and counting in memory
   // This avoids issues with PostgREST filtering on joined tables (especially NOT checks with NULLs)
   
-  const [servicesRes, breachesRes, deletionRequestsRes, deletionRequestsV2] = await Promise.all([
+  // Paged: PostgREST returns at most 1000 rows, which silently cut big inboxes short
+  const servicesPage = (from: number, to: number) =>
     supabase
       .from("user_services")
       .select(`
@@ -59,15 +63,33 @@ export async function GET(req: NextRequest) {
           )
         )
       `)
-      .eq("user_id", user.id),
-    supabase
-      .from("user_breaches")
-      .select("service_id")
-      .eq("user_id", user.id),
-    supabase
-      .from("deletion_requests")
-      .select("user_service_id, status, created_at, completed_at, flow_version")
-      .eq("user_id", user.id),
+      .eq("user_id", user.id)
+      .order("id")
+      .range(from, to);
+  type ServiceRow = NonNullable<Awaited<ReturnType<typeof servicesPage>>["data"]>[number];
+
+  const [servicesRes, breachesRes, deletionRequestsRes, deletionRequestsV2] = await Promise.all([
+    fetchAllRows<ServiceRow>(servicesPage).then(
+      (data) => ({ data, error: null }),
+      (error) => ({ data: null, error }),
+    ),
+    // Shared with every screen: links to the user's own accounts, plus whether the check ran
+    loadUserBreaches(supabase, user.id).then(
+      (b) => ({ data: b, error: null }),
+      (error) => ({ data: null, error }),
+    ),
+    fetchAllRows<{ user_service_id: string; status: string; created_at: string; completed_at: string | null; flow_version: number | null }>(
+      (from, to) =>
+        supabase
+          .from("deletion_requests")
+          .select("user_service_id, status, created_at, completed_at, flow_version")
+          .eq("user_id", user.id)
+          .order("id")
+          .range(from, to),
+    ).then(
+      (data) => ({ data, error: null }),
+      (error) => ({ data: null, error }),
+    ),
     isFeatureEnabled(DELETION_REQUESTS_V2, user.id),
   ]);
 
@@ -76,8 +98,18 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Failed to fetch accounts" }, { status: 500 });
   }
 
+  if (deletionRequestsRes.error) {
+    console.error("Error fetching deletion requests:", deletionRequestsRes.error);
+    return NextResponse.json({ error: "Failed to fetch accounts" }, { status: 500 });
+  }
+
+  if (breachesRes.error) {
+    // Don't fall back to "0 breached": that's what hid the breach bug
+    console.error("Error fetching breaches:", breachesRes.error);
+  }
+
   const allServices = servicesRes.data || [];
-  const userBreaches = breachesRes.data || [];
+  const userBreaches = breachesRes.data?.links ?? [];
   const deletionRequests = deletionRequestsRes.data || [];
   const breachedServiceIds = new Set(userBreaches.map(ub => ub.service_id));
   
@@ -95,42 +127,38 @@ export async function GET(req: NextRequest) {
   // 1. Define "Accounts" universe: Not Spam AND Not Newsletter
   const allAccounts = (allServices || []).filter(us => isAccountRow(us, us.services));
 
-  // 2. Calculate global stats for the "Accounts" universe
-  
-  // Total Active Accounts (accounts without a deletion request)
+  // 2. Calculate global stats for the "Accounts" universe: the same function the dashboard and
+  // Settings use (lib/user-counts.ts), so all three show one number
+  const counts = countUserServices(allServices, new Set(deletionRequestMap.keys()));
   const activeAccountsList = allAccounts.filter(us => !deletionRequestMap.has(us.id));
-  const totalCount = activeAccountsList.length;
+  const totalCount = counts.accounts;
 
   // Breached (from active accounts)
   const breachedCount = activeAccountsList.filter(us => {
     return breachedServiceIds.has(us.service_id);
   }).length;
 
-  // Unused (> 365 days)
+  // Unused (> 365 days) and deleted (accounts with a deletion request)
   const oneYearAgoIso = unusedCutoff();
-  
-  const unusedCount = activeAccountsList.filter(us => {
-    return us.last_seen_at && us.last_seen_at < oneYearAgoIso;
-  }).length;
-
-  // Deleted (accounts with a deletion request)
-  const deletedCount = allAccounts.filter(us => deletionRequestMap.has(us.id)).length;
+  const unusedCount = counts.unused;
+  const deletedCount = counts.withDeletionRequest;
 
 
-  // 3. Privacy Score — fetch from user_security_scores
-  const { data: scoreRow } = await supabase
-    .from("user_security_scores")
-    .select("score")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  const privacyScore = scoreRow?.score ?? 0;
+  // 3. Risk per account and the Privacy Score, from the same factors (lib/risk-score): breaches,
+  // sensitive data, how long unused, age. Live, so deleting accounts moves the score right away.
+  const breachMap = breachesByService(userBreaches);
+  const riskById = new Map(allAccounts.map((us) => [us.id, accountRisk(riskInputOf(us, us.services, breachMap))]));
+  const score = breachesRes.error
+    ? null // without breaches the score would be wrong, so don't show one
+    : computePrivacyScore(activeAccountsList.map((us) => scoredAccount(riskInputOf(us, us.services, breachMap))));
+  const privacyScore = score?.score ?? null;
 
 
   // Free tier: a fixed preview of the riskiest accounts, chosen across ALL accounts (any status,
   // whitelisted or not) so deleting/whitelisting can't pull hidden accounts into view.
   const isFree = plan === "free";
-  const byRisk = compareRisk<(typeof allAccounts)[number]>(breachedServiceIds);
+  const byRisk = (a: (typeof allAccounts)[number], b: (typeof allAccounts)[number]) =>
+    compareAccountRisk({ id: a.id, risk: riskById.get(a.id)!, last_seen_at: a.last_seen_at }, { id: b.id, risk: riskById.get(b.id)!, last_seen_at: b.last_seen_at });
   const previewIds = isFree
     ? pickPreviewIds(allAccounts, FREE_ACCOUNT_PREVIEW, { id: (us) => us.id, compare: byRisk })
     : null;
@@ -228,7 +256,7 @@ export async function GET(req: NextRequest) {
       const dateB = b.first_seen_at ? new Date(b.first_seen_at).getTime() : 0;
       return dateA - dateB;
     } else {
-      // "risk": Breached first, then unused (oldest last seen), then others
+      // "risk": the risk score (lib/risk-score), not just age
       return byRisk(a, b);
     }
   });
@@ -266,7 +294,10 @@ export async function GET(req: NextRequest) {
       // Added from a password manager export and not (yet) seen in any inbox
       from_password_manager: us.source === "password_manager" && !us.email_provider,
       days_since_last_seen: daysSinceLastSeen,
-      risk_level: isBreached ? "high" : (daysSinceLastSeen && daysSinceLastSeen > 365 ? "medium" : "low"),
+      risk_level: riskById.get(us.id)!.level,
+      risk_score: riskById.get(us.id)!.score,
+      // Why it's risky, in plain English, most important first
+      risk_reasons: riskById.get(us.id)!.reasons,
       deletion_route: deletionRoute(firstPlaybook(service?.service_deletion_playbooks), service?.domain),
       deletion_request: deletionRequest ? {
         status: deletionRequest.status,
@@ -295,8 +326,11 @@ export async function GET(req: NextRequest) {
     previewCount: isFree ? FREE_ACCOUNT_PREVIEW : null,
     locked, // free only: what the preview hides, counted
     privacyScore,
+    // How the score is made and how to raise it (null when breaches couldn't be loaded)
+    privacyScoreFactors: score?.factors ?? null,
     totalCount: totalCount || 0,
-    breachedCount: breachedCount || 0,
+    breachedCount: breachesRes.error ? null : breachedCount,
+    breachCheck: breachesRes.data?.check ?? null,
     unusedCount: unusedCount || 0,
     deletedCount: deletedCount || 0,
     availableEmails: isFree ? [] : availableEmails, // Don't expose emails to free users

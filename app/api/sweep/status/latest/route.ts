@@ -110,6 +110,23 @@ export async function GET(request: Request) {
             );
         }
 
+        // The last scan that finished, whatever came after it (a failed or running scan doesn't erase it).
+        // Onboarding and "Last scan" use this, not the newest row or its is_read flag.
+        const { data: lastCompleted, error: lastCompletedError } = await supabase
+            .from("sweep_events")
+            .select("completed_at")
+            .eq("user_id", user.id)
+            .eq("status", "completed")
+            .order("completed_at", { ascending: false, nullsFirst: false })
+            .limit(1)
+            .maybeSingle();
+        if (lastCompletedError) {
+            console.error("Error fetching last completed sweep:", lastCompletedError);
+            return NextResponse.json({ error: "Failed to fetch latest sweep" }, { status: 500 });
+        }
+        const lastCompletedAt: string | null = lastCompleted?.completed_at ?? null;
+        const hasCompletedScan = !!lastCompleted;
+
         // If no sweep found, return "no sweep"
         if (!sweep) {
             return NextResponse.json({
@@ -128,6 +145,8 @@ export async function GET(request: Request) {
                 message: "No sweep has been started yet.",
                 errorMessage: null,
                 isRead: null,
+                lastCompletedAt,
+                hasCompletedScan,
             });
         }
 
@@ -165,8 +184,10 @@ export async function GET(request: Request) {
             console.log("Sweep error message:", sweep.error_message);
         }
 
-        // ✅ Update `is_read` to true for the sweep
-        if ((status === "completed" || status === "failed") && !sweep.is_read) {
+        // Mark the finished sweep read, so the dashboard shows its "scan complete" notice once. Only the
+        // dashboard's own unread check does this: Settings and other screens pass includeRead and must not
+        // swallow the notice (marking it read here is what brought back "Step 3 of 3: Ready to scan").
+        if (!includeRead && (status === "completed" || status === "failed") && !sweep.is_read) {
             const { error: updateError } = await supabase
                 .from("sweep_events")
                 .update({ is_read: true })
@@ -199,6 +220,8 @@ export async function GET(request: Request) {
             message: undefined,
             errorMessage,
             isRead: sweep.is_read ?? false,
+            lastCompletedAt,
+            hasCompletedScan,
         });
     } catch (error) {
         console.error("Error getting latest sweep:", error);

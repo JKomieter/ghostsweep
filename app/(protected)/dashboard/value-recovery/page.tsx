@@ -12,9 +12,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Copy, ExternalLink, CheckCircle2, RefreshCw, Filter, Download, AlertTriangle, ShieldCheck, ShieldAlert, ShieldQuestion, Lock, Gift, Ban, Check, Undo2 } from "lucide-react";
+import { Copy, ExternalLink, CheckCircle2, RefreshCw, Filter, Download, AlertTriangle, ShieldCheck, ShieldAlert, ShieldQuestion, Lock, Gift, Ban, Check, Undo2, Eye, EyeOff } from "lucide-react";
 import type { ValueRecoveryQueryResult, FoundValue, RiskLevel, ValueView } from "@/queryTypes";
 import { toast } from "sonner";
+import { formatCents } from "@/lib/subscriptions";
+import { maskSecret } from "@/lib/found-values";
 import DeepAuditBanner from "./_components/deep-audit-banner";
 import { usePaywall } from "../_components/upgrade_paywall";
 
@@ -62,8 +64,29 @@ const CONFIDENCE_CONFIG = {
 } as const;
 
 function ConfidenceLabel({ item }: { item: FoundValue }) {
+  // We read the amount from the email; we never check a gift card or voucher's balance with the merchant.
+  // A card that was spent still looks "High" from its email, so say what we actually know.
+  if ((item.confidence ?? "medium") === "high" && !item.balance_checked && (item.type === "gift_card" || item.has_secret || item.code)) {
+    return <span className="text-[10px] font-medium px-2 py-0.5 rounded-md border border-foreground/15 text-foreground/65 bg-foreground/5">Balance not checked</span>;
+  }
   const c = CONFIDENCE_CONFIG[item.confidence ?? "medium"];
   return <span className={`text-[10px] font-medium px-2 py-0.5 rounded-md border ${c.className}`}>{c.label}</span>;
+}
+
+function SecretValue({ value }: { value: string }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="flex items-center gap-2">
+      <span className="font-mono text-lg text-emerald-600 dark:text-emerald-400 tracking-wide break-all">{shown ? value : maskSecret(value)}</span>
+      <button type="button" onClick={() => setShown((s) => !s)} className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] text-foreground/60 hover:bg-foreground/[0.05] hover:text-foreground" aria-label={shown ? "Hide" : "Show"}>
+        {shown ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+        {shown ? "Hide" : "Show"}
+      </button>
+      <button type="button" onClick={() => { navigator.clipboard.writeText(value); toast.success("Copied"); }} className="inline-flex items-center rounded-md p-1 text-foreground/40 hover:text-emerald-600 dark:hover:text-emerald-400" aria-label="Copy">
+        <Copy className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
 }
 
 /** Active / Expired / Unknown expiry / Likely expired, from the expiry date and the email's age. */
@@ -83,8 +106,9 @@ function ExpiryLabel({ item }: { item: FoundValue }) {
 
 const USER_LABEL_TEXT = { not_recoverable: "Marked not recoverable", already_used: "Marked already used", correct: "Confirmed by you" } as const;
 
-function formatCurrency(amount: number) {
-  return amount.toLocaleString(undefined, { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+/** Item amounts and totals in cents, to the cent, so the items add up to the total shown */
+function itemCents(item: FoundValue): number {
+  return item.amount_cents ?? Math.round((Number(item.amount) || 0) * 100);
 }
 
 // Stand-in for details withheld on the free plan. The real value never reaches the browser;
@@ -100,7 +124,8 @@ function Hidden({ placeholder, className = "" }: { placeholder: string; classNam
 export default function ValueRecoveryPage() {
   const [tab, setTab] = useState("all");
   const [sort, setSort] = useState("value");
-  const [view, setView] = useState<ValueView>("open");
+  // The recoverable list by default: its amounts add up to the headline total
+  const [view, setView] = useState<ValueView>("recoverable");
   const [selected, setSelected] = useState<string[]>([]);
   const [modalValue, setModalValue] = useState<FoundValue | null>(null);
 
@@ -252,8 +277,8 @@ export default function ValueRecoveryPage() {
   const { openPaywall } = usePaywall();
   const previewOnly = data?.previewOnly;
   const previewCount = data?.previewCount || 0;
-  const total = data?.totalValue || 0;
-  const possible = data?.possibleValue || 0;
+  const total = data?.totalCents || 0;
+  const possible = data?.possibleCents || 0;
   const recovered = data?.recoveredCount || 0;
   const count = data?.totalCount || 0;
   const progress = count ? Math.round((recovered / count) * 100) : 0;
@@ -277,20 +302,20 @@ export default function ValueRecoveryPage() {
             <div className="text-3xl font-mono font-medium tabular-nums text-foreground flex items-baseline gap-3">
               <span className="text-emerald-600 dark:text-emerald-400">
                 {loading ? <Skeleton className="h-10 w-32" /> : (
-                  // previewOnly ? <span className="blur-sm select-none">$•,•••</span> : formatCurrency(total)
-                    formatCurrency(total)
+                    formatCents(total)
                 )}
               </span>
               <span className="text-lg font-normal text-foreground/55">recoverable</span>
             </div>
             {!loading && (
               <p className="mt-2 text-xs text-foreground/55 max-w-sm">
-                Only gift cards, credits, refunds and balances we&apos;re confident about, and that haven&apos;t expired.
+                The sum of the items under Recoverable: gift cards, credits, refunds and balances we&apos;re confident about, and that haven&apos;t expired.
+                We can&apos;t see gift card balances, so if you&apos;ve already used one, mark it <span className="font-medium">Already used</span> and it leaves the total.
               </p>
             )}
             {!loading && possible > 0 && (
               <button type="button" onClick={() => setView("possible")} className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-400 hover:bg-amber-500/15 transition">
-                Possible: {formatCurrency(possible)} to check →
+                Possible: {formatCents(possible)} to check →
               </button>
             )}
             {previewOnly && total > 0 && (
@@ -300,7 +325,7 @@ export default function ValueRecoveryPage() {
                 className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
               >
                 <Lock className="h-4 w-4" />
-                {formatCurrency(total)} found — unlock to claim
+                {formatCents(total)} found — unlock to claim
               </button>
             )}
           </div>
@@ -468,7 +493,7 @@ export default function ValueRecoveryPage() {
                   </div>
 
                   <div className="flex items-baseline gap-1">
-                    <span className="text-3xl font-mono font-medium tabular-nums text-foreground group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">{formatCurrency(Number(item.amount) || 0)}</span>
+                    <span className="text-3xl font-mono font-medium tabular-nums text-foreground group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">{formatCents(itemCents(item))}</span>
                   </div>
                    <div className="text-xs text-foreground/55 mt-2">
                      {formatDay(item.email_date) ? `Received ${formatDay(item.email_date)}` : "Received date unknown"}
@@ -490,7 +515,16 @@ export default function ValueRecoveryPage() {
 
                    {/* Corrections: kept as labels to improve the rules (never the email itself) */}
                    <div className="mt-4 flex flex-wrap items-center gap-1.5" onClick={e => e.stopPropagation()}>
-                     {item.user_label ? (
+                     {item.detected_used ? (
+                       <>
+                         <span className="text-[11px] text-foreground/55">
+                           Already used: an email{formatDay(item.used_evidence_date) ? ` from ${formatDay(item.used_evidence_date)}` : ""} shows this code was redeemed
+                         </span>
+                         <Button variant="ghost" size="sm" className="h-7 px-2 text-[11px] text-foreground/60 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, "correct")}>
+                           <Undo2 className="mr-1 h-3 w-3" /> Not used, put it back
+                         </Button>
+                       </>
+                     ) : item.user_label ? (
                        <>
                          <span className="text-[11px] text-foreground/55">{USER_LABEL_TEXT[item.user_label]}</span>
                          <Button variant="ghost" size="sm" className="h-7 px-2 text-[11px] text-foreground/60 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, null)}>
@@ -532,7 +566,7 @@ export default function ValueRecoveryPage() {
               </div>
               <h3 className="text-xl text-foreground font-semibold mb-3">
                 {total > 0 ? (
-                  <>Your Quick Scan found <span className="text-amber-700 dark:text-amber-400">{formatCurrency(total)}</span> across {count} items</>
+                  <>Your Quick Scan found <span className="text-amber-700 dark:text-amber-400">{formatCents(total)}</span> across {count} items</>
                 ) : (
                   <>Your Quick Scan found <span className="text-amber-700 dark:text-amber-400">{count} items</span> from the last 2 years</>
                 )}
@@ -545,7 +579,7 @@ export default function ValueRecoveryPage() {
                 Unlock gift cards, coupons, rewards points, and refunds hiding deeper in your inbox.
               </p>
               <button type="button" onClick={() => openPaywall("value")} className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary hover:bg-primary/90 px-6 py-3 text-sm font-semibold text-primary-foreground transition">
-                <span>{total > 0 ? `Unlock to claim ${formatCurrency(total)}` : `Unlock all ${count} items`}</span>
+                <span>{total > 0 ? `Unlock to claim ${formatCents(total)}` : `Unlock all ${count} items`}</span>
                 <span>→</span>
               </button>
             </div>
@@ -597,7 +631,7 @@ export default function ValueRecoveryPage() {
                             </div>
                         </div>
                         <div className="text-right">
-                            <div className="text-3xl font-mono font-medium tabular-nums text-foreground">{formatCurrency(Number(modalValue.amount) || 0)}</div>
+                            <div className="text-3xl font-mono font-medium tabular-nums text-foreground">{formatCents(itemCents(modalValue))}</div>
                             <div className="text-xs text-foreground/55 font-mono">ESTIMATED VALUE</div>
                         </div>
                     </div>
@@ -687,7 +721,7 @@ export default function ValueRecoveryPage() {
                               <span className="text-sm font-medium">Code &amp; redemption link locked</span>
                             </div>
                             <p className="text-xs text-foreground/60">
-                              We found the code for this {formatCurrency(Number(modalValue.amount) || 0)} {modalValue.type.replace("_", " ")}. Unlock it — and every other item we found — to redeem it.
+                              We found the code for this {formatCents(itemCents(modalValue))} {modalValue.type.replace("_", " ")}. Unlock it — and every other item we found — to redeem it.
                             </p>
                             <Button
                               size="sm"
@@ -702,20 +736,14 @@ export default function ValueRecoveryPage() {
                            {modalValue.code && (
                               <div>
                                  <div className="text-xs text-foreground/55 mb-1.5">Code</div>
-                                 <div className="flex items-center gap-2 group cursor-pointer" onClick={() => navigator.clipboard.writeText(modalValue.code || "")}>
-                                    <span className="font-mono text-lg text-emerald-600 dark:text-emerald-400 tracking-wide">{modalValue.code}</span>
-                                    <Copy className="h-3.5 w-3.5 text-foreground/20 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors" />
-                                 </div>
+                                 <SecretValue value={modalValue.code} />
                               </div>
                            )}
 
                            {modalValue.pin && (
                               <div>
                                  <div className="text-xs text-foreground/55 mb-1.5">PIN</div>
-                                 <div className="flex items-center gap-2 group cursor-pointer" onClick={() => navigator.clipboard.writeText(modalValue.pin || "")}>
-                                    <span className="font-mono text-lg text-emerald-600 dark:text-emerald-400 tracking-wide">{modalValue.pin}</span>
-                                    <Copy className="h-3.5 w-3.5 text-foreground/20 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors" />
-                                 </div>
+                                 <SecretValue value={modalValue.pin} />
                               </div>
                            )}
 

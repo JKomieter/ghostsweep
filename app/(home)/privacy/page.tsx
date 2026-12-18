@@ -184,11 +184,11 @@ export default function PrivacyPolicyPage() {
                                 <p className="mb-4">
                                     When you connect Gmail or Outlook, we use official
                                     OAuth flows to access the data needed for GhostSweep
-                                    features. Outlook connects with read-only access; we
-                                    ask Microsoft for permission to send (Mail.Send) only
-                                    if you choose to send deletion requests from Outlook,
-                                    and we use it only to send the requests and follow-ups
-                                    you approve.
+                                    features. Gmail and Outlook both connect with read-only
+                                    access. We ask Google (gmail.send) or Microsoft (Mail.Send)
+                                    for permission to send only when you choose to send your
+                                    first deletion request from that address, and we use it
+                                    only to send the requests and follow-ups you approve.
                                 </p>
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     <div className="rounded-xl border border-foreground/5 bg-foreground/2 p-4">
@@ -374,7 +374,7 @@ export default function PrivacyPolicyPage() {
                             </div>
                             <p className="text-xs text-foreground/65">
                                 Disconnect your email to revoke tokens. You can also
-                                delete sweep and deletion-tracking data anytime.
+                                delete everything a scan found anytime, in Settings.
                             </p>
                         </div>
                     </Section>
@@ -385,10 +385,13 @@ export default function PrivacyPolicyPage() {
                             request deletion.
                         </p>
                         <ul className="list-disc pl-5 space-y-1.5">
-                            <li>Delete sweep data from within the app anytime.</li>
                             <li>
-                                Delete deletion tracking records from within the app
-                                anytime.
+                                Delete everything a scan found from Settings anytime
+                                (&quot;Delete All Scanned Data&quot;): the accounts,
+                                newsletters, subscriptions, gift cards and breach matches
+                                we found, your deletion requests, scan history and
+                                reports. Settings lists exactly what it removes and what
+                                it keeps, and for how long.
                             </li>
                             <li>Disconnect your email to revoke access.</li>
                             <li>

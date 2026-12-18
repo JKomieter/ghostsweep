@@ -1,10 +1,13 @@
 // Shared rules for what counts as an account and which accounts are risky, so the dashboard
 // cards, the Risk Snapshot and the Accounts page all report the same numbers.
 
+import { protectedReason } from "@/lib/protected-senders";
+
 /** No email from a service for this long and we call the account unused. */
 export const UNUSED_AFTER_DAYS = 365;
 
-type ServiceJoin = { category?: string | null } | { category?: string | null }[] | null | undefined;
+type ServiceFields = { category?: string | null; domain?: string | null };
+type ServiceJoin = ServiceFields | ServiceFields[] | null | undefined;
 
 export type AccountRow = {
     id: string;
@@ -13,13 +16,19 @@ export type AccountRow = {
     last_seen_at: string | null;
 };
 
-function category(service: ServiceJoin) {
-    return (Array.isArray(service) ? service[0] : service)?.category ?? null;
+function one(service: ServiceJoin): ServiceFields | null {
+    return (Array.isArray(service) ? service[0] : service) ?? null;
 }
 
-/** A real account, not a newsletter or spam sender. */
+/**
+ * A real account, not a newsletter or spam sender. Banks, government, schools, email providers,
+ * utilities, healthcare and shipping (lib/protected-senders) are always accounts, even when their
+ * marketing got them flagged as a newsletter: select services.domain for that check.
+ */
 export function isAccountRow(row: { is_spam: boolean | null }, service: ServiceJoin): boolean {
-    return row.is_spam !== true && category(service) !== "Newsletter";
+    const s = one(service);
+    if (protectedReason(s)) return true;
+    return row.is_spam !== true && (s?.category ?? null) !== "Newsletter";
 }
 
 export function unusedCutoff(now = new Date()): string {
@@ -34,12 +43,4 @@ export function isBreached(row: { service_id: string | null }, breachedServiceId
     return Boolean(row.service_id && breachedServiceIds.has(row.service_id));
 }
 
-/** Risk order: breached first, then the longest unused. Accounts that are neither aren't risky. */
-export function compareRisk<T extends AccountRow>(breachedServiceIds: Set<string>) {
-    return (a: T, b: T) => {
-        const breachDiff = Number(isBreached(b, breachedServiceIds)) - Number(isBreached(a, breachedServiceIds));
-        if (breachDiff !== 0) return breachDiff;
-        const seen = (r: T) => (r.last_seen_at ? new Date(r.last_seen_at).getTime() : 0);
-        return seen(a) - seen(b);
-    };
-}
+// Risk order (which accounts are riskiest) is lib/risk-score accountRisk / compareAccountRisk.

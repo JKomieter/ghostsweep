@@ -4,7 +4,8 @@ import { FREE_SUBSCRIPTION_PREVIEW } from "@/lib/plans";
 import { getUserPlan } from "@/lib/entitlements";
 import { newestFirst, pickPreviewIds, upgradeRequired } from "@/lib/free-preview";
 import { NextRequest, NextResponse } from "next/server";
-import { isCountedSubscription, isPossibleSubscription, type ValueUserLabel } from "@/lib/found-values";
+import { type ValueUserLabel } from "@/lib/found-values";
+import { summarizeSubscriptions, type SubscriptionRow } from "@/lib/subscriptions";
 import { saveValueLabels, VALUE_LABELS } from "@/lib/value-feedback";
 
 /** "Netflix <info@mailer.netflix.com>" → "mailer.netflix.com" */
@@ -12,6 +13,8 @@ function senderDomain(from?: string | null): string | null {
   const match = from?.match(/@([a-z0-9.-]+\.[a-z]{2,})/i);
   return match ? match[1].toLowerCase() : null;
 }
+
+const PAGE = 1000;
 
 export async function GET(req: NextRequest) {
   const supabase = await createClient();
@@ -22,211 +25,117 @@ export async function GET(req: NextRequest) {
   const { hasPaidAccess } = await getUserPlan(supabase, user.id);
   const plan = hasPaidAccess ? "pro" : "free";
 
-  // Filters
   const { searchParams } = new URL(req.url);
-  const status = searchParams.get("status"); // active (detected), canceled, kept, not_subscription
+  const tab = searchParams.get("status") || "active"; // active, canceled, kept, not_subscription
   const frequency = searchParams.get("frequency"); // daily, monthly, annual, etc.
   const sort = searchParams.get("sort"); // cost, recent, unused
 
-  // Map status parameter to database status
-  const dbStatus = status === "canceled" ? "canceled" :
-                   status === "kept" ? "kept" :
-                   "active"; // active and not_subscription both read active rows
-
-  let query = supabase
-    .from("found_values")
-    .select("*")
-    .eq("user_id", user.id)
-    .eq("type", "subscription");
-
-  // Apply status filter - if no status param, default to active
-  if (!status) {
-    query = query.eq("status", "active");
-  } else {
-    query = query.eq("status", dbStatus);
-  }
-
-  // Apply frequency filter
-  if (frequency && frequency !== "all") {
-    query = query.eq("billing_frequency", frequency);
-  }
-
-  // Apply sorting
-  if (sort === "cost") {
-    query = query.order("amount", { ascending: false });
-  } else if (sort === "unused") {
-    query = query.order("email_date", { ascending: true, nullsFirst: false });
-  } else {
-    // Default: the most recently received billing email first (not the scan date)
-    query = query.order("email_date", { ascending: false, nullsFirst: false });
-  }
-
-  const { data: rawSubscriptions } = await query;
-  // Older emails for the same service are merged into the newest one. Active lists show what
-  // the rules believe (High) or want checked (Medium); "Not a subscription" shows the rest.
-  const subscriptions = (rawSubscriptions || []).filter((sub) => {
-    if (sub.merged_into) return false;
-    if (status === "not_subscription") return sub.user_label === "not_recoverable" || sub.confidence === "low";
-    if (dbStatus === "active") return isCountedSubscription(sub) || isPossibleSubscription(sub);
-    return true;
-  });
-
-  // The same service is often detected in several emails — count each service once, the same way
-  // the money totals below are deduplicated, so "N subscriptions" matches the dollar figures
-  const serviceKey = (row: { id: string; service_name?: string | null }) => {
-    const name = (row.service_name || "").toString().toLowerCase().trim();
-    return name || row.id;
-  };
-  const countUnique = (rows: Array<{ id: string; service_name?: string | null }> | null) =>
-    new Set((rows || []).map(serviceKey)).size;
-
-  // Get counts for different statuses
-  const { data: canceledRows } = await supabase
-    .from("found_values")
-    .select("id, service_name")
-    .eq("user_id", user.id)
-    .eq("type", "subscription")
-    .eq("status", "canceled");
-
-  const { data: keptRows } = await supabase
-    .from("found_values")
-    .select("id, service_name")
-    .eq("user_id", user.id)
-    .eq("type", "subscription")
-    .eq("status", "kept");
-
-  // Calculate financial metrics
-  const getMonthlyAmount = (amount: string, freq: string) => {
-    const num = Number(amount) || 0;
-    switch (freq) {
-      case "daily": return num * 30;
-      case "weekly": return num * 4.33;
-      case "biweekly": return num * 2.17;
-      case "monthly": return num;
-      case "quarterly": return num / 3;
-      case "annual": return num / 12;
-      default: return num;
-    }
-  };
-
-  // Only calculate totals for active subscriptions
-  const { data: activeSubscriptions } = await supabase
-    .from("found_values")
-    .select("id, type, status, amount, billing_frequency, service_name, confidence, merged_into, user_label")
-    .eq("user_id", user.id)
-    .eq("type", "subscription")
-    .eq("status", "active");
-  // Only High-confidence (or user-confirmed) subscriptions with a price count; Medium ones are
-  // "possible". Deduplicated by normalized `service_name` (fallback to id), cents to dollars.
-  const countedSubs = (activeSubscriptions || []).filter(isCountedSubscription);
-  const possibleSubs = (activeSubscriptions || []).filter(isPossibleSubscription);
-  const possibleMonthlyTotal = possibleSubs.reduce((sum, sub) => sum + getMonthlyAmount(sub.amount, sub.billing_frequency || "monthly"), 0) / 100;
-  const seenActive = new Set<string>();
-  const monthlyCents = countedSubs.reduce((sum, sub) => {
-    const keyRaw = (sub.service_name || "") .toString();
-    const key = keyRaw.trim().length ? keyRaw.toLowerCase().trim() : sub.id;
-    if (seenActive.has(key)) return sum;
-    seenActive.add(key);
-    return sum + getMonthlyAmount(sub.amount, sub.billing_frequency || "monthly");
-  }, 0);
-
-  const monthlyTotal = monthlyCents / 100;
-  const annualTotal = monthlyTotal * 12;
-
-  // Calculate lifetime savings from canceled subscriptions
-  const { data: canceledSubs } = await supabase
-    .from("found_values")
-    .select("id, amount, billing_frequency, recovered_at, service_name")
-    .eq("user_id", user.id)
-    .eq("type", "subscription")
-    .eq("status", "canceled");
-  // Deduplicate canceled subscriptions by normalized `service_name` (fallback to id) and convert from cents to dollars
-  const seenCanceled = new Set<string>();
-  const lifetimeCents = (canceledSubs || []).reduce((sum, sub) => {
-    const keyRaw = (sub.service_name || "").toString();
-    const key = keyRaw.trim().length ? keyRaw.toLowerCase().trim() : sub.id;
-    if (seenCanceled.has(key)) return sum;
-    seenCanceled.add(key);
-    const monthlySaving = getMonthlyAmount(sub.amount, sub.billing_frequency || "monthly");
-    const monthsSaved = sub.recovered_at ? 
-      Math.max(1, Math.floor((Date.now() - new Date(sub.recovered_at).getTime()) / (1000 * 60 * 60 * 24 * 30))) : 
-      1;
-    return sum + (monthlySaving * monthsSaved);
-  }, 0);
-
-  const lifetimeSavings = lifetimeCents / 100;
-
-  // Free tier: limit data returned
-  const isFree = plan === "free";
-  
-  // Free tier: a fixed preview of FREE_SUBSCRIPTION_PREVIEW services, chosen across ALL statuses (active,
-  // canceled, kept) so canceling or deleting can't pull hidden subscriptions into view.
-  let previewIds: Set<string> | null = null;
-  if (isFree) {
-    const { data: universe } = await supabase
+  // Every subscription row once (paged: PostgREST returns at most 1000 rows). The list and every total
+  // below come from this one read, through lib/subscriptions.ts, so they can't disagree.
+  const rows: SubscriptionRow[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
       .from("found_values")
-      .select("id, type, status, amount, service_name, detected_at, confidence, merged_into, user_label")
+      .select("*")
       .eq("user_id", user.id)
-      .eq("type", "subscription");
-    // Only real (or possible) subscriptions can be previewed, never ones the rules threw out
-    const previewable = (universe || []).filter((row) =>
-      !row.merged_into && row.confidence !== "low" && row.user_label !== "not_recoverable" && (row.status !== "active" || (Number(row.amount) || 0) > 0 || row.confidence === "medium"));
-    previewIds = pickPreviewIds(previewable, FREE_SUBSCRIPTION_PREVIEW, {
-      id: (row) => row.id,
-      group: serviceKey,
-      compare: (a, b) => newestFirst(a.detected_at, b.detected_at),
+      .eq("type", "subscription")
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (error) {
+      console.error("Error fetching subscriptions:", error);
+      return NextResponse.json({ error: "Couldn't load subscriptions" }, { status: 500 });
+    }
+    rows.push(...((data ?? []) as SubscriptionRow[]));
+    if (!data || data.length < PAGE) break;
+  }
+
+  const summary = summarizeSubscriptions(rows);
+
+  // Free tier: a fixed preview of FREE_SUBSCRIPTION_PREVIEW services, picked from every service that shows
+  // in a tab (active, canceled, kept) by its newest billing email. Keyed by service, so moving one between
+  // tabs can't reveal another. Expired rows aren't in any tab, so they're never the preview.
+  let previewKeys: Set<string> | null = null;
+  if (!hasPaidAccess) {
+    const shown = [...summary.counted, ...summary.possible, ...summary.canceled, ...summary.kept];
+    previewKeys = pickPreviewIds(shown, FREE_SUBSCRIPTION_PREVIEW, {
+      id: (g) => g.key,
+      group: (g) => g.key,
+      compare: (a, b) => newestFirst(a.row.email_date ?? a.row.detected_at ?? null, b.row.email_date ?? b.row.detected_at ?? null),
     });
   }
 
-  // Deduplicate by service (first occurrence wins). Amounts are stored in cents — convert for every plan.
-  const seen = new Set<string>();
-  const uniqueSubs = (subscriptions || []).filter((sub) => {
-    const key = serviceKey(sub);
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-  const visibleSubs = previewIds ? uniqueSubs.filter((sub) => previewIds.has(sub.id)) : uniqueSubs;
+  const groups =
+    tab === "canceled" ? summary.canceled
+      : tab === "kept" ? summary.kept
+        : tab === "not_subscription" ? summary.notSubscription
+          : [...summary.counted, ...summary.possible];
+
+  const filtered = frequency && frequency !== "all" ? groups.filter((g) => g.row.billing_frequency === frequency) : groups;
+  const time = (v: unknown) => (typeof v === "string" ? new Date(v).getTime() : 0);
+  const ordered = [...filtered].sort((a, b) =>
+    sort === "unused" ? time(a.row.email_date) - time(b.row.email_date)
+      : sort === "recent" ? time(b.row.email_date) - time(a.row.email_date)
+        : b.monthlyCents - a.monthlyCents || time(b.row.email_date) - time(a.row.email_date));
 
   // Attach each subscription's service domain/logo so the client can show its logo
-  const serviceIds = Array.from(new Set(visibleSubs.map((sub) => sub.service_id).filter(Boolean))) as string[];
+  const serviceIds = Array.from(new Set(ordered.map((g) => g.row.service_id).filter(Boolean))) as string[];
   const servicesById = new Map<string, { domain: string | null; logo_url: string | null }>();
   if (serviceIds.length > 0) {
-    const { data: services } = await supabase
-      .from("services")
-      .select("id, domain, logo_url")
-      .in("id", serviceIds);
+    const { data: services } = await supabase.from("services").select("id, domain, logo_url").in("id", serviceIds);
     for (const svc of services || []) servicesById.set(svc.id, { domain: svc.domain, logo_url: svc.logo_url });
   }
 
-  const processedSubs = visibleSubs.map((sub) => {
-    const service = sub.service_id ? servicesById.get(sub.service_id) : undefined;
+  const subscriptions = ordered.map((g) => {
+    const sub = g.row;
+    const amountCents = Number(sub.amount) || 0;
+    const base = {
+      id: sub.id,
+      status: sub.status,
+      billing_frequency: sub.billing_frequency ?? null,
+      amount_cents: amountCents,
+      monthly_cents: g.monthlyCents,
+      annual_cents: g.monthlyCents * 12,
+      counted: g.bucket === "counted",
+      confidence: sub.confidence ?? "high", // saved before the rules: treated as before until re-assessed
+      email_date: sub.email_date ?? null,
+    };
+    // Outside the free preview: listed (so every total is visible) but without the merchant or email
+    if (previewKeys && !previewKeys.has(g.key)) return { ...base, locked: true };
+    const service = sub.service_id ? servicesById.get(sub.service_id as string) : undefined;
     return {
       ...sub,
-      confidence: sub.confidence ?? "high", // saved before the rules: treated as before until re-assessed
-      counted: isCountedSubscription(sub),
-      amount: Number(sub.amount) / 100,
-      logo_url: sub.logo_url || service?.logo_url || null,
+      ...base,
+      locked: false,
+      // Older billing emails for the same service, merged into this one
+      duplicate_ids: g.rowIds.filter((id) => id !== sub.id),
+      logo_url: (sub.logo_url as string | null) || service?.logo_url || null,
       domain: service?.domain || senderDomain(sub.email_from),
     };
   });
 
+  // Savings from canceled subscriptions: monthly cost x months since canceled (at least 1)
+  const lifetimeSavingsCents = summary.canceled.reduce((sum, g) => {
+    const recovered = g.row.recovered_at as string | null | undefined;
+    const months = recovered ? Math.max(1, Math.floor((Date.now() - new Date(recovered).getTime()) / (1000 * 60 * 60 * 24 * 30))) : 1;
+    return sum + g.monthlyCents * months;
+  }, 0);
+
   return NextResponse.json({
     plan,
-    blurred: isFree,
-    previewOnly: isFree,
-    previewCount: isFree ? FREE_SUBSCRIPTION_PREVIEW : null,
-    // Real totals for everyone (computed over all active subscriptions, not just the preview)
-    monthlyTotal,
-    annualTotal,
-    /** Medium subscriptions (and trials) worth checking, per month */
-    possibleMonthlyTotal,
-    possibleCount: possibleSubs.length,
-    totalCount: uniqueSubs.length, // Show count so they know what they're missing
-    canceledCount: countUnique(canceledRows),
-    keptCount: countUnique(keptRows),
-    subscriptions: processedSubs,
-    lifetimeSavings,
+    blurred: !hasPaidAccess,
+    previewOnly: !hasPaidAccess,
+    previewCount: hasPaidAccess ? null : FREE_SUBSCRIPTION_PREVIEW,
+    // Totals over the same groups the Active tab lists, in cents
+    monthlyCents: summary.monthlyCents,
+    annualCents: summary.monthlyCents * 12,
+    possibleMonthlyCents: summary.possibleMonthlyCents,
+    activeCount: summary.activeCount,
+    possibleCount: summary.possibleCount,
+    canceledCount: summary.canceled.length,
+    keptCount: summary.kept.length,
+    notSubscriptionCount: summary.notSubscription.length,
+    subscriptions,
+    lifetimeSavingsCents,
   });
 }
 

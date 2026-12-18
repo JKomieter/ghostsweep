@@ -18,6 +18,8 @@ function inheritedQuery(parentURL) {
 }
 
 export async function resolve(specifier, context, next) {
+    // next's subpath files have no package "exports", so Node needs the .js (e.g. lib/free-preview.ts)
+    if (specifier === "next/server") return next("next/server.js", context);
     if (specifier.startsWith("@/")) {
         const found = withExtension(join(ROOT, specifier.slice(2)));
         if (found) return { url: pathToFileURL(found).href + inheritedQuery(context.parentURL), shortCircuit: true };

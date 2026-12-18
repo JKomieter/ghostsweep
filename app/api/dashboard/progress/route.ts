@@ -2,6 +2,9 @@ import { createClient } from "@/utils/supabase/server";
 import { NextResponse } from "next/server";
 import { RECOVERABLE_VALUE_TYPES, VALUE_TOTAL_COLUMNS, isCounted } from "@/lib/found-values";
 import { isAccountRow, isBreached, isUnused, unusedCutoff } from "@/lib/account-risk";
+import { loadUserBreaches } from "@/lib/breaches";
+import { fetchAllRows } from "@/lib/user-counts";
+import { breachesByService, privacyScore as computePrivacyScore, riskInputOf, scoredAccount } from "@/lib/risk-score";
 
 // Cleanup progress for the dashboard: what the user has finished, what's left, and this month's wins.
 // Uses the same account/risk rules as the Accounts page so the numbers line up.
@@ -33,12 +36,19 @@ export async function GET() {
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
 
-  const [services, breaches, deletions, values, gmail, outlook, sweeps, score] = await Promise.all([
+  // Paged (PostgREST returns at most 1000 rows), so the score matches the Accounts page
+  const servicesPage = (from: number, to: number) =>
     supabase
       .from("user_services")
-      .select("id, service_id, is_spam, status, last_seen_at, updated_at, services!inner(category)")
-      .eq("user_id", user.id),
-    supabase.from("user_breaches").select("service_id").eq("user_id", user.id),
+      .select("id, service_id, is_spam, status, first_seen_at, last_seen_at, updated_at, services!inner(category, domain)")
+      .eq("user_id", user.id)
+      .order("id")
+      .range(from, to);
+  type ServiceRow = NonNullable<Awaited<ReturnType<typeof servicesPage>>["data"]>[number];
+  const [services, breaches, deletions, values, gmail, outlook, sweeps] = await Promise.all([
+    fetchAllRows<ServiceRow>(servicesPage).then((data) => ({ data, error: null }), (error) => ({ data: null, error })),
+    // Same breach links and Privacy Score as the Accounts page (lib/breaches, lib/risk-score)
+    loadUserBreaches(supabase, user.id).then((data) => ({ data, error: null }), (error) => ({ data: null, error })),
     supabase.from("deletion_requests").select("user_service_id, created_at").eq("user_id", user.id),
     supabase
       .from("found_values")
@@ -48,7 +58,6 @@ export async function GET() {
     supabase.from("gmail_accounts").select("id", { count: "exact", head: true }).eq("user_id", user.id),
     supabase.from("microsoft_accounts").select("id", { count: "exact", head: true }).eq("user_id", user.id),
     supabase.from("sweep_events").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("status", "completed"),
-    supabase.from("user_security_scores").select("score").eq("user_id", user.id).maybeSingle(),
   ]);
 
   if (services.error) {
@@ -57,7 +66,10 @@ export async function GET() {
   }
 
   const rows = services.data ?? [];
-  const breachedIds = new Set((breaches.data ?? []).map((b) => b.service_id).filter((id): id is string => Boolean(id)));
+  if (breaches.error) console.error("progress: failed to load breaches", breaches.error);
+  const links = breaches.data?.links ?? [];
+  const breachedIds = new Set(links.map((b) => b.service_id));
+  const breachMap = breachesByService(links);
   const deletionByService = new Map((deletions.data ?? []).map((d) => [d.user_service_id, d.created_at as string]));
   const cutoff = unusedCutoff(now);
 
@@ -93,7 +105,10 @@ export async function GET() {
   ];
 
   const payload: ProgressResponse = {
-    privacyScore: typeof score.data?.score === "number" ? score.data.score : null,
+    // Live, from the accounts still open; none when breaches didn't load (it would be wrong)
+    privacyScore: breaches.error
+      ? null
+      : computePrivacyScore(accounts.filter((r) => !closed(r)).map((r) => scoredAccount(riskInputOf(r, r.services, breachMap)))).score,
     month: {
       accountsClosed: accounts.filter(closedThisMonth).length,
       newslettersUnsubscribed: unsubscribed.filter((r) => (r.updated_at ?? "") >= monthStart).length,

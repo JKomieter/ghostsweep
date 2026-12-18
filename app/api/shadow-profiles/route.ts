@@ -1,4 +1,5 @@
 import { createClient } from "@/utils/supabase/server";
+import { loadPrivacyScore } from "@/lib/privacy-score";
 import { isPaidPlan, FREE_SHADOW_PROFILE_PREVIEW } from "@/lib/plans";
 import { getUserPlan, resolvePlan } from "@/lib/entitlements";
 import { pickPreviewIds, upgradeRequired } from "@/lib/free-preview";
@@ -137,12 +138,22 @@ export async function GET() {
       return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
     }
 
-    // Fetch security score
-    const { data: securityScore } = await supabase
-      .from("user_security_scores")
-      .select("score, vulnerability_score, last_calculated_at")
-      .eq("user_id", user.id)
-      .single();
+    // Security score: the live Privacy Score (lib/risk-score), the same number as the Accounts page.
+    // The vulnerability score still comes from the daily job.
+    const [{ data: storedScore }, liveScore] = await Promise.all([
+      supabase
+        .from("user_security_scores")
+        .select("vulnerability_score, last_calculated_at")
+        .eq("user_id", user.id)
+        .maybeSingle(),
+      loadPrivacyScore(supabase, user.id).catch((err) => {
+        console.error("shadow-profiles: privacy score failed:", err);
+        return null;
+      }),
+    ]);
+    const securityScore = liveScore
+      ? { score: liveScore.score, vulnerability_score: storedScore?.vulnerability_score ?? null, last_calculated_at: new Date().toISOString() }
+      : null;
 
     // Fetch user selectors
     const { data: selectors } = await supabase

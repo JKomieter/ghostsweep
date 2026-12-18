@@ -26,6 +26,9 @@ type UrgencyTeaser = {
     breached: boolean;
     emailCount: number;
     lastSeenAt: string | null;
+    riskLevel?: "high" | "medium" | "low";
+    /** Why it's risky (lib/risk-score), most important first */
+    riskReasons?: string[];
 };
 
 type UrgencyResponse = {
@@ -57,6 +60,7 @@ function formatMonthYear(iso: string | null) {
 
 /** Why an account is in the high-risk list. */
 function riskReason(t: UrgencyTeaser) {
+    if (t.riskReasons?.length) return t.riskReasons.slice(0, 2).join(" · ");
     if (t.breached) return "Breached";
     const since = formatMonthYear(t.lastSeenAt);
     return since ? `No email since ${since}` : "No recent activity";

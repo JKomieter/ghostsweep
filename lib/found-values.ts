@@ -6,7 +6,7 @@
 export const RECOVERABLE_VALUE_TYPES = ["gift_card", "coupon", "rewards", "refund"] as const;
 
 /** Columns the totals need: select these wherever claimableCents / possibleCents are used. */
-export const VALUE_TOTAL_COLUMNS = "type, amount, status, risk_level, confidence, expiry_state, merged_into, user_label";
+export const VALUE_TOTAL_COLUMNS = "type, amount, status, risk_level, confidence, expiry_state, merged_into, user_label, used_detected_at";
 
 export type ValueRow = {
     type?: string | null;
@@ -17,6 +17,8 @@ export type ValueRow = {
     expiry_state?: string | null;
     merged_into?: string | null;
     user_label?: string | null;
+    /** A later email shows the code was redeemed (set by the scan; "correct" from the user overrides it) */
+    used_detected_at?: string | null;
 };
 
 export type ValueConfidence = "high" | "medium" | "low";
@@ -30,7 +32,13 @@ function inPlay(r: ValueRow): boolean {
         && r.risk_level !== "high_risk"
         && !r.merged_into
         && r.user_label !== "not_recoverable"
-        && r.user_label !== "already_used";
+        && r.user_label !== "already_used"
+        && !isDetectedUsed(r);
+}
+
+/** The scan found a later email showing this code was used, and the user hasn't said otherwise. */
+export function isDetectedUsed(r: ValueRow): boolean {
+    return Boolean(r.used_detected_at) && r.user_label !== "correct";
 }
 
 /** In the headline "recoverable" total: High confidence (or confirmed by the user) and not expired. */
@@ -78,4 +86,11 @@ export function isPossibleSubscription(r: ValueRow): boolean {
         && r.user_label !== "not_recoverable"
         && r.confidence === "medium"
         && r.user_label !== "correct";
+}
+
+/** "•••• 4821": a gift card code or PIN shows its last 4 characters until the user taps Show. */
+export function maskSecret(value: string): string {
+    const v = value.trim();
+    if (v.length <= 4) return "••••";
+    return `•••• ${v.slice(-4)}`;
 }

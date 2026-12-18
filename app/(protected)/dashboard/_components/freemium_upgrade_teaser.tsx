@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCents } from "@/lib/subscriptions";
 import { useQuery } from "@tanstack/react-query";
 import { X, ArrowRight, Loader2 } from "lucide-react";
 import { useState, useMemo } from "react";
@@ -17,11 +18,11 @@ const TEASER_PLANS: { id: PaidPlanId; blurb: string; featured?: boolean }[] = [
 
 type ValueItem = { id: string; amount: number; type: string; service_name: string | null; locked: boolean };
 
+// app/api/dashboard/overview: the same numbers the dashboard cards and Settings show
 type OverviewData = {
-    totalValue: number;
-    totalSubs: number;
+    valueCents: number;
     newsletters: number;
-    oldAccounts: number;
+    accounts: number;
 };
 
 type LatestSweepData = {
@@ -67,11 +68,11 @@ export default function FreemiumUpgradeTeaser() {
     });
 
     // The biggest finds, for the blurred preview: amounts show, where they are doesn't (withheld server-side)
-    const showValue = planData?.current_plan === "free" && (overviewData?.totalValue ?? 0) > 0;
+    const showValue = planData?.current_plan === "free" && (overviewData?.valueCents ?? 0) > 0;
     const { data: valueData } = useQuery<{ values: ValueItem[] }>({
         queryKey: ["value-recovery", "teaser"],
         queryFn: async () => {
-            const res = await fetch("/api/dashboard/value-recovery?view=open&sort=value");
+            const res = await fetch("/api/dashboard/value-recovery?view=recoverable&sort=value");
             if (!res.ok) throw new Error("Failed to fetch values");
             return res.json();
         },
@@ -97,15 +98,15 @@ export default function FreemiumUpgradeTeaser() {
     // const isBusterAudited = planData?.current_plan === "buster" && (planData?.scan_credits_remaining ?? 0) === 0;
     const isFree = planData?.current_plan === "free";
     const sweepCompleted = sweepData?.status === "completed";
-    const hasData = (overviewData?.totalValue || 0) > 0 || 
-                   (overviewData?.newsletters || 0) > 0 || 
-                   (overviewData?.oldAccounts || 0) > 0;
+    const hasData = (overviewData?.valueCents || 0) > 0 ||
+                   (overviewData?.newsletters || 0) > 0 ||
+                   (overviewData?.accounts || 0) > 0;
 
     if (!isFree || !sweepCompleted || !hasData || dismissed || isDismissedFromStorage) {
         return null;
     }
 
-    const totalValue = Math.round(overviewData?.totalValue || 0);
+    const valueCents = overviewData?.valueCents || 0;
     return (
         <section className="relative rounded-lg border border-foreground/10 bg-card">
             <button
@@ -120,10 +121,10 @@ export default function FreemiumUpgradeTeaser() {
                 <div>
                     <p className="font-mono text-xs text-foreground/55">Free scan complete</p>
                     {/* Money first: recovering cash converts better than privacy */}
-                    {totalValue > 0 ? (
+                    {valueCents > 0 ? (
                         <>
                             <h2 className="mt-2 text-xl md:text-2xl font-medium text-foreground">
-                                We found <span className="font-mono tabular-nums">${totalValue.toLocaleString()}</span> in gift cards and credits. Unlock to see where.
+                                We found <span className="font-mono tabular-nums">{formatCents(valueCents)}</span> in gift cards and credits. Unlock to see where.
                             </h2>
                             {topFinds.length > 0 && (
                                 <ul className="mt-4 max-w-md divide-y divide-foreground/10 rounded-lg border border-foreground/10" aria-label="Your biggest finds">

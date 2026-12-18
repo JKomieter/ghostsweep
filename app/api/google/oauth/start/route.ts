@@ -2,6 +2,10 @@ import { createClient } from "@/utils/supabase/server";
 import { google } from "googleapis";
 import { NextResponse } from "next/server";
 import crypto from "crypto";
+import { GMAIL_READ_SCOPES, GMAIL_SEND_COOKIE, GMAIL_SEND_SCOPES } from "@/utils/google-oauth";
+import { safeReturnTo } from "@/utils/microsoft-oauth";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function GET(request: Request) {
     const supabase = await createClient();
@@ -27,23 +31,20 @@ export async function GET(request: Request) {
     
         // Generate a secure random state value.
         const state = crypto.randomBytes(32).toString("hex");
-    
+
+        // ?purpose=send: the user is sending their first deletion request from Gmail and agreed to let
+        // GhostSweep send from this address. Only then is gmail.send requested; connecting asks to read only.
+        const { searchParams } = new URL(request.url);
+        const sending = searchParams.get("purpose") === "send";
+        const hint = searchParams.get("login_hint")?.trim() ?? "";
+
         const url = oauth2Client.generateAuthUrl({
-        access_type: "offline",
-        prompt: "consent",
-        scope: [
-            "openid",
-                "https://www.googleapis.com/auth/userinfo.email",
-
-                // Gmail permissions
-                "https://www.googleapis.com/auth/gmail.send",
-                "https://www.googleapis.com/auth/gmail.readonly",
-
-                // Optional (only if you use name/photo in UI)
-                // "https://www.googleapis.com/auth/userinfo.profile",
-            ],
+            access_type: "offline",
+            prompt: "consent",
+            scope: sending ? GMAIL_SEND_SCOPES : GMAIL_READ_SCOPES,
             include_granted_scopes: true,
             state,
+            ...(sending && EMAIL_RE.test(hint) ? { login_hint: hint } : {}),
         });
     
         // Set the state in a secure, short-lived cookie
@@ -55,7 +56,13 @@ export async function GET(request: Request) {
             maxAge: 10 * 60, // 10 minutes
             path: "/",
         });
-    
+        // Always set, so a send flow abandoned earlier can't leak into a later normal connect
+        res.cookies.set(
+            GMAIL_SEND_COOKIE,
+            sending ? JSON.stringify({ address: hint.toLowerCase(), returnTo: safeReturnTo(searchParams.get("return_to")) }) : "",
+            { httpOnly: true, secure: true, sameSite: "lax", maxAge: sending ? 10 * 60 : 0, path: "/" },
+        );
+
         return res;
     } catch (error) {
         console.error("Error generating OAuth URL:", error);

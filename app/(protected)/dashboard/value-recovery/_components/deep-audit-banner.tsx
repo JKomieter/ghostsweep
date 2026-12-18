@@ -6,6 +6,7 @@ import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { UpgradeTrigger } from "../../_components/upgrade_paywall";
 import { PAID_PLANS } from "@/lib/plans";
+import { formatCents } from "@/lib/subscriptions";
 
 type PlanData = {
     current_plan: "free" | "buster" | "pro";
@@ -14,7 +15,7 @@ type PlanData = {
 
 type ValueRecoveryData = {
     totalCount: number;
-    totalValue: number;
+    totalCents: number;
     previewOnly?: boolean;
 };
 
@@ -60,7 +61,7 @@ export default function DeepAuditBanner() {
         return null;
     }
 
-    const foundValue = valueData?.totalValue || 0;
+    const foundCents = valueData?.totalCents || 0;
 
     return (
         <div className="relative overflow-hidden rounded-lg border border-amber-500/30 bg-amber-500/5 p-6 md:p-8 mb-8">
@@ -137,11 +138,11 @@ export default function DeepAuditBanner() {
                                 <span className="text-amber-700 dark:text-amber-400">✓</span>
                                 Every code &amp; redemption link unlocked
                             </div>
-                            {foundValue > 0 && (
+                            {foundCents > 0 && (
                                 <div className="flex items-center gap-2">
                                     <TrendingUp className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                                     <span className="text-emerald-600 dark:text-emerald-400 font-medium">
-                                        ${Math.round(foundValue).toLocaleString()}
+                                        {formatCents(foundCents)}
                                     </span>
                                     <span className="text-foreground/50">already found, ready to claim</span>
                                 </div>

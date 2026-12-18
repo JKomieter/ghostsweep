@@ -28,6 +28,19 @@ type Newsletter = {
     from_address: string;
 };
 
+type SkippedSender = { id: string; name: string | null; reason: string };
+
+/** " Skipped 2 important senders: Chase (Bank or financial), USPS (Shipping or postal)." */
+function skippedText(skipped?: SkippedSender[]): string {
+  if (!skipped?.length) return "";
+  return ` Skipped ${skipped.length} important sender${skipped.length === 1 ? "" : "s"}: ${skipped.map((s) => `${s.name ?? "Unknown"} (${s.reason})`).join(", ")}.`;
+}
+
+function reportSkipped(skipped?: SkippedSender[]) {
+  const text = skippedText(skipped);
+  if (text) alert(text.trim());
+}
+
 type NewslettersQueryResult = {
   plan: string;
   blurred: boolean;
@@ -37,6 +50,9 @@ type NewslettersQueryResult = {
   activeCount: number;
   unsubscribedCount: number;
   emailsPerMonth: number;
+  /** Banks, government, healthcare, shipping... kept off this page (they're on Accounts) */
+  importantHiddenCount?: number;
+  importantHidden?: { name: string | null; reason: string }[];
   frequencyBreakdown: {
     daily: number;
     weekly: number;
@@ -159,10 +175,11 @@ export default function NewslettersPage() {
       
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["newsletters"] });
       setSelected([]);
       setModalNewsletter(null);
+      reportSkipped(result?.skipped);
     },
     onError: (error: Error) => {
       console.error('Error updating newsletters:', error);
@@ -233,7 +250,7 @@ export default function NewslettersPage() {
       }
       
       setNukeInProgress(false);
-      alert(`Nuked ${result.unsubscribedCount || 0} senders! ${urlsToOpen.length} unsubscribe pages opened. Click unsubscribe on each tab.`);
+      alert(`Nuked ${result.unsubscribedCount || 0} senders! ${urlsToOpen.length} unsubscribe pages opened. Click unsubscribe on each tab.${skippedText(result.skipped)}`);
     },
     onError: (error: Error) => {
       console.error('Error nuking newsletters:', error);
@@ -318,6 +335,21 @@ export default function NewslettersPage() {
     <main className="min-h-screen bg-background p-4 md:p-10">
       <div className="container mx-auto max-w-6xl">
         
+        {/* Important senders we never list here, so nobody unsubscribes from their bank by accident */}
+        {!loading && (data?.importantHiddenCount ?? 0) > 0 && (
+          <div className="mb-6 rounded-lg border border-foreground/10 bg-card px-4 py-3 text-xs text-foreground/65">
+            {data!.importantHiddenCount} important sender{data!.importantHiddenCount === 1 ? "" : "s"} (banks, government, healthcare,
+            shipping, utilities, schools and email providers) {data!.importantHiddenCount === 1 ? "isn't" : "aren't"} listed here and
+            {data!.importantHiddenCount === 1 ? " is" : " are"} never batch-unsubscribed. {data!.importantHiddenCount === 1 ? "It's" : "They're"} on your Accounts page.
+            {(data?.importantHidden?.length ?? 0) > 0 && (
+              <span className="block mt-1 text-foreground/50">
+                {data!.importantHidden!.slice(0, 8).map((s) => `${s.name ?? "Unknown"} (${s.reason})`).join(", ")}
+                {data!.importantHidden!.length > 8 ? `, and ${data!.importantHidden!.length - 8} more` : ""}
+              </span>
+            )}
+          </div>
+        )}
+
         {/* Header Stats */}
         <div className="rounded-lg border border-foreground/10 bg-card mb-10">
           <div className="p-6 sm:p-8">

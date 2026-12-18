@@ -55,11 +55,14 @@ export async function GET(
       .from("user_breaches")
       .select(`
         id,
+        email,
         breaches (
           id,
           name,
           breach_date,
-          description
+          description,
+          data_classes,
+          raw
         )
       `)
       .eq("user_id", user.id)
@@ -103,6 +106,9 @@ export async function GET(
   ]);
 
   const userBreaches = breachesRes.data;
+  // A failed lookup must not read as "not breached"
+  const breachesError = !!breachesRes.error;
+  if (breachesRes.error) console.error("Error fetching breaches for account:", breachesRes.error);
   const playbook = playbookRes.data;
 
   const [plan, { data: subscription }, v2, allowance] = await Promise.all([
@@ -159,9 +165,11 @@ export async function GET(
     const breach = Array.isArray(ub.breaches) ? ub.breaches[0] : ub.breaches;
     return {
       id: ub.id,
-      breach_name: breach?.name || "Unknown Breach",
+      breach_name: breach?.raw?.title || breach?.name || "Unknown Breach",
       breach_date: breach?.breach_date,
       description: breach?.description,
+      data_classes: (breach?.data_classes ?? []) as string[],
+      email: ub.email ?? null,
     };
   });
 
@@ -174,6 +182,7 @@ export async function GET(
     category: service?.category || "Unknown",
     logo_url: service?.logo_url || null,
     is_breached: isBreached,
+    breaches_error: breachesError,
     email_count: userService.email_count || 0,
     first_seen_at: userService.first_seen_at,
     last_seen_at: userService.last_seen_at,

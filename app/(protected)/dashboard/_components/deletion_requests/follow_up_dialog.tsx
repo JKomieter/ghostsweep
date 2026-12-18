@@ -3,6 +3,7 @@
 // Deletion requests v2: the one follow-up, offered when a company hasn't confirmed by the legal deadline
 // (or after 30 days). The user previews and can edit it; it goes in the original Gmail thread or Outlook
 // conversation.
+import { allowGmailSendUrl } from "@/utils/google-oauth";
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -76,6 +77,13 @@ export default function FollowUpDialog({
                     action: {
                         label: "Allow sending",
                         onClick: () => window.location.assign(allowOutlookSendUrl(senderEmail, window.location.pathname + window.location.search)),
+                    },
+                });
+            } else if (e.code === "GMAIL_SEND_NOT_ALLOWED" && senderEmail) {
+                toast.error(e.message, {
+                    action: {
+                        label: "Allow sending",
+                        onClick: () => window.location.assign(allowGmailSendUrl(senderEmail, window.location.pathname + window.location.search)),
                     },
                 });
             } else toast.error(e.message);
