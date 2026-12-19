@@ -5,6 +5,7 @@ import { deletionRoute } from "@/lib/deletion-route";
 import { getUserPlan, loadDeletionAllowance } from "@/lib/entitlements";
 import { DELETION_REQUESTS_V2, isFeatureEnabled } from "@/lib/feature-flags";
 import { requestSenderProvider } from "@/lib/deletion-requests-v2";
+import { accountRisk } from "@/lib/risk-score";
 
 export async function GET(
   req: NextRequest,
@@ -173,6 +174,16 @@ export async function GET(
     };
   });
 
+  // The same risk model as the Accounts list (lib/risk-score): breaches, data type, category, last used.
+  // Imported accounts used to get a fixed "low" here whatever they were.
+  const risk = accountRisk({
+    category: service?.category ?? null,
+    domain: service?.domain ?? null,
+    first_seen_at: userService.first_seen_at ?? null,
+    last_seen_at: userService.last_seen_at ?? null,
+    breaches: breaches.map((b) => ({ name: b.breach_name, breach_date: b.breach_date ?? null, data_classes: b.data_classes })),
+  });
+
   // Build response
   const account = {
     id: userService.id,
@@ -211,7 +222,9 @@ export async function GET(
     sender_connected: mailboxProvider === "gmail" && isGmailAddress,
     is_whitelisted: userService.is_whitelisted || false,
     days_since_last_seen: daysSinceLastSeen,
-    risk_level: isBreached ? "high" : (daysSinceLastSeen && daysSinceLastSeen > 365 ? "medium" : "low"),
+    risk_level: risk.level,
+    risk_score: risk.score,
+    risk_reasons: risk.reasons,
     breaches,
     playbook: playbook ? {
       id: playbook.id,

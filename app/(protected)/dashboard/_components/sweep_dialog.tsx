@@ -37,6 +37,8 @@ export default function SweepDialog({
   isConnecting,
     onStartConnectAction,
   onSweepAction,
+  onScanAllAction,
+  inboxCount = 0,
   onCancelAction,
   isCancelling,
 }: {
@@ -56,6 +58,9 @@ export default function SweepDialog({
   isConnecting: boolean;
   onStartConnectAction: () => void;
   onSweepAction: () => void;
+  /** "Scan all inboxes": queues every connected inbox, one summary email at the end */
+  onScanAllAction?: () => void;
+  inboxCount?: number;
   onCancelAction: () => void;
   isCancelling: boolean;
 }) {
@@ -299,9 +304,16 @@ export default function SweepDialog({
           {!isInProgress && (
             <>
               {connectedEmail ? (
-                <Button size="sm" onClick={onSweepAction} disabled={!selectedEmail} className="w-full sm:w-auto min-w-[140px]">
-                  Start scan
-                </Button>
+                <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
+                  {onScanAllAction && inboxCount > 1 && (
+                    <Button size="sm" variant="outline" onClick={onScanAllAction} className="w-full sm:w-auto">
+                      Scan all {inboxCount} inboxes
+                    </Button>
+                  )}
+                  <Button size="sm" onClick={onSweepAction} disabled={!selectedEmail} className="w-full sm:w-auto min-w-[140px]">
+                    Start scan
+                  </Button>
+                </div>
               ) : (
                 <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
                   <a href="/api/google/oauth/start" onClick={onStartConnectAction}>

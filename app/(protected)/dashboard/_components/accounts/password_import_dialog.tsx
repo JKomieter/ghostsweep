@@ -3,8 +3,12 @@
 // Add accounts from a password manager export: the accounts a sweep can't find because they never
 // emailed the user. The file is read here, in the browser (lib/password-import.ts); only each website
 // and its email username are sent to POST /api/password_import. Passwords and notes never leave the device.
+//
+// Review step: vaults hold family members' logins too. Each entry can be marked "Not mine" (left out,
+// and remembered for later imports and scans) or "Keep". Government, banks, schools, healthcare,
+// utilities and email providers start as Keep (lib/import-defaults.ts). Nothing is set to be deleted.
 import * as React from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { KeyRound, ShieldCheck, Upload } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -13,9 +17,10 @@ import { Spinner } from "@/components/ui/spinner";
 import ServiceLogo from "@/components/service-logo";
 import { cn } from "@/lib/utils";
 import { ImportError, parseVaultExport, type ImportResult } from "@/lib/password-import";
+import { importDefaults, type ImportChoice } from "@/lib/import-defaults";
+import { isExcluded, normalizeDomain } from "@/lib/excluded-domains";
 
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
-const PREVIEW_ROWS = 60;
 
 const MANAGERS = [
     {
@@ -43,10 +48,32 @@ export default function PasswordImportDialog({ open, onOpenChange }: { open: boo
     const [error, setError] = React.useState<string | null>(null);
     const [reading, setReading] = React.useState(false);
     const fileInput = React.useRef<HTMLInputElement>(null);
+    /** The user's choice per domain; entries not in here use their default */
+    const [choices, setChoices] = React.useState<Map<string, ImportChoice>>(new Map());
+
+    // Logins the user marked "Not mine" before start that way again
+    const { data: excludedData } = useQuery({
+        queryKey: ["excluded_domains"],
+        queryFn: async (): Promise<{ domains: { domain: string; reason: string }[] }> => {
+            const res = await fetch("/api/excluded_domains");
+            if (!res.ok) throw new Error("Couldn't load hidden sites");
+            return res.json();
+        },
+        enabled: open,
+    });
+    const excluded = React.useMemo(() => new Set((excludedData?.domains ?? []).map((d) => normalizeDomain(d.domain))), [excludedData]);
+
+    const choiceFor = (domain: string): ImportChoice => {
+        if (choices.has(domain)) return choices.get(domain) ?? null;
+        if (isExcluded(domain, excluded)) return "not_mine";
+        return importDefaults({ domain }).keep ? "keep" : null;
+    };
+    const setChoice = (domain: string, choice: ImportChoice) => setChoices((m) => new Map(m).set(domain, choice));
 
     const reset = () => {
         setParsed(null);
         setError(null);
+        setChoices(new Map());
         if (fileInput.current) fileInput.current.value = "";
     };
 
@@ -73,7 +100,7 @@ export default function PasswordImportDialog({ open, onOpenChange }: { open: boo
     };
 
     const add = useMutation({
-        mutationFn: async (entries: ImportResult["entries"]) => {
+        mutationFn: async (entries: (ImportResult["entries"][number] & { choice: ImportChoice })[]) => {
             const res = await fetch("/api/password_import", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -81,10 +108,12 @@ export default function PasswordImportDialog({ open, onOpenChange }: { open: boo
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) throw new Error(data.error || "Couldn't import your accounts");
-            return data as { added: number; already_found: number; not_added: number };
+            return data as { added: number; already_found: number; not_added: number; not_mine?: number; kept?: number };
         },
         onSuccess: (r) => {
             const parts = [
+                r.kept ? `${r.kept} marked Keep: check before deleting` : null,
+                r.not_mine ? `${r.not_mine} left out as not yours` : null,
                 r.already_found ? `${r.already_found} ${r.already_found === 1 ? "was" : "were"} already on your list` : null,
                 r.not_added ? `${r.not_added} couldn't be added` : null,
             ].filter(Boolean);
@@ -93,6 +122,7 @@ export default function PasswordImportDialog({ open, onOpenChange }: { open: boo
                 duration: 10000,
             });
             queryClient.invalidateQueries({ queryKey: ["accounts"] });
+            queryClient.invalidateQueries({ queryKey: ["excluded_domains"] });
             reset();
             onOpenChange(false);
         },
@@ -100,6 +130,9 @@ export default function PasswordImportDialog({ open, onOpenChange }: { open: boo
     });
 
     const withEmail = parsed?.entries.filter((e) => e.email).length ?? 0;
+    const reviewed = (parsed?.entries ?? []).map((e) => ({ ...e, choice: choiceFor(e.domain) }));
+    const toAdd = reviewed.filter((e) => e.choice !== "not_mine").length;
+    const notMineCount = reviewed.length - toAdd;
     const steps = MANAGERS.find((m) => m.id === manager)!.steps;
 
     return (
@@ -175,19 +208,40 @@ export default function PasswordImportDialog({ open, onOpenChange }: { open: boo
                                 <span className="text-foreground/55"> {parsed.skipped} skipped (apps, local addresses or no website).</span>
                             )}
                         </p>
-                        <ul className="max-h-64 space-y-1 overflow-y-auto rounded-lg border border-foreground/10 p-2">
-                            {parsed.entries.slice(0, PREVIEW_ROWS).map((e) => (
-                                <li key={e.domain} className="flex items-center gap-2 text-sm">
+                        <p className="text-xs text-foreground/60">
+                            Mark logins that belong to someone else as <span className="font-medium">Not mine</span>: they&apos;re left out now and
+                            next time. Government, bank, school, health, utility and email accounts start as <span className="font-medium">Keep</span>.
+                        </p>
+                        <ul className="max-h-72 space-y-1 overflow-y-auto rounded-lg border border-foreground/10 p-2">
+                            {reviewed.map((e) => (
+                                <li key={e.domain} className={cn("flex items-center gap-2 text-sm", e.choice === "not_mine" && "opacity-50")}>
                                     <span className="h-5 w-5 shrink-0 overflow-hidden rounded-full bg-foreground/10">
                                         <ServiceLogo domain={e.domain} name={e.domain} fallbackClassName="text-[9px] text-foreground/55" />
                                     </span>
-                                    <span className="truncate">{e.domain}</span>
-                                    {e.email && <span className="ml-auto truncate text-xs text-foreground/50">{e.email}</span>}
+                                    <span className={cn("min-w-0 truncate", e.choice === "not_mine" && "line-through")}>{e.domain}</span>
+                                    {e.email && <span className="hidden truncate text-xs text-foreground/50 sm:inline">{e.email}</span>}
+                                    <span className="ml-auto flex shrink-0 gap-1">
+                                        <button
+                                            type="button"
+                                            aria-pressed={e.choice === "keep"}
+                                            onClick={() => setChoice(e.domain, e.choice === "keep" ? null : "keep")}
+                                            title="Keep: we won't suggest deleting it"
+                                            className={cn("rounded-full border px-2 py-0.5 text-[11px]", e.choice === "keep" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200" : "border-foreground/10 text-foreground/55")}
+                                        >
+                                            Keep
+                                        </button>
+                                        <button
+                                            type="button"
+                                            aria-pressed={e.choice === "not_mine"}
+                                            onClick={() => setChoice(e.domain, e.choice === "not_mine" ? null : "not_mine")}
+                                            title="Not mine: leave it out, now and in later imports"
+                                            className={cn("rounded-full border px-2 py-0.5 text-[11px]", e.choice === "not_mine" ? "border-foreground/40 bg-foreground/10 text-foreground" : "border-foreground/10 text-foreground/55")}
+                                        >
+                                            Not mine
+                                        </button>
+                                    </span>
                                 </li>
                             ))}
-                            {parsed.entries.length > PREVIEW_ROWS && (
-                                <li className="px-1 pt-1 text-xs text-foreground/50">and {parsed.entries.length - PREVIEW_ROWS} more</li>
-                            )}
                         </ul>
                         <p className="text-xs text-foreground/55">
                             Accounts already on your list stay as they are. Once added, each one shows how to delete it.
@@ -196,9 +250,10 @@ export default function PasswordImportDialog({ open, onOpenChange }: { open: boo
                             <Button variant="ghost" onClick={reset} disabled={add.isPending}>
                                 Choose another file
                             </Button>
-                            <Button onClick={() => add.mutate(parsed.entries)} disabled={add.isPending} className="gap-2">
+                            <Button onClick={() => add.mutate(reviewed)} disabled={add.isPending || (toAdd === 0 && notMineCount === 0)} className="gap-2">
                                 {add.isPending && <Spinner className="h-4 w-4" />}
-                                Add {parsed.entries.length} {parsed.entries.length === 1 ? "account" : "accounts"}
+                                {toAdd > 0 ? `Add ${toAdd} ${toAdd === 1 ? "account" : "accounts"}` : "Save"}
+                                {notMineCount > 0 && <span className="text-xs opacity-75">({notMineCount} not mine)</span>}
                             </Button>
                         </div>
                     </div>

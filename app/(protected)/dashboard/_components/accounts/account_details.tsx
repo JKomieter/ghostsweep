@@ -17,7 +17,8 @@ import {
     Globe,
     Tag,
     AlertTriangle,
-    CheckCircle2
+    CheckCircle2,
+    UserX
 } from "lucide-react";
 import { toast } from "sonner";
 import { useMarkDeleted } from "./use_mark_deleted";
@@ -100,6 +101,9 @@ type AccountDetails = {
     is_whitelisted: boolean;
     days_since_last_seen: number | null;
     risk_level: "high" | "medium" | "low";
+    /** 0-100 and why, from the same model as the Accounts list (lib/risk-score) */
+    risk_score?: number;
+    risk_reasons?: string[];
     /** The breach lookup failed: is_breached is unknown, not false */
     breaches_error?: boolean;
     breaches?: Array<{
@@ -191,17 +195,40 @@ export default function AccountDetailsPage({ accountId }: Props) {
         }
     };
 
+    // The shared risk model's level (breaches, data type, category, last used), as on the Accounts list
     const riskColor = useMemo(() => {
-        if (account?.is_breached) return "text-red-600 dark:text-red-400";
-        if (account?.days_since_last_seen && account.days_since_last_seen > 365) return "text-amber-700 dark:text-amber-400";
+        if (account?.risk_level === "high") return "text-red-600 dark:text-red-400";
+        if (account?.risk_level === "medium") return "text-amber-700 dark:text-amber-400";
         return "text-emerald-600 dark:text-emerald-400";
     }, [account]);
 
     const riskLabel = useMemo(() => {
-        if (account?.is_breached) return "High Risk - Breached";
-        if (account?.days_since_last_seen && account.days_since_last_seen > 365) return "Medium Risk - Unused";
-        return "Low Risk";
+        const level = account?.risk_level === "high" ? "High risk" : account?.risk_level === "medium" ? "Medium risk" : "Low risk";
+        return account?.risk_reasons?.[0] ? `${level}: ${account.risk_reasons[0]}` : level;
     }, [account]);
+
+    // "Not mine" / "This is my site": off the list for good, and remembered for later scans and imports
+    const hideAccount = useMutation({
+        mutationFn: async (reason: "not_mine" | "my_site") => {
+            const res = await fetch("/api/excluded_domains", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ user_service_id: accountId, reason }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || "Couldn't hide this account");
+            return data as { domain: string; reason: string };
+        },
+        onSuccess: (r) => {
+            toast.success(r.reason === "my_site" ? `${r.domain} marked as your site` : `${r.domain} marked as not yours`, {
+                description: "It's off your list and won't come back in later scans or imports. Undo it in Settings.",
+            });
+            queryClient.invalidateQueries({ queryKey: ["accounts"] });
+            queryClient.invalidateQueries({ queryKey: ["excluded_domains"] });
+            window.location.href = "/dashboard/accounts";
+        },
+        onError: (err: Error) => toast.error(err.message),
+    });
 
     if (status === "pending") {
         return (
@@ -481,6 +508,28 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                     <ShieldCheck className="h-4 w-4" />
                                     {account.is_whitelisted ? "Stop keeping" : "Keep this account"}
                                 </Button>
+                                <Button
+                                    variant="outline"
+                                    className="w-full justify-start gap-2"
+                                    onClick={() => hideAccount.mutate("my_site")}
+                                    disabled={hideAccount.isPending}
+                                    title="A website you or your family run, not an account to delete"
+                                >
+                                    <Globe className="h-4 w-4" />
+                                    This is my site, not an account
+                                </Button>
+                                {account.from_password_manager && (
+                                    <Button
+                                        variant="outline"
+                                        className="w-full justify-start gap-2"
+                                        onClick={() => hideAccount.mutate("not_mine")}
+                                        disabled={hideAccount.isPending}
+                                        title="Someone else's login saved in your password manager"
+                                    >
+                                        <UserX className="h-4 w-4" />
+                                        Not mine
+                                    </Button>
+                                )}
                                 {!isDeleted ? (
                                     <AlertDialog>
                                         <AlertDialogTrigger asChild>

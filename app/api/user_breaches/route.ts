@@ -2,7 +2,8 @@ import { createClient } from "@/utils/supabase/server";
 import { isPaidPlan } from "@/lib/plans";
 import { resolvePlan } from "@/lib/entitlements";
 import { NextResponse } from "next/server";
-import { loadUserBreaches } from "@/lib/breaches";
+import { loadInboxBreaches, loadUserBreaches, type InboxBreach } from "@/lib/breaches";
+import { isExcluded, loadExcludedDomains } from "@/lib/excluded-domains";
 
 export async function GET() {
     const supabase = await createClient();
@@ -47,8 +48,22 @@ export async function GET() {
         );
     }
 
+    // 4) Breaches for each connected address with no matching account found (yet): shown separately,
+    // with "Add as account". A failure here says so; it never looks like "no other breaches".
+    let inboxBreaches: InboxBreach[] = [];
+    let inboxBreachesError = false;
+    try {
+        const hidden = await loadExcludedDomains(supabase, user.id);
+        inboxBreaches = await loadInboxBreaches(supabase, user.id, result, (d) => isExcluded(d, hidden));
+    } catch (err) {
+        console.error("Error loading breaches for connected addresses:", err);
+        inboxBreachesError = true;
+    }
+
     return NextResponse.json({
         userBreaches: result.links,
+        inboxBreaches,
+        inboxBreachesError,
         total: result.count,
         check: result.check,
         gated: false,

@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { TableRowsSkeleton } from "@/components/ui/table-skeleton";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow, Table } from "@/components/ui/table";
 import { formatDate } from "@/utils/format_date";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useState } from "react";
 import { BreachDetailsSheet } from "./breach_details";
 import { UserBreachesQueryResult } from "@/queryTypes";
@@ -39,6 +40,27 @@ export default function Breaches() {
             return res.json();
         },
         refetchOnWindowFocus: false,
+    });
+
+    const queryClient = useQueryClient();
+    const inboxBreaches = userBreachesQueryResult?.inboxBreaches ?? [];
+    const addAccount = useMutation({
+        mutationFn: async (emailBreachId: string) => {
+            const res = await fetch("/api/user_breaches/add_account", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email_breach_id: emailBreachId }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || "Couldn't add that account");
+            return data as { domain: string };
+        },
+        onSuccess: (r) => {
+            toast.success(`Added ${r.domain} to your accounts`, { description: "It's linked to the breach and has its deletion steps." });
+            queryClient.invalidateQueries({ queryKey: ["user_breaches"] });
+            queryClient.invalidateQueries({ queryKey: ["accounts"] });
+        },
+        onError: (e: Error) => toast.error(e.message),
     });
 
     const isLoading = status === "pending";
@@ -227,6 +249,45 @@ export default function Breaches() {
                     </TableBody>
                 </Table>
             </div>
+
+            {/* Breaches for a connected address where we didn't find the account in the inbox */}
+            {!gated && (inboxBreaches.length > 0 || userBreachesQueryResult?.inboxBreachesError) && (
+                <div className="mt-6 border-t border-foreground/10 pt-4">
+                    <h3 className="text-sm font-medium text-foreground">Your email in other breaches</h3>
+                    {userBreachesQueryResult?.inboxBreachesError ? (
+                        <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">Couldn&apos;t load the other breaches for your email addresses. Reload to try again.</p>
+                    ) : (
+                        <ul className="mt-2 space-y-2">
+                            {inboxBreaches.map((ib) => {
+                                const b = ib.breach;
+                                const name = (b?.raw as { title?: string } | null)?.title || b?.name || b?.domain || "Unknown breach";
+                                return (
+                                    <li key={ib.id} className="flex flex-col gap-2 rounded-lg border border-foreground/10 p-3 sm:flex-row sm:items-center sm:justify-between">
+                                        <div className="min-w-0">
+                                            <p className="text-sm text-foreground">
+                                                {ib.email} was in the <span className="font-medium">{name}</span> breach{b?.breach_date ? ` (${formatDate(b.breach_date)})` : ""}.
+                                            </p>
+                                            <p className="text-xs text-foreground/55">
+                                                We didn&apos;t find this account in your inbox.{(b?.data_classes ?? []).length ? ` Exposed: ${(b?.data_classes ?? []).slice(0, 3).join(", ").toLowerCase()}.` : ""}
+                                            </p>
+                                        </div>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            className="shrink-0 text-xs"
+                                            disabled={!b?.domain || addAccount.isPending}
+                                            title={b?.domain ? `Add ${b.domain} as an account` : "This breach doesn't name a website"}
+                                            onClick={() => addAccount.mutate(ib.id)}
+                                        >
+                                            Add as account
+                                        </Button>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
+                </div>
+            )}
 
             <BreachDetailsSheet userBreachId={userBreachId} open={open} onOpenChangeAction={setOpen} />
         </div>

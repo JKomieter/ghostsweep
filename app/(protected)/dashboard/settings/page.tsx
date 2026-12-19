@@ -43,6 +43,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import EmailPreferencesSection from "./_components/email-preferences-section";
+import HiddenSitesSection from "./_components/hidden-sites-section";
 import { fetchCurrentUser } from "@/hooks/use-get-user";
 import ConnectAccountModal from "./_components/connect-account-modal";
 import ChangePassword from "./_components/change-password";
@@ -597,6 +598,8 @@ export default function SettingsPage() {
                 </SettingsSection>
 
                 <EmailPreferencesSection />
+
+                <HiddenSitesSection />
 
                 {/* Privacy & Data Section */}
                 <SettingsSection
