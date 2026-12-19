@@ -2,7 +2,8 @@
 import { createClient } from "@/utils/supabase/server";
 import { FREE_ACCOUNT_PREVIEW } from "@/lib/plans";
 import { getUserPlan } from "@/lib/entitlements";
-import { pickPreviewIds, upgradeRequired } from "@/lib/free-preview";
+import { upgradeRequired } from "@/lib/free-preview";
+import { freePreviewIds } from "@/lib/next-steps";
 import { isAccountRow, unusedCutoff } from "@/lib/account-risk";
 import { accountRisk, breachesByService, compareAccountRisk, privacyScore as computePrivacyScore, riskInputOf, scoredAccount } from "@/lib/risk-score";
 import { NextRequest, NextResponse } from "next/server";
@@ -159,8 +160,9 @@ export async function GET(req: NextRequest) {
   const isFree = plan === "free";
   const byRisk = (a: (typeof allAccounts)[number], b: (typeof allAccounts)[number]) =>
     compareAccountRisk({ id: a.id, risk: riskById.get(a.id)!, last_seen_at: a.last_seen_at }, { id: b.id, risk: riskById.get(b.id)!, last_seen_at: b.last_seen_at });
+  // Shared with the dashboard's next-step plan (lib/next-steps), so both show the same accounts
   const previewIds = isFree
-    ? pickPreviewIds(allAccounts, FREE_ACCOUNT_PREVIEW, { id: (us) => us.id, compare: byRisk })
+    ? freePreviewIds(allAccounts.map((us) => ({ id: us.id, last_seen_at: us.last_seen_at, risk: riskById.get(us.id)! })), FREE_ACCOUNT_PREVIEW)
     : null;
 
   // What the free preview leaves out, as numbers only: no names, domains or logos of hidden accounts.

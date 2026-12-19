@@ -24,10 +24,10 @@ test("no finds, no personal headline", () => {
     assert.equal(scanHeadline({ accounts: 0, breaches: null, valueCents: 0 }), null);
 });
 
-test("the free-scan teaser features Annual per month, like the upgrade dialog", () => {
+test("the free-scan teaser recommends Annual, shown per month like the upgrade dialog", () => {
     const src = readFileSync(new URL("../app/(protected)/dashboard/_components/freemium_upgrade_teaser.tsx", import.meta.url), "utf8");
-    const plans = src.slice(src.indexOf("const TEASER_PLANS"), src.indexOf("];", src.indexOf("const TEASER_PLANS")));
-    const annual = plans.split("\n").find((l) => l.includes('id: "sentinel"')) ?? "";
-    assert.ok(annual.includes("featured: true") && annual.includes("perMonth: ANNUAL_MONTHLY_EQUIVALENT"), annual);
-    assert.ok(plans.indexOf('"sentinel"') < plans.indexOf('"pro"'));
+    assert.match(src, /const RECOMMENDED = PAID_PLANS\.sentinel;/);
+    assert.match(src, /\{RECOMMENDED\.cta\} · \{ANNUAL_MONTHLY_EQUIVALENT\}/);
+    assert.match(src, /\{RECOMMENDED\.price\} billed yearly/);
+    assert.match(src, /Compare plans/, "the other plans are one click away");
 });
