@@ -14,6 +14,7 @@ import * as pixel from "@/lib/meta-pixels";
 import { OutLookLogo, GmailLogo } from "@/svgs";
 import { usePaywall } from "./upgrade_paywall";
 import { trackFunnel } from "@/lib/analytics";
+import { scanResultSummary } from "@/lib/sweep-queue";
 
 const EmailIcon = ({ type }: { type: "gmail" | "outlook" | null }) => {
     if (type === "gmail") return <GmailLogo className="h-3.5 w-3.5" />;
@@ -38,6 +39,26 @@ type LatestSweepResponse = {
     hasCompletedScan?: boolean;
     message?: string;
     errorMessage?: string | null;
+    /** Waiting for another try after a busy provider or an unread inbox */
+    retrying?: boolean;
+    nextAttemptAt?: string | null;
+    emailsScanned?: number | null;
+    /** The dashboard's account count after the scan, and how many are new */
+    accountsTotal?: number | null;
+    accountsNew?: number | null;
+    /** Each inbox's newest scan: "Queued", "Scanning 40%", "Done", "Failed, retrying" */
+    inboxes?: InboxStatus[];
+    anyActive?: boolean;
+};
+
+type InboxStatus = {
+    sweepId: string;
+    email: string | null;
+    provider: string | null;
+    state: "queued" | "scanning" | "retrying" | "done" | "failed" | "cancelled";
+    label: string;
+    nextAttemptAt: string | null;
+    errorMessage: string | null;
 };
 
 // Phase key type
@@ -176,7 +197,7 @@ export default function DashboardTitle() {
         refetchInterval: (query) => {
             const data = query.state.data;
             if (!data) return false;
-            return data.status === "pending" || data.status === "processing" || data.status === "cancelled"
+            return data.status === "pending" || data.status === "processing" || data.status === "cancelled" || data.anyActive
                 ? 5000
                 : false;
         },
@@ -190,7 +211,8 @@ export default function DashboardTitle() {
     const sweepLoaded = latestSweep !== undefined;
     const totalAccountsCount = (gmailData?.accounts?.length || 0) + (microsoftData?.accounts?.length || 0);
     const isInProgress =
-        latestSweep?.status === "pending" || latestSweep?.status === "processing";
+        latestSweep?.status === "pending" || latestSweep?.status === "processing" || !!latestSweep?.anyActive;
+    const inboxStatuses = latestSweep?.inboxes ?? [];
     const failedSweep = latestSweep?.status === "failed";
     const needsReconnect = failedSweep && isReconnectError(latestSweep?.errorMessage);
 
@@ -217,7 +239,7 @@ export default function DashboardTitle() {
 
         if (latestSweep.status === "completed") {
             setLastNotifiedStatus(sweepKey);
-            setCompletedSweep({ id: latestSweep.sweepId, servicesFound: latestSweep.servicesFound || 0 });
+            setCompletedSweep({ id: latestSweep.sweepId, servicesFound: latestSweep.accountsTotal ?? 0 });
 
             Promise.all([
                 queryClient.invalidateQueries({ queryKey: ["user_services"] }),
@@ -229,10 +251,8 @@ export default function DashboardTitle() {
             ]);
 
             toast.success("Scan complete: here's what has your data", {
-                description: `Detected ${latestSweep.servicesFound || 0} accounts${latestSweep.breachesFound
-                    ? `, including ${latestSweep.breachesFound} breached`
-                    : ""
-                    }. Your cleanup plan starts with the riskiest ones.`,
+                // The dashboard's own numbers, so the toast, the email and the cards agree
+                description: `${scanResultSummary(latestSweep)} Your cleanup plan starts with the riskiest ones.`,
                 // No upgrade button here: the dashboard shows one offer at a time (lib/next-steps)
             });
 
@@ -328,14 +348,7 @@ export default function DashboardTitle() {
     }, [latestSweep?.startedAt, latestSweep?.status, isInProgress, sweepLongNotified, getElapsedMinutes]);
 
     const onSweep = async () => {
-        if (isInProgress) {
-            toast.info("Scan already running", {
-                description: `Your scan is ${latestSweep?.status}. Check the banner above for progress.`,
-            });
-            setSweepDialogOpen(false);
-            return;
-        }
-
+        // Another inbox scanning doesn't stop this one: it queues. The server says if this inbox is already queued.
         if (!selectedEmail || !selectedProvider) {
             toast.error("No account selected", {
                 description: "Please select an email account to scan.",
@@ -343,8 +356,8 @@ export default function DashboardTitle() {
             return;
         }
 
-        toast.info("Starting your scan in the background…", {
-            description: "Processing your inbox. This typically takes 10-20 minutes depending on your email volume. You can close this window and we'll keep working.",
+        toast.info(isInProgress ? "Queued: it starts when the current scan finishes" : "Starting your scan in the background…", {
+            description: "This typically takes 10-20 minutes depending on your email volume. You can close this window and we'll keep working.",
         });
 
         try {
@@ -394,12 +407,42 @@ export default function DashboardTitle() {
         }
     };
 
+    const onScanAll = async () => {
+        try {
+            const res = await fetch("/api/sweep/run-all", { method: "POST" });
+            const json = await res.json();
+            if (!res.ok) {
+                if (json.code === "MONTHLY_LIMIT_REACHED" || json.code === "NOT_ENOUGH_SCANS") {
+                    toast.error("Not enough scans left for every inbox", {
+                        description: json.message,
+                        action: { label: "Upgrade", onClick: () => openPaywall("generic") },
+                    });
+                } else if (json.code === "SWEEP_IN_PROGRESS") {
+                    toast.info("Already on it", { description: json.message });
+                    refetchLatestSweep();
+                } else {
+                    throw new Error(json.error || "Scan all failed");
+                }
+                return;
+            }
+            toast.info(`Scanning ${json.sweeps.length} inbox${json.sweeps.length === 1 ? "" : "es"}, one after another`, {
+                description: "You'll get one email when they're all done. You can close this window.",
+            });
+            trackFunnel({ name: "sweep_started", props: { provider: "all" } });
+            refetchLatestSweep();
+            setSweepDialogOpen(false);
+        } catch (error) {
+            console.error("Error starting scan-all:", error);
+            toast.error("Couldn't start your scans", { description: "Please try again later." });
+        }
+    };
+
     const getButtonText = () => {
         if (!latestSweep?.status) return "Run scan";
 
         switch (latestSweep.status) {
             case "pending":
-                return "Scan queued…";
+                return latestSweep.retrying ? "Retrying soon…" : "Scan queued…";
             case "processing":
                 return latestSweep.progress
                     ? `Processing ${latestSweep.progress}%`
@@ -576,9 +619,24 @@ export default function DashboardTitle() {
                         <div className="flex items-center gap-2">
                             <Loader2 className="h-3 w-3 animate-spin" />
                             <span className="font-medium">
-                                {getPhaseLabel(latestSweep.phase, latestSweep.phaseLabel)}
+                                {latestSweep.retrying
+                                    ? `${latestSweep.errorMessage ?? "Scan didn't finish, we'll retry automatically."}${latestSweep.nextAttemptAt ? ` Next try around ${new Date(latestSweep.nextAttemptAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.` : ""}`
+                                    : latestSweep.status === "pending"
+                                        ? "Queued: your scan starts shortly"
+                                        : getPhaseLabel(latestSweep.phase, latestSweep.phaseLabel)}
                             </span>
                         </div>
+                        {inboxStatuses.length > 1 && (
+                            <ul className="mt-1 space-y-0.5 text-[11px] text-cyan-800/90 dark:text-cyan-200/90">
+                                {inboxStatuses.map((i) => (
+                                    <li key={i.sweepId} className="flex items-center gap-2">
+                                        <EmailIcon type={i.provider === "outlook" ? "outlook" : i.provider === "gmail" ? "gmail" : null} />
+                                        <span className="truncate max-w-[200px]">{i.email}</span>
+                                        <span className={i.state === "failed" || i.state === "retrying" ? "text-amber-700 dark:text-amber-300" : "font-medium"}>{i.label}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                         <div className="text-[11px] text-cyan-800/80 dark:text-cyan-200/80">
                             {latestSweep.phaseStep && latestSweep.phaseCount ? (
                                 <>
@@ -706,6 +764,8 @@ export default function DashboardTitle() {
                 isConnecting={isConnecting}
                 onStartConnectAction={() => setIsConnecting(true)}
                 onSweepAction={onSweep}
+                onScanAllAction={onScanAll}
+                inboxCount={totalAccountsCount}
                 onCancelAction={() => onCancelSweep.mutate()}
                 isCancelling={isCancelling}
             />

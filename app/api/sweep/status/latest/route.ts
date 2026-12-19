@@ -1,6 +1,7 @@
 // app/api/sweep/status/latest/route.ts
 import { createClient } from "@/utils/supabase/server";
 import { NextResponse } from "next/server";
+import { inboxScanState, isActiveSweep, latestPerInbox, RETRY_NOTE, type SweepRow } from "@/lib/sweep-queue";
 
 // Phase key type for all sweep phases
 type PhaseKey =
@@ -87,7 +88,15 @@ export async function GET(request: Request) {
                 started_at,
                 completed_at,
                 messages_processed,
-                is_read
+                is_read,
+                attempts,
+                next_attempt_at,
+                emails_scanned,
+                accounts_total,
+                accounts_new,
+                batch_id,
+                email,
+                email_provider
       `,
             )
             .eq("user_id", user.id);
@@ -127,6 +136,33 @@ export async function GET(request: Request) {
         const lastCompletedAt: string | null = lastCompleted?.completed_at ?? null;
         const hasCompletedScan = !!lastCompleted;
 
+        // Each inbox's newest scan from the last day, for "Queued / Scanning 40% / Done / Failed, retrying"
+        const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+        const { data: recent, error: recentError } = await supabase
+            .from("sweep_events")
+            .select("id, email, email_provider, status, progress, attempts, next_attempt_at, emails_scanned, accounts_new, accounts_total, error_message, created_at, completed_at, batch_id")
+            .eq("user_id", user.id)
+            .gte("created_at", since)
+            .order("created_at", { ascending: false })
+            .limit(50);
+        if (recentError) {
+            console.error("Error fetching recent sweeps:", recentError);
+            return NextResponse.json({ error: "Failed to fetch latest sweep" }, { status: 500 });
+        }
+        const inboxes = latestPerInbox((recent ?? []) as SweepRow[]).map((r) => ({
+            sweepId: r.id,
+            email: r.email,
+            provider: r.email_provider,
+            ...inboxScanState(r),
+            progress: r.progress,
+            nextAttemptAt: r.status === "pending" ? r.next_attempt_at ?? null : null,
+            emailsScanned: r.emails_scanned ?? null,
+            accountsNew: r.accounts_new ?? null,
+            errorMessage: r.status === "failed" ? r.error_message ?? null : null,
+            batchId: r.batch_id ?? null,
+        }));
+        const anyActive = inboxes.some((i) => isActiveSweep((recent ?? []).find((r) => r.id === i.sweepId)?.status));
+
         // If no sweep found, return "no sweep"
         if (!sweep) {
             return NextResponse.json({
@@ -147,6 +183,8 @@ export async function GET(request: Request) {
                 isRead: null,
                 lastCompletedAt,
                 hasCompletedScan,
+                inboxes,
+                anyActive,
             });
         }
 
@@ -203,6 +241,8 @@ export async function GET(request: Request) {
         const errorMessage = sweep.error_message === "Token has been expired or revoked." ? 
         "Your gmail access token has expired. Please reconnect your Google account to continue the sweep."
         : sweep.error_message ?? null;
+        // Waiting to retry after a busy provider or an unread inbox: not failed yet
+        const retrying = rawStatus === "pending" && (sweep.attempts ?? 0) > 0;
 
         return NextResponse.json({
             sweepId: sweep.id as string,
@@ -218,10 +258,19 @@ export async function GET(request: Request) {
             startedAt: sweep.started_at ?? null,
             completedAt: sweep.completed_at ?? null,
             message: undefined,
-            errorMessage,
+            errorMessage: retrying ? RETRY_NOTE : errorMessage,
             isRead: sweep.is_read ?? false,
             lastCompletedAt,
             hasCompletedScan,
+            retrying,
+            nextAttemptAt: retrying ? sweep.next_attempt_at ?? null : null,
+            // What the scan read, and the dashboard's account count after it (ghostsweep-api user-counts)
+            emailsScanned: sweep.emails_scanned ?? null,
+            accountsTotal: sweep.accounts_total ?? null,
+            accountsNew: sweep.accounts_new ?? null,
+            batchId: sweep.batch_id ?? null,
+            inboxes,
+            anyActive,
         });
     } catch (error) {
         console.error("Error getting latest sweep:", error);

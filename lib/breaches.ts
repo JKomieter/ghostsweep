@@ -149,3 +149,66 @@ export function breachCountLabel(count: number, check: BreachCheckStatus): strin
     if (check.state === "not_checked") return "Not checked yet";
     return "0";
 }
+
+// --- Breaches for each connected address, account found or not -------------------------------------
+
+export interface InboxBreach {
+    id: string;
+    email: string;
+    breach: BreachLink["breach"];
+}
+
+type EmailBreachRow = { id: string; email: string; breach_id: string; breach: BreachLink["breach"] | BreachLink["breach"][] };
+
+/**
+ * Breaches HIBP lists for the user's connected addresses that aren't already shown against one of
+ * their accounts: "Your email was in the X breach. We didn't find this account in your inbox."
+ * Leaves out addresses no longer connected and domains the user hid (lib/excluded-domains).
+ */
+export function inboxOnlyBreaches(
+    rows: EmailBreachRow[],
+    linkedBreachIds: Set<string>,
+    connectedEmails: Set<string>,
+    isHidden: (domain: string | null | undefined) => boolean,
+): InboxBreach[] {
+    const out: InboxBreach[] = [];
+    const seen = new Set<string>();
+    for (const r of rows) {
+        const breach = Array.isArray(r.breach) ? r.breach[0] ?? null : r.breach;
+        const email = r.email.toLowerCase();
+        if (!breach || linkedBreachIds.has(r.breach_id) || !connectedEmails.has(email) || isHidden(breach.domain)) continue;
+        const key = `${email}:${r.breach_id}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({ id: r.id, email, breach });
+    }
+    return out.sort((a, b) => (b.breach?.breach_date ?? "").localeCompare(a.breach?.breach_date ?? ""));
+}
+
+/** Throws on database errors: show "couldn't load", never an empty list */
+export async function loadInboxBreaches(
+    supabase: SupabaseClient,
+    userId: string,
+    linked: UserBreaches,
+    isHidden: (domain: string | null | undefined) => boolean,
+): Promise<InboxBreach[]> {
+    const rows = await fetchAll<EmailBreachRow>((from, to) =>
+        supabase
+            .from("email_breaches")
+            .select("id, email, breach_id, breach:breaches ( id, name, domain, breach_date, data_classes, is_sensitive, pwn_count, description, raw )")
+            .eq("user_id", userId)
+            .order("id")
+            .range(from, to) as unknown as PromiseLike<{ data: EmailBreachRow[] | null; error: unknown }>,
+    );
+    const [gmail, outlook] = await Promise.all([
+        supabase.from("gmail_accounts").select("gmail_address").eq("user_id", userId),
+        supabase.from("microsoft_accounts").select("outlook_address").eq("user_id", userId),
+    ]);
+    if (gmail.error) throw gmail.error;
+    if (outlook.error) throw outlook.error;
+    const connected = new Set([
+        ...(gmail.data ?? []).map((g: { gmail_address: string }) => g.gmail_address.toLowerCase()),
+        ...(outlook.data ?? []).map((o: { outlook_address: string }) => o.outlook_address.toLowerCase()),
+    ]);
+    return inboxOnlyBreaches(rows, new Set(linked.links.map((l) => l.breach_id)), connected, isHidden);
+}
