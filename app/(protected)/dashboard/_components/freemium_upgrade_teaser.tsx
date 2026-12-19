@@ -5,17 +5,18 @@ import { useQuery } from "@tanstack/react-query";
 import { X, ArrowRight, Loader2 } from "lucide-react";
 import { useState, useMemo } from "react";
 import { useCheckout } from "@/hooks/use-checkout";
-import { ANNUAL_MONTHLY_EQUIVALENT, ANNUAL_SAVINGS_PERCENT, BUSTER_DELETION_REQUESTS, PAID_PLANS, type PaidPlanId, type PlanResponse } from "@/lib/plans";
+import { ANNUAL_MONTHLY_EQUIVALENT, PAID_PLANS, type PlanResponse } from "@/lib/plans";
 import { scanHeadline } from "@/lib/scan-pitch";
+import { planMakesUpgradeOffer } from "@/lib/next-steps";
+import type { ProgressResponse } from "@/app/api/dashboard/progress/route";
+import { PROGRESS_QUERY_KEY } from "./next_step_plan";
+import { UpgradeTrigger } from "./upgrade_paywall";
 
 type PlanData = PlanResponse;
 
-// Annual first and featured, shown per month like the upgrade dialog (the yearly total up front put people off)
-const TEASER_PLANS: { id: PaidPlanId; blurb: string; featured?: boolean; perMonth?: string }[] = [
-    { id: "sentinel", blurb: `Pro for a year · save ${ANNUAL_SAVINGS_PERCENT}%.`, featured: true, perMonth: ANNUAL_MONTHLY_EQUIVALENT },
-    { id: "pro", blurb: "Unlimited deletions, follow-ups & monitoring." },
-    { id: "buster", blurb: `One payment, ${BUSTER_DELETION_REQUESTS} deletion requests.` },
-];
+// One recommended plan, not three side by side: a choice between similar buttons led people to
+// buy the wrong one. The other plans are a click away in the upgrade dialog, which explains each.
+const RECOMMENDED = PAID_PLANS.sentinel;
 
 type ValueItem = { id: string; amount: number; type: string; service_name: string | null; locked: boolean };
 
@@ -92,6 +93,18 @@ export default function FreemiumUpgradeTeaser() {
         enabled: planData?.current_plan === "free",
     });
 
+    // One offer at a time: when the next-step plan is making its offer, this one steps aside
+    const { data: progress } = useQuery<ProgressResponse>({
+        queryKey: PROGRESS_QUERY_KEY,
+        queryFn: async () => {
+            const res = await fetch("/api/dashboard/progress");
+            if (!res.ok) throw new Error("Failed to load progress");
+            return res.json();
+        },
+        staleTime: 60_000,
+        enabled: planData?.current_plan === "free",
+    });
+
     // Check if dismissed from sessionStorage (derived, not effect-based)
     const isDismissedFromStorage = useMemo(() => {
         if (typeof window === "undefined" || !sweepData?.sweepId) return false;
@@ -114,7 +127,7 @@ export default function FreemiumUpgradeTeaser() {
                    (overviewData?.newsletters || 0) > 0 ||
                    (overviewData?.accounts || 0) > 0;
 
-    if (!isFree || !sweepCompleted || !hasData || dismissed || isDismissedFromStorage) {
+    if (!isFree || !sweepCompleted || !hasData || dismissed || isDismissedFromStorage || planMakesUpgradeOffer(progress?.plan)) {
         return null;
     }
 
@@ -197,43 +210,24 @@ export default function FreemiumUpgradeTeaser() {
                 </table>
             </div>
 
-            {/* CTA — straight to Stripe checkout */}
-            <div className="grid grid-cols-1 gap-px border-t border-foreground/10 bg-foreground/10 sm:grid-cols-3 rounded-b-lg overflow-hidden">
-                {TEASER_PLANS.map(({ id, blurb, featured, perMonth }) => {
-                    const plan = PAID_PLANS[id];
-                    return (
-                        <button
-                            key={id}
-                            type="button"
-                            onClick={() => startCheckout(id)}
-                            disabled={pendingPlan !== null}
-                            className={`group flex flex-col gap-1 p-5 text-left transition-colors disabled:opacity-60 ${
-                                featured ? "bg-emerald-500/[0.05] hover:bg-emerald-500/10" : "bg-card hover:bg-background"
-                            }`}
-                        >
-                            <div className="flex items-center justify-between">
-                                <span className={`text-xs font-medium ${featured ? "text-primary" : "text-foreground/60"}`}>
-                                    {plan.name}
-                                </span>
-                                {pendingPlan === id ? (
-                                    <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                                ) : (
-                                    <ArrowRight className="h-3.5 w-3.5 text-foreground/30 group-hover:text-primary transition-colors" />
-                                )}
-                            </div>
-                            <div className="font-mono text-lg font-medium tabular-nums text-foreground">
-                                {perMonth ? perMonth.replace("/mo", "") : plan.price}
-                                {perMonth ? (
-                                    <span className="font-sans text-sm font-normal text-foreground/50">/mo</span>
-                                ) : (
-                                    plan.period !== "one-time" && <span className="font-sans text-sm font-normal text-foreground/50">{plan.period}</span>
-                                )}
-                            </div>
-                            <div className="text-xs text-foreground/55">{perMonth ? `${plan.price} billed yearly` : plan.note}</div>
-                            <div className="mt-1 text-xs text-foreground/65">{blurb}</div>
-                        </button>
-                    );
-                })}
+            {/* One recommended plan, straight to Stripe checkout; the rest are in the upgrade dialog */}
+            <div className="flex flex-col gap-3 border-t border-foreground/10 p-5 sm:flex-row sm:items-center sm:justify-between">
+                <button
+                    type="button"
+                    onClick={() => startCheckout(RECOMMENDED.id)}
+                    disabled={pendingPlan !== null}
+                    className="group inline-flex items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
+                >
+                    {pendingPlan === RECOMMENDED.id ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                    {RECOMMENDED.cta} · {ANNUAL_MONTHLY_EQUIVALENT}
+                    {pendingPlan !== RECOMMENDED.id && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />}
+                </button>
+                <div className="text-xs text-foreground/55 sm:text-right">
+                    <div>{RECOMMENDED.price} billed yearly. Unlimited deletion requests, follow-ups and breach alerts.</div>
+                    <UpgradeTrigger reason="generic" className="text-foreground/70 underline underline-offset-2 hover:text-foreground">
+                        Compare plans: monthly or a one-time pass
+                    </UpgradeTrigger>
+                </div>
             </div>
         </section>
     );

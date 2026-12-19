@@ -232,13 +232,8 @@ export default function DashboardTitle() {
                 description: `Detected ${latestSweep.servicesFound || 0} accounts${latestSweep.breachesFound
                     ? `, including ${latestSweep.breachesFound} breached`
                     : ""
-                    }. The riskiest ones are waiting in your dashboard.`,
-                action: (plan?.current_plan === "free" || (plan?.current_plan === "buster" && (plan?.scan_credits_remaining ?? 0) === 0)) ? {
-                    label: "Upgrade",
-                    onClick: () => {
-                        openPaywall("generic");
-                    },
-                } : undefined,
+                    }. Your cleanup plan starts with the riskiest ones.`,
+                // No upgrade button here: the dashboard shows one offer at a time (lib/next-steps)
             });
 
             trackFunnel({
@@ -307,9 +302,6 @@ export default function DashboardTitle() {
         lastNotifiedStatus,
         queryClient,
         latestSweep?.errorMessage,
-        plan?.current_plan,
-        plan?.scan_credits_remaining,
-        openPaywall,
     ]);
 
     const getElapsedMinutes = useCallback(() => {
