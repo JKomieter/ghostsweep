@@ -1,7 +1,7 @@
 /* eslint-disable react/no-unescaped-entities */
 import Link from "next/link";
 import { Metadata } from "next";
-import { PAID_PLANS } from "@/lib/plans";
+import { BUSTER_SWITCH_DAYS, PAID_PLANS } from "@/lib/plans";
 import {
     FileText,
     ShieldCheck,
@@ -96,7 +96,7 @@ export default function TermsPage() {
                         by these Terms.
                     </p>
                     <p className="text-xs text-foreground/50 mt-4">
-                        Last updated: Oct 24, 2026
+                        Last updated: Dec 19, 2026
                     </p>
                 </header>
 
@@ -239,12 +239,22 @@ export default function TermsPage() {
                                 periods.
                             </li>
                             <li>
-                                30-day money-back guarantee: if you're not satisfied, email{" "}
+                                30-day money-back guarantee on Pro and Annual: if you're not
+                                satisfied, email{" "}
                                 <a href="mailto:support@ghostsweep.com" className="underline">
                                     support@ghostsweep.com
                                 </a>{" "}
-                                within 30 days of your first payment for a plan and we'll refund
-                                that payment in full.
+                                within 30 days of your first payment for that plan and we'll
+                                refund that payment in full. Renewals are not refunded.
+                            </li>
+                            <li>
+                                The {PAID_PLANS.buster.name} is non-refundable. Everything it
+                                unlocks (your full account list, gift cards and the PDF report)
+                                is delivered as soon as it's paid for, and you agree to that
+                                immediate delivery when you buy it. If you bought it by mistake,
+                                email us within {BUSTER_SWITCH_DAYS} days and, as long as no
+                                deletion request has been sent with it, we'll switch it to the
+                                plan you meant to buy.
                             </li>
                             <li>
                                 We may change pricing with reasonable notice to existing

@@ -32,7 +32,7 @@ import ProductDemo from "./product-demo";
 import SiteFooter from "./site-footer";
 import Testimonials from "@/components/testimonials";
 import { TESTIMONIALS } from "@/lib/testimonials";
-import { ANNUAL_MONTHLY_EQUIVALENT, ANNUAL_SAVINGS_PERCENT, CHECKOUT_REASSURANCE, FREE_PLAN, PAID_PLANS } from "@/lib/plans";
+import { ANNUAL_MONTHLY_EQUIVALENT, ANNUAL_SAVINGS_PERCENT, BUSTER_REFUND_NOTE, CHECKOUT_REASSURANCE, FREE_PLAN, PAID_PLANS } from "@/lib/plans";
 import { trackFunnel } from "@/lib/analytics";
 
 const SIGNUP_HREF = "/login?mode=signup";
@@ -919,6 +919,7 @@ function PricingSection() {
                         <PlanPrice price={buster.price} note={buster.note} />
                         <PlanFeatures items={buster.features} />
                         <PlanButton href="/login?mode=signup&plan=buster">{buster.cta}</PlanButton>
+                        <p className="mt-3 text-xs text-foreground/50">{BUSTER_REFUND_NOTE}</p>
                     </div>
 
                     {/* Pro — ongoing */}

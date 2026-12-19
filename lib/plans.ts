@@ -65,7 +65,17 @@ export const ANNUAL_MONTHLY_EQUIVALENT = `${usd(Math.floor((PRO_ANNUAL_PRICE / 1
 export const BUSTER_CREDIT_DAYS = 30;
 
 /** Shown under every checkout button (homepage pricing and the in-app paywall). */
-export const CHECKOUT_REASSURANCE = "Secure checkout by Stripe · 30-day money-back guarantee · Subscriptions cancel anytime";
+export const CHECKOUT_REASSURANCE = "Secure checkout by Stripe · 30-day money-back guarantee on Pro and Annual · Subscriptions cancel anytime";
+
+/**
+ * Days after buying a Buster Pass by mistake during which we switch it to the plan the user meant,
+ * as long as no deletion request was sent with it. The pass itself isn't refundable: everything it
+ * unlocks (accounts, gift cards, the PDF report) is delivered the moment it's paid for.
+ */
+export const BUSTER_SWITCH_DAYS = 7;
+
+/** Shown next to the Buster Pass and on its Stripe checkout page. */
+export const BUSTER_REFUND_NOTE = `One-time pass, unlocked immediately and non-refundable. Bought the wrong plan? Email us within ${BUSTER_SWITCH_DAYS} days, before sending any deletion request, and we'll switch you.`;
 
 export type PaidPlan = {
     id: PaidPlanId;

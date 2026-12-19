@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useCheckout } from "@/hooks/use-checkout";
-import { ANNUAL_MONTHLY_EQUIVALENT, ANNUAL_SAVINGS_PERCENT, CHECKOUT_REASSURANCE, FREE_ACCOUNT_PREVIEW, PAID_PLANS, type PaidPlanId, type PlanResponse } from "@/lib/plans";
+import { ANNUAL_MONTHLY_EQUIVALENT, ANNUAL_SAVINGS_PERCENT, BUSTER_REFUND_NOTE, CHECKOUT_REASSURANCE, FREE_ACCOUNT_PREVIEW, PAID_PLANS, type PaidPlanId, type PlanResponse } from "@/lib/plans";
 import { trackFunnel } from "@/lib/analytics";
 import { scanHeadline } from "@/lib/scan-pitch";
 
@@ -222,6 +222,9 @@ function UpgradePaywall({ reason, onClose }: { reason: PaywallReason | null; onC
                     {pendingPlan === "buster" && <Loader2 className="h-4 w-4 animate-spin" />}
                     Just want a one-off cleanup? {PAID_PLANS.buster.name} — {PAID_PLANS.buster.price} once
                 </button>
+                )}
+                {!ownsBuster && (
+                    <p className="-mt-2 text-center text-[11px] text-foreground/45">{BUSTER_REFUND_NOTE}</p>
                 )}
 
                 <p className="text-center text-xs text-foreground/50">
