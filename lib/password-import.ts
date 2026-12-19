@@ -7,6 +7,7 @@
 // Formats: Bitwarden / Vaultwarden (unencrypted .json or .csv), and the CSV exports of 1Password,
 // LastPass, Chrome / Edge, Firefox and Safari. Any other CSV with a URL column works too.
 import { getDomainWithoutSuffix, parse as parseHost } from "tldts";
+import { tenantOf } from "./tenant-platforms";
 
 export type ImportEntry = { domain: string; email: string | null };
 
@@ -52,7 +53,8 @@ export function siteDomain(uri: string | null | undefined): string | null {
     if (!info.isIcann) return null; // not under a real public suffix: "router.lan", "nas.home"
     const tld = info.publicSuffix.split(".").pop()!;
     if (PRIVATE_TLDS.has(tld)) return null;
-    const domain = info.domain.toLowerCase();
+    // A customer's subdomain on a platform (acme.zendesk.com) is its own account, as in sweeps
+    const domain = tenantOf(info.hostname)?.domain ?? info.domain.toLowerCase();
     return isImportableDomain(domain) ? domain : null;
 }
 
@@ -61,7 +63,8 @@ export function isImportableDomain(domain: unknown): domain is string {
     if (typeof domain !== "string" || domain.length < 4 || domain.length > 253) return false;
     if (!/^[a-z0-9.-]+$/.test(domain) || domain.startsWith(".") || domain.includes("..")) return false;
     const info = parseHost(`https://${domain}`, { allowPrivateDomains: false });
-    if (info.isIp || !info.isIcann || !info.publicSuffix || info.hostname !== domain || info.domain !== domain) return false;
+    const expected = tenantOf(domain)?.domain ?? info.domain;
+    if (info.isIp || !info.isIcann || !info.publicSuffix || info.hostname !== domain || expected !== domain) return false;
     return !PRIVATE_TLDS.has(info.publicSuffix.split(".").pop()!);
 }
 
@@ -73,6 +76,8 @@ export function emailUsername(username: string | null | undefined): string | nul
 
 /** The brand label: "amazon.co.uk" -> "amazon". Mirrors domainLabel in ghostsweep-api src/utils/domain-name.ts. */
 export function domainLabel(domain: string): string {
+    const tenant = tenantOf(domain);
+    if (tenant) return tenant.tenant;
     const label = getDomainWithoutSuffix(domain, { allowPrivateDomains: false });
     if (label) return label;
     const parts = domain.split(".");
