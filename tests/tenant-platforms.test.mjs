@@ -36,3 +36,20 @@ test("the web list matches the backend's platforms", () => {
     assert.ok(tenantOf("x.zendesk.com") && tenantOf("x.firebaseapp.com"));
     assert.equal(tenantOf("zendesk.com"), null);
 });
+
+test("help desks, hosted apps, stores and sites on more platforms are their own accounts", () => {
+    assert.equal(emailTrust(unverified("support@freshdesk.com"), "acme.freshdesk.com"), "unverified");
+    assert.equal(emailTrust(unverified("privacy@acme.freshdesk.com"), "acme.freshdesk.com"), "on_domain");
+    assert.equal(siteDomain("https://kbdfans.myshopify.com/account"), "kbdfans.myshopify.com");
+    assert.equal(siteDomain("https://acme.atlassian.net/jira"), "acme.atlassian.net");
+    assert.equal(siteDomain("https://tasky.vercel.app/"), "tasky.vercel.app");
+    assert.equal(isImportableDomain("tasky.vercel.app"), true);
+    assert.equal(nameFromDomain("my-cool-blog.wordpress.com"), "My Cool Blog");
+});
+
+test("platforms' own subdomains and language sites stay the platform", () => {
+    for (const host of ["support.freshdesk.com", "www.myshopify.com", "status.atlassian.net", "api.vercel.app", "fr.wordpress.com", "en.blogspot.com"]) {
+        assert.equal(tenantOf(host), null, host);
+    }
+    assert.equal(tenantOf("frank.wordpress.com")?.domain, "frank.wordpress.com");
+});
