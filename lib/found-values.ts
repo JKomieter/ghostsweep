@@ -53,6 +53,8 @@ export function isCounted(r: ValueRow): boolean {
 export function isPossible(r: ValueRow): boolean {
     if (!inPlay(r) || isCounted(r)) return false;
     if (r.expiry_state === "expired") return false;
+    // A refund over 90 days old has landed in the user's account long ago: nothing left to check
+    if (r.type === "refund" && r.expiry_state === "likely_expired") return false;
     return (r.confidence ?? "medium") !== "low" || r.user_label === "correct";
 }
 

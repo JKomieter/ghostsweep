@@ -47,3 +47,10 @@ test("codes show only their last 4 characters until revealed", () => {
     assert.equal(maskSecret("1234"), "••••");
     assert.ok(!maskSecret("6006491234567890").includes("6006"));
 });
+
+test("a refund over 90 days old isn't 'possible': it has already landed", async () => {
+    const { isPossible } = await import("../lib/found-values.ts");
+    const old = { type: "refund", amount: 5000, status: "active", risk_level: "safe", confidence: "high", expiry_state: "likely_expired" };
+    assert.equal(isPossible(old), false);
+    assert.equal(isPossible({ ...old, type: "gift_card" }), true);
+});
