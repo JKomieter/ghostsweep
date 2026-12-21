@@ -1,5 +1,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
+import { sendEmail } from "@/lib/email/gate";
+import { supportReportEmail } from "@/lib/support-report";
 
 
 export async function POST(req: NextRequest) {
@@ -40,6 +42,10 @@ export async function POST(req: NextRequest) {
             { status: 500 }
         );
     }
+
+    // Also email it to the support inbox. The report is already saved, so a failed send is only logged.
+    const sent = await sendEmail(supportReportEmail({ userId: user.id, email, issueType, summary }))
+    if (!sent.sent) console.error("Support report email not sent:", sent.reason)
 
     return NextResponse.json({ success: true })
 }
