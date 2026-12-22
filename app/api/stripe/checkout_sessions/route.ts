@@ -4,7 +4,7 @@ import { headers } from 'next/headers'
 import { createClient } from '@/utils/supabase/server';
 import stripe from '@/lib/stripe';
 import { resolvePlan } from '@/lib/entitlements';
-import { BUSTER_REFUND_NOTE } from '@/lib/plans';
+import { BUSTER_REFUND_NOTE, NO_REFUND_NOTE } from '@/lib/plans';
 import { createAdminClient } from '@/utils/supabase/admin';
 import { REFERRAL_COUPON, busterCreditCents, busterCreditCoupon, referralApplies } from '@/lib/checkout-discounts';
 import type Stripe from 'stripe';
@@ -219,8 +219,8 @@ export async function POST(req: NextRequest) {
             // which is required for automatic tax when no address is on the customer yet
             customer_update: { address: 'auto' },
             billing_address_collection: 'auto',
-            // The pass is delivered the moment it's paid for, so say it's non-refundable before payment
-            ...(planKey === "buster" ? { custom_text: { submit: { message: BUSTER_REFUND_NOTE } } } : {}),
+            // Refund terms on the payment page, before payment: no plan is refundable once results are unlocked
+            custom_text: { submit: { message: planKey === "buster" ? BUSTER_REFUND_NOTE : NO_REFUND_NOTE } },
             // Stripe rejects allow_promotion_codes and discounts together
             ...(couponId
                 ? { discounts: [{ coupon: couponId }] }
