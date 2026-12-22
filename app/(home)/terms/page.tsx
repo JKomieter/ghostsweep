@@ -96,7 +96,7 @@ export default function TermsPage() {
                         by these Terms.
                     </p>
                     <p className="text-xs text-foreground/50 mt-4">
-                        Last updated: Dec 19, 2026
+                        Last updated: Dec 22, 2026
                     </p>
                 </header>
 
@@ -239,13 +239,17 @@ export default function TermsPage() {
                                 periods.
                             </li>
                             <li>
-                                30-day money-back guarantee on Pro and Annual: if you're not
-                                satisfied, email{" "}
+                                Payments are non-refundable. Paying unlocks your full results
+                                (your account list, gift cards and the PDF report) straight away,
+                                and you agree to that immediate delivery when you buy. Cancelling
+                                stops future renewals, and you keep access until the end of the
+                                period you paid for. If we charge you in error, such as a
+                                duplicate charge, email{" "}
                                 <a href="mailto:support@ghostsweep.com" className="underline">
                                     support@ghostsweep.com
                                 </a>{" "}
-                                within 30 days of your first payment for that plan and we'll
-                                refund that payment in full. Renewals are not refunded.
+                                and we'll refund the mistaken charge. This doesn't affect any
+                                refund rights you have under the law where you live.
                             </li>
                             <li>
                                 The {PAID_PLANS.buster.name} is non-refundable. Everything it

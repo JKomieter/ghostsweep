@@ -65,7 +65,14 @@ export const ANNUAL_MONTHLY_EQUIVALENT = `${usd(Math.floor((PRO_ANNUAL_PRICE / 1
 export const BUSTER_CREDIT_DAYS = 30;
 
 /** Shown under every checkout button (homepage pricing and the in-app paywall). */
-export const CHECKOUT_REASSURANCE = "Secure checkout by Stripe · 30-day money-back guarantee on Pro and Annual · Subscriptions cancel anytime";
+export const CHECKOUT_REASSURANCE = "Secure checkout by Stripe · Subscriptions cancel anytime";
+
+/**
+ * Payments aren't refundable: paying unlocks the full account list, gift cards and report right away,
+ * and once someone has seen their results the service has been delivered. Shown on the Pro and Annual
+ * Stripe checkout pages. Billing mistakes on our side (a double charge) are still refunded.
+ */
+export const NO_REFUND_NOTE = "Your full results unlock as soon as you pay, so payments are non-refundable. Cancel anytime to stop future renewals.";
 
 /**
  * Days after buying a Buster Pass by mistake during which we switch it to the plan the user meant,
