@@ -1,36 +1,34 @@
-
 "use client";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/ui/dialog";
 import { useQuery } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Copy, ExternalLink, CheckCircle2, RefreshCw, Filter, Download, AlertTriangle, ShieldCheck, ShieldAlert, ShieldQuestion, Lock, Gift, Ban, Check, Undo2, Eye, EyeOff } from "lucide-react";
+import ServiceLogo from "@/components/service-logo";
+import { Copy, ExternalLink, CheckCircle2, Download, AlertTriangle, ShieldCheck, ShieldAlert, ShieldQuestion, Lock, Gift, Ban, Check, Undo2, Eye, EyeOff, ChevronRight, ArrowRight, ArrowDownUp, ListFilter } from "lucide-react";
 import type { ValueRecoveryQueryResult, FoundValue, RiskLevel, ValueView } from "@/queryTypes";
 import { toast } from "sonner";
 import { formatCents } from "@/lib/subscriptions";
 import { maskSecret } from "@/lib/found-values";
 import DeepAuditBanner from "./_components/deep-audit-banner";
 import { usePaywall } from "../_components/upgrade_paywall";
+import { PageShell, PageHeader, Panel, Pill, EmptyState, type PillTone } from "@/components/app/surface";
 
 // Risk level configuration
-const RISK_CONFIG: Record<RiskLevel, { color: string; bgColor: string; borderColor: string; icon: typeof ShieldCheck; label: string }> = {
-  safe: { color: "text-emerald-600 dark:text-emerald-400", bgColor: "bg-emerald-500/10", borderColor: "border-emerald-500/30", icon: ShieldCheck, label: "Verified Safe" },
-  caution: { color: "text-amber-700 dark:text-amber-400", bgColor: "bg-amber-500/10", borderColor: "border-amber-500/30", icon: AlertTriangle, label: "Use Caution" },
-  high_risk: { color: "text-red-600 dark:text-red-400", bgColor: "bg-red-500/10", borderColor: "border-red-500/30", icon: ShieldAlert, label: "High Risk" },
-  unknown: { color: "text-foreground/55", bgColor: "bg-foreground/5", borderColor: "border-foreground/10", icon: ShieldQuestion, label: "Unverified" },
+const RISK_CONFIG: Record<RiskLevel, { tone: PillTone; icon: typeof ShieldCheck; label: string }> = {
+  safe: { tone: "success", icon: ShieldCheck, label: "Verified safe" },
+  caution: { tone: "warning", icon: AlertTriangle, label: "Use caution" },
+  high_risk: { tone: "danger", icon: ShieldAlert, label: "High risk" },
+  unknown: { tone: "neutral", icon: ShieldQuestion, label: "Unverified" },
 };
 
 const TABS = [
   { key: "all", label: "All" },
-  { key: "gift_card", label: "Gift Cards" },
+  { key: "gift_card", label: "Gift cards" },
   { key: "coupon", label: "Coupons" },
   { key: "rewards", label: "Rewards" },
   { key: "refund", label: "Refunds" },
@@ -58,31 +56,37 @@ function formatDay(date: string | null | undefined) {
 }
 
 const CONFIDENCE_CONFIG = {
-  high: { label: "High confidence", className: "border-emerald-500/30 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10" },
-  medium: { label: "Medium: check it", className: "border-amber-500/30 text-amber-700 dark:text-amber-400 bg-amber-500/10" },
-  low: { label: "Low confidence", className: "border-foreground/15 text-foreground/55 bg-foreground/5" },
+  high: { label: "High confidence", tone: "success" },
+  medium: { label: "Medium: check it", tone: "warning" },
+  low: { label: "Low confidence", tone: "neutral" },
 } as const;
 
 function ConfidenceLabel({ item }: { item: FoundValue }) {
   // We read the amount from the email; we never check a gift card or voucher's balance with the merchant.
   // A card that was spent still looks "High" from its email, so say what we actually know.
   if ((item.confidence ?? "medium") === "high" && !item.balance_checked && (item.type === "gift_card" || item.has_secret || item.code)) {
-    return <span className="text-[10px] font-medium px-2 py-0.5 rounded-md border border-foreground/15 text-foreground/65 bg-foreground/5">Balance not checked</span>;
+    return <Pill tone="neutral">Balance not checked</Pill>;
   }
   const c = CONFIDENCE_CONFIG[item.confidence ?? "medium"];
-  return <span className={`text-[10px] font-medium px-2 py-0.5 rounded-md border ${c.className}`}>{c.label}</span>;
+  return <Pill tone={c.tone}>{c.label}</Pill>;
+}
+
+function RiskLabel({ item }: { item: FoundValue }) {
+  const config = RISK_CONFIG[(item.risk_level || "unknown") as RiskLevel];
+  const RiskIcon = config.icon;
+  return <Pill tone={config.tone} icon={<RiskIcon className="h-3 w-3" />}>{config.label}</Pill>;
 }
 
 function SecretValue({ value }: { value: string }) {
   const [shown, setShown] = useState(false);
   return (
-    <div className="flex items-center gap-2">
-      <span className="font-mono text-lg text-emerald-600 dark:text-emerald-400 tracking-wide break-all">{shown ? value : maskSecret(value)}</span>
-      <button type="button" onClick={() => setShown((s) => !s)} className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] text-foreground/60 hover:bg-foreground/[0.05] hover:text-foreground" aria-label={shown ? "Hide" : "Show"}>
+    <div className="flex items-center gap-1 rounded-lg border border-border bg-background px-3 py-2">
+      <span className="min-w-0 flex-1 break-all font-mono text-base tracking-wide text-foreground">{shown ? value : maskSecret(value)}</span>
+      <button type="button" onClick={() => setShown((s) => !s)} className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-foreground/55 hover:bg-foreground/[0.05] hover:text-foreground" aria-label={shown ? "Hide" : "Show"}>
         {shown ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
         {shown ? "Hide" : "Show"}
       </button>
-      <button type="button" onClick={() => { navigator.clipboard.writeText(value); toast.success("Copied"); }} className="inline-flex items-center rounded-md p-1 text-foreground/40 hover:text-emerald-600 dark:hover:text-emerald-400" aria-label="Copy">
+      <button type="button" onClick={() => { navigator.clipboard.writeText(value); toast.success("Copied"); }} className="inline-flex items-center rounded-md p-1.5 text-foreground/45 hover:bg-foreground/[0.05] hover:text-primary" aria-label="Copy">
         <Copy className="h-3.5 w-3.5" />
       </button>
     </div>
@@ -92,16 +96,16 @@ function SecretValue({ value }: { value: string }) {
 /** Active / Expired / Unknown expiry / Likely expired, from the expiry date and the email's age. */
 function ExpiryLabel({ item }: { item: FoundValue }) {
   if (item.status === "recovered") {
-    return <span className="text-[10px] font-medium px-2 py-0.5 rounded-md border border-blue-500/30 text-blue-600 dark:text-blue-400 bg-blue-500/10">Recovered</span>;
+    return <Pill tone="info">Recovered</Pill>;
   }
   const state = item.status === "expired" ? "expired" : item.expiry_state ?? "unknown";
   const expires = formatDay(item.expiry_date);
-  const [label, className] =
-    state === "expired" ? [expires ? `Expired ${expires}` : "Expired", "border-red-500/30 text-red-600 dark:text-red-400 bg-red-500/10"]
-    : state === "active" ? [expires ? `Active until ${expires}` : "Active", "border-emerald-500/30 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10"]
-    : state === "likely_expired" ? [item.type === "refund" ? "Likely already received" : "Likely expired: check balance", "border-amber-500/30 text-amber-700 dark:text-amber-400 bg-amber-500/10"]
-    : ["Unknown expiry", "border-foreground/15 text-foreground/60 bg-foreground/5"];
-  return <span className={`text-[10px] font-medium px-2 py-0.5 rounded-md border ${className}`}>{label}</span>;
+  const [label, tone]: [string, PillTone] =
+    state === "expired" ? [expires ? `Expired ${expires}` : "Expired", "danger"]
+    : state === "active" ? [expires ? `Active until ${expires}` : "Active", "success"]
+    : state === "likely_expired" ? [item.type === "refund" ? "Likely already received" : "Likely expired: check balance", "warning"]
+    : ["Unknown expiry", "neutral"];
+  return <Pill tone={tone}>{label}</Pill>;
 }
 
 const USER_LABEL_TEXT = { not_recoverable: "Marked not recoverable", already_used: "Marked already used", correct: "Confirmed by you" } as const;
@@ -110,6 +114,8 @@ const USER_LABEL_TEXT = { not_recoverable: "Marked not recoverable", already_use
 function itemCents(item: FoundValue): number {
   return item.amount_cents ?? Math.round((Number(item.amount) || 0) * 100);
 }
+
+const typeLabel = (type: FoundValue["type"]) => type.replace("_", " ");
 
 // Stand-in for details withheld on the free plan. The real value never reaches the browser;
 // this only blurs placeholder text so the card keeps its shape.
@@ -121,6 +127,18 @@ function Hidden({ placeholder, className = "" }: { placeholder: string; classNam
   );
 }
 
+function ItemLogo({ item, size = "h-10 w-10" }: { item: FoundValue; size?: string }) {
+  return (
+    <div className={`flex ${size} shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background`}>
+      {item.locked ? (
+        <Lock className="h-4 w-4 text-foreground/40" />
+      ) : (
+        <ServiceLogo src={item.logo_url} name={item.service_name || "?"} fallbackClassName="text-sm font-semibold text-foreground/55" />
+      )}
+    </div>
+  );
+}
+
 export default function ValueRecoveryPage() {
   const [tab, setTab] = useState("all");
   const [sort, setSort] = useState("value");
@@ -129,12 +147,10 @@ export default function ValueRecoveryPage() {
   const [selected, setSelected] = useState<string[]>([]);
   const [modalValue, setModalValue] = useState<FoundValue | null>(null);
 
-  // Fetch value-recovery data with useQuery
   const {
     data,
     isLoading: loading,
     error,
-    // refetch,
   } = useQuery<ValueRecoveryQueryResult, Error>({
     queryKey: ["value-recovery", tab, sort, view],
     queryFn: async () => {
@@ -150,16 +166,6 @@ export default function ValueRecoveryPage() {
 
   const queryClient = useQueryClient();
 
-  // Plan query for trial eligibility
-  // const { data: planData } = useQuery<{ current_plan: string }>({
-  //   queryKey: ["plan"],
-  //   queryFn: async () => {
-  //     const res = await fetch("/api/plan");
-  //     if (!res.ok) throw new Error("Failed to fetch plan");
-  //     return res.json();
-  //   },
-  // });
-
   // Bulk select
   const toggleSelect = (id: string) => setSelected(sel => sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]);
   const selectAll = () => setSelected(data?.values?.map((v: FoundValue) => v.id) || []);
@@ -173,12 +179,12 @@ export default function ValueRecoveryPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ids, action: 'recover' })
       });
-      
+
       if (!res.ok) {
         const error = await res.json();
         throw new Error(error.message || 'Failed to mark items as recovered');
       }
-      
+
       return res.json();
     },
     onSuccess: () => {
@@ -199,12 +205,12 @@ export default function ValueRecoveryPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ids: [id], action: 'recover' })
       });
-      
+
       if (!res.ok) {
         const error = await res.json();
         throw new Error(error.message || 'Failed to mark item as recovered');
       }
-      
+
       return res.json();
     },
     onSuccess: () => {
@@ -283,76 +289,87 @@ export default function ValueRecoveryPage() {
   const count = data?.totalCount || 0;
   const progress = count ? Math.round((recovered / count) * 100) : 0;
   const allSelected = selected.length === (data?.values?.length || 0) && selected.length > 0;
-
-
-  // Only show a simple empty state inside the grid if there are no values
+  const values = data?.values ?? [];
+  const viewLabel = VIEWS.find(v => v.key === view)?.label;
 
   return (
+    <PageShell>
+      <PageHeader
+        title="Value recovery"
+        description="Gift cards, credits, refunds and rewards we found in your email."
+        actions={
+          <Button variant="outline" className="gap-2 bg-card" onClick={previewOnly ? () => openPaywall("generic") : exportCsv}>
+            {previewOnly ? <Lock className="h-4 w-4" /> : <Download className="h-4 w-4" />}
+            Export CSV
+          </Button>
+        }
+      />
 
-    <main className="min-h-screen bg-background p-4 md:p-10">
-      <div className="container mx-auto max-w-5xl">
-      
       {/* Deep Audit upgrade banner for free users */}
       <DeepAuditBanner />
-      
-      <div className="rounded-lg border border-foreground/10 bg-card mb-10">
-        <div className="p-6 sm:p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-8">
-          <div>
-            <div className="text-xs text-foreground/50 mb-4 font-medium">Recoverable now</div>
-            <div className="text-3xl font-mono font-medium tabular-nums text-foreground flex items-baseline gap-3">
-              <span className="text-emerald-600 dark:text-emerald-400">
-                {loading ? <Skeleton className="h-10 w-32" /> : (
-                    formatCents(total)
-                )}
-              </span>
-              <span className="text-lg font-normal text-foreground/55">recoverable</span>
+
+      {/* Overview */}
+      <section className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+        <div className="grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <div className="space-y-4 border-b border-border p-6 sm:p-8 lg:border-b-0 lg:border-r">
+            <div className="space-y-3">
+              <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Recoverable now</p>
+              {loading ? (
+                <Skeleton className="h-12 w-44" />
+              ) : (
+                <p className="text-5xl font-semibold tracking-tight tabular-nums text-foreground">{formatCents(total)}</p>
+              )}
             </div>
             {!loading && (
-              <p className="mt-2 text-xs text-foreground/55 max-w-sm">
+              <p className="max-w-lg text-sm leading-relaxed text-foreground/60">
                 The sum of the items under Recoverable: gift cards, credits, refunds and balances we&apos;re confident about, and that haven&apos;t expired.
-                We can&apos;t see gift card balances, so if you&apos;ve already used one, mark it <span className="font-medium">Already used</span> and it leaves the total.
+                We can&apos;t see gift card balances, so if you&apos;ve already used one, mark it <span className="font-medium text-foreground/80">Already used</span> and it leaves the total.
               </p>
             )}
-            {!loading && possible > 0 && (
-              <button type="button" onClick={() => setView("possible")} className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-400 hover:bg-amber-500/15 transition">
-                Possible: {formatCents(possible)} to check →
-              </button>
-            )}
-            {previewOnly && total > 0 && (
-              <button
-                type="button"
-                onClick={() => openPaywall("value")}
-                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
-              >
-                <Lock className="h-4 w-4" />
-                {formatCents(total)} found — unlock to claim
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-3">
+              {!loading && possible > 0 && (
+                <button type="button" onClick={() => setView("possible")} className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <Pill tone="warning" className="transition-colors hover:bg-amber-500/15">
+                    Possible: <span className="tabular-nums">{formatCents(possible)}</span> to check
+                    <ArrowRight className="h-3 w-3" />
+                  </Pill>
+                </button>
+              )}
+              {previewOnly && total > 0 && (
+                <Button className="gap-2" onClick={() => openPaywall("value")}>
+                  <Lock className="h-4 w-4" />
+                  {formatCents(total)} found, unlock to claim
+                </Button>
+              )}
+            </div>
           </div>
-          <div className="flex flex-col gap-3 min-w-[240px]">
-             <div className="flex items-center justify-between text-xs text-foreground/50 font-medium">
-                <span>Recovery Status</span>
-                <span className="text-emerald-600 dark:text-emerald-400">{progress}%</span>
-             </div>
-            <Progress value={progress} className="h-2 bg-foreground/10"  />
+
+          <div className="flex flex-col justify-center gap-4 p-6 sm:p-8">
+            <div className="flex items-baseline justify-between">
+              <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Recovery status</span>
+              <span className="text-sm font-medium tabular-nums text-foreground">{progress}%</span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-foreground/[0.07]" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+              <div className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out" style={{ width: `${progress}%` }} />
+            </div>
             <div className="flex items-center gap-2 text-sm text-foreground/60">
-              <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-              {loading ? <Skeleton className="h-4 w-20" /> : <span className="text-xs font-mono">{recovered} / {count} items processed</span>}
+              <CheckCircle2 className="h-4 w-4 text-primary" />
+              {loading ? <Skeleton className="h-4 w-28" /> : <span className="tabular-nums">{recovered} of {count} items processed</span>}
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Filters and sort */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8 px-4 sm:px-6 py-4 rounded-lg bg-card border border-foreground/10">
-        <div className="w-full lg:w-auto overflow-x-auto pb-2 lg:pb-0 scrollbar-hide">
-          <Tabs value={tab} onValueChange={setTab} className="w-full">
-            <TabsList className="bg-background/40 border border-foreground/10 w-full justify-start md:justify-center lg:justify-start min-w-max">
+      {/* Toolbar */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <Tabs value={tab} onValueChange={setTab}>
+            <TabsList className="h-auto gap-5 rounded-none border-b border-border bg-transparent p-0">
               {TABS.map(t => (
-                <TabsTrigger 
-                  key={t.key} 
-                  value={t.key} 
-                  className="data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-700 dark:data-[state=active]:text-emerald-300 min-w-[80px]"
+                <TabsTrigger
+                  key={t.key}
+                  value={t.key}
+                  className="-mb-px flex-none rounded-none border-0 border-b-2 border-transparent px-0 pb-2.5 pt-1 text-sm font-medium text-foreground/55 shadow-none hover:text-foreground data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:border-foreground dark:data-[state=active]:bg-transparent"
                 >
                   {t.label}
                 </TabsTrigger>
@@ -360,304 +377,246 @@ export default function ValueRecoveryPage() {
             </TabsList>
           </Tabs>
         </div>
-        
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="h-8 text-foreground/70 hover:text-foreground hover:bg-foreground/10">
-                  <Filter className="mr-2 h-3.5 w-3.5" />
-                  {SORTS.find(s => s.key === sort)?.label}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="bg-card border-foreground/10 text-foreground">
-                {SORTS.map(s => <DropdownMenuItem key={s.key} onClick={() => setSort(s.key)} className="focus:bg-foreground/10 cursor-pointer">{s.label}</DropdownMenuItem>)}
-              </DropdownMenuContent>
-            </DropdownMenu>
 
-            <div className="h-4 w-px bg-foreground/10 mx-1" />
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="h-8 text-foreground/70 hover:text-foreground hover:bg-foreground/10">
-                  <RefreshCw className="mr-2 h-3.5 w-3.5" />
-                  {VIEWS.find(v => v.key === view)?.label}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="bg-card border-foreground/10 text-foreground">
-                {VIEWS.map(v => (
-                  <DropdownMenuItem key={v.key} onClick={() => setView(v.key)} className="focus:bg-foreground/10 cursor-pointer">{v.label}</DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" className="h-8 text-foreground/70 hover:text-foreground hover:bg-foreground/10" onClick={allSelected ? clearSelected : selectAll} disabled={previewOnly}>
-              <Checkbox checked={allSelected} className="mr-2 border-foreground/30 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500" /> {allSelected ? "Clear" : "All"}
-            </Button>
-            
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="h-8 border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 hover:text-emerald-800 dark:hover:text-emerald-200" 
-              disabled={!previewOnly && (!selected.length || bulkRecoveryMutation.isPending)}
-              onClick={previewOnly ? () => openPaywall("value") : markAllRecovered}
-            >
-              <span className="hidden sm:inline">
-                {previewOnly ? "Upgrade to Recover" : bulkRecoveryMutation.isPending ? "Processing..." : "Recover Selected"}
-              </span>
-              <span className="sm:hidden">
-                {previewOnly ? "Upgrade" : bulkRecoveryMutation.isPending ? "..." : "Recover"}
-              </span>
-            </Button>
-            
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-foreground/50 hover:text-foreground hover:bg-foreground/10">
-                  <Download className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="bg-card border-foreground/10 text-foreground">
-                <DropdownMenuItem onClick={previewOnly ? () => openPaywall("generic") : exportCsv} className="focus:bg-foreground/10 cursor-pointer">
-                  {previewOnly && <Lock className="mr-2 h-3.5 w-3.5" />}Export CSV
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={view} onValueChange={(v) => setView(v as ValueView)}>
+            <SelectTrigger className="h-10 w-auto min-w-[170px] bg-card text-sm" aria-label="Show">
+              <ListFilter className="h-4 w-4 text-foreground/45" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {VIEWS.map(v => <SelectItem key={v.key} value={v.key}>{v.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={sort} onValueChange={setSort}>
+            <SelectTrigger className="h-10 w-auto min-w-[170px] bg-card text-sm" aria-label="Sort">
+              <ArrowDownUp className="h-4 w-4 text-foreground/45" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SORTS.map(s => <SelectItem key={s.key} value={s.key}>{s.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
-      {/* Error */}
-      {error && <Alert variant="destructive" className="mb-4 bg-red-900/20 border-red-900/50 text-red-800 dark:text-red-200"><AlertTitle>Error</AlertTitle><AlertDescription>{typeof error === 'string' ? error : error?.message}</AlertDescription></Alert>}
-
-      {/* Value cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {loading ? (
-          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-40 w-full rounded-lg bg-foreground/5" />)
-        ) : data?.values && data.values.length > 0 ? (
-          data.values.map((item: FoundValue) => (
-            <div key={item.id} className="animate-content-in group relative rounded-lg border border-foreground/10 bg-card p-6 transition duration-300 hover:bg-foreground/5 hover:border-foreground/20 cursor-pointer" onClick={() => setModalValue(item)}>
-              <div className="absolute top-6 right-6 opacity-0 group-hover:opacity-100 transition-opacity">
-                 <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full bg-foreground/10 text-foreground hover:bg-foreground/20"><ExternalLink className="h-4 w-4" /></Button>
-              </div>
-              
-              <div className="flex items-start gap-5">
-                <div className="pt-1" onClick={e => e.stopPropagation()}>
-                    <Checkbox checked={selected.includes(item.id)} onCheckedChange={() => toggleSelect(item.id)} className="h-5 w-5 border-foreground/20 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500 rounded-md" />
-                </div>
-                
-                <div className="h-12 w-12 rounded-lg bg-foreground/5 p-2 border border-foreground/10 flex items-center justify-center">
-                    {item.locked ? (
-                        <Lock className="h-5 w-5 text-foreground/55" />
-                    ) : item.logo_url ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                            src={item.logo_url}
-                            alt="logo"
-                            className="h-full w-full object-contain opacity-80 group-hover:opacity-100 transition-opacity"
-                            onError={e => {
-                                (e.currentTarget as HTMLImageElement).style.display = "none";
-                            }}
-                        />
-                    ) : (
-                        <span className="text-2xl font-bold text-foreground/70">
-                            {item.service_name?.charAt(0).toUpperCase() || "?"}
-                        </span>
-                    )}
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-3 mb-1">
-                    <h3 className="font-semibold text-foreground text-lg truncate pr-8">
-                      {item.locked ? <Hidden placeholder="Hidden merchant" /> : item.service_name || "Unknown"}
-                    </h3>
-                  </div>
-                  
-                  <div className="flex items-center gap-2 mb-4 flex-wrap">
-                     <Badge variant="secondary" className="bg-foreground/5 hover:bg-foreground/10 text-foreground/60 border border-foreground/10 font-mono text-xs">{item.type.replace("_", " ")}</Badge>
-                     <ExpiryLabel item={item} />
-                     <ConfidenceLabel item={item} />
-                     {/* Risk Level Badge */}
-                     {(() => {
-                        const riskLevel = (item.risk_level || "unknown") as RiskLevel;
-                        const config = RISK_CONFIG[riskLevel];
-                        const RiskIcon = config.icon;
-                        return (
-                          <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-md border ${config.borderColor} ${config.color} ${config.bgColor}`}>
-                            <RiskIcon className="h-3 w-3" />
-                            {config.label}
-                          </span>
-                        );
-                     })()}
-                  </div>
-
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-3xl font-mono font-medium tabular-nums text-foreground group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">{formatCents(itemCents(item))}</span>
-                  </div>
-                   <div className="text-xs text-foreground/55 mt-2">
-                     {formatDay(item.email_date) ? `Received ${formatDay(item.email_date)}` : "Received date unknown"}
-                     {(item.duplicate_count ?? 0) > 0 && (
-                       <span className="text-foreground/45"> · {item.duplicate_count} earlier reminder{item.duplicate_count === 1 ? "" : "s"} merged</span>
-                     )}
-                   </div>
-                   {previewOnly && item.has_secret && (
-                     item.locked ? (
-                       <div className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-700 dark:text-amber-400">
-                         <Lock className="h-3 w-3" /> Code locked
-                       </div>
-                     ) : (
-                       <div className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                         <Gift className="h-3 w-3" /> Free unlock — code revealed
-                       </div>
-                     )
-                   )}
-
-                   {/* Corrections: kept as labels to improve the rules (never the email itself) */}
-                   <div className="mt-4 flex flex-wrap items-center gap-1.5" onClick={e => e.stopPropagation()}>
-                     {item.detected_used ? (
-                       <>
-                         <span className="text-[11px] text-foreground/55">
-                           Already used: an email{formatDay(item.used_evidence_date) ? ` from ${formatDay(item.used_evidence_date)}` : ""} shows this code was redeemed
-                         </span>
-                         <Button variant="ghost" size="sm" className="h-7 px-2 text-[11px] text-foreground/60 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, "correct")}>
-                           <Undo2 className="mr-1 h-3 w-3" /> Not used, put it back
-                         </Button>
-                       </>
-                     ) : item.user_label ? (
-                       <>
-                         <span className="text-[11px] text-foreground/55">{USER_LABEL_TEXT[item.user_label]}</span>
-                         <Button variant="ghost" size="sm" className="h-7 px-2 text-[11px] text-foreground/60 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, null)}>
-                           <Undo2 className="mr-1 h-3 w-3" /> Undo
-                         </Button>
-                       </>
-                     ) : item.status !== "recovered" ? (
-                       <>
-                         <Button variant="outline" size="sm" className="h-7 px-2 text-[11px] border-foreground/10 text-foreground/65" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, "not_recoverable")}>
-                           <Ban className="mr-1 h-3 w-3" /> Not recoverable
-                         </Button>
-                         <Button variant="outline" size="sm" className="h-7 px-2 text-[11px] border-foreground/10 text-foreground/65" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, "already_used")}>
-                           <CheckCircle2 className="mr-1 h-3 w-3" /> Already used
-                         </Button>
-                         <Button variant="outline" size="sm" className="h-7 px-2 text-[11px] border-foreground/10 text-foreground/65" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, "correct")}>
-                           <Check className="mr-1 h-3 w-3" /> Correct
-                         </Button>
-                       </>
-                     ) : null}
-                   </div>
-                </div>
-              </div>
-            </div>
-          ))
-        ) : (
-          <div className="col-span-full text-center text-foreground/60 py-12">
-            {view === "open" ? "Nothing to claim right now." : "Nothing here."}
+      {/* List */}
+      <Panel flush>
+        <header className="flex items-center gap-4 border-b border-border px-4 py-3 sm:px-5">
+          <Checkbox
+            checked={allSelected ? true : selected.length > 0 ? "indeterminate" : false}
+            onCheckedChange={() => (allSelected ? clearSelected() : selectAll())}
+            aria-label="Select all"
+            disabled={previewOnly || values.length === 0}
+          />
+          <div className="flex min-w-0 flex-1 items-baseline gap-2">
+            <h2 className="truncate text-sm font-semibold text-foreground">{viewLabel}</h2>
+            {!loading && <span className="text-sm tabular-nums text-foreground/45">{values.length}</span>}
           </div>
+          <Button
+            variant={previewOnly ? "default" : "outline"}
+            size="sm"
+            className="h-8 shrink-0 gap-1.5 whitespace-nowrap"
+            disabled={!previewOnly && (!selected.length || bulkRecoveryMutation.isPending)}
+            onClick={previewOnly ? () => openPaywall("value") : markAllRecovered}
+          >
+            {previewOnly ? <Lock className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}
+            <span className="hidden sm:inline">
+              {previewOnly ? "Upgrade to recover" : bulkRecoveryMutation.isPending ? "Processing..." : selected.length ? `Mark ${selected.length} recovered` : "Mark selected recovered"}
+            </span>
+            <span className="sm:hidden">
+              {previewOnly ? "Upgrade" : bulkRecoveryMutation.isPending ? "..." : "Recovered"}
+            </span>
+          </Button>
+        </header>
+
+        {error ? (
+          <EmptyState
+            icon={<AlertTriangle className="h-5 w-5" />}
+            title="We couldn't load your items"
+            body={typeof error === "string" ? error : error?.message}
+          />
+        ) : loading ? (
+          <ul className="divide-y divide-border" aria-label="Loading items">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <li key={i} className="flex items-center gap-4 px-4 py-5 sm:px-5">
+                <Skeleton className="h-4 w-4" />
+                <Skeleton className="h-10 w-10 rounded-lg" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-40" />
+                  <Skeleton className="h-3 w-64 max-w-full" />
+                </div>
+                <Skeleton className="h-6 w-16" />
+              </li>
+            ))}
+          </ul>
+        ) : values.length === 0 ? (
+          <EmptyState
+            icon={<Gift className="h-5 w-5" />}
+            title={view === "open" ? "Nothing to claim right now" : "Nothing here"}
+          />
+        ) : (
+          <ul className="divide-y divide-border">
+            {values.map((item: FoundValue) => {
+              const isSelected = selected.includes(item.id);
+              const received = formatDay(item.email_date);
+              return (
+                <li
+                  key={item.id}
+                  className={`animate-content-in group flex cursor-pointer gap-4 px-4 py-5 transition-colors sm:px-5 ${isSelected ? "bg-primary/[0.04]" : "hover:bg-foreground/[0.015]"}`}
+                  onClick={() => setModalValue(item)}
+                >
+                  <div className="pt-3" onClick={e => e.stopPropagation()}>
+                    <Checkbox checked={isSelected} onCheckedChange={() => toggleSelect(item.id)} aria-label={`Select ${item.service_name ?? "item"}`} />
+                  </div>
+
+                  <ItemLogo item={item} />
+
+                  <div className="min-w-0 flex-1 space-y-3">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0 space-y-1">
+                        <h3 className="truncate text-[15px] font-medium text-foreground">
+                          {item.locked ? <Hidden placeholder="Hidden merchant" /> : item.service_name || "Unknown"}
+                        </h3>
+                        <p className="text-[13px] text-foreground/50">
+                          <span className="capitalize">{typeLabel(item.type)}</span>
+                          <span aria-hidden className="mx-1.5">·</span>
+                          {received ? `Received ${received}` : "Received date unknown"}
+                          {(item.duplicate_count ?? 0) > 0 && (
+                            <span className="text-foreground/45"> · {item.duplicate_count} earlier reminder{item.duplicate_count === 1 ? "" : "s"} merged</span>
+                          )}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <p className="text-lg font-semibold tracking-tight tabular-nums text-foreground">{formatCents(itemCents(item))}</p>
+                        <ChevronRight className="h-4 w-4 text-foreground/25 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <ExpiryLabel item={item} />
+                      <ConfidenceLabel item={item} />
+                      <RiskLabel item={item} />
+                      {previewOnly && item.has_secret && (
+                        item.locked ? (
+                          <Pill tone="warning" icon={<Lock className="h-3 w-3" />}>Code locked</Pill>
+                        ) : (
+                          <Pill tone="success" icon={<Gift className="h-3 w-3" />}>Free unlock: code revealed</Pill>
+                        )
+                      )}
+                    </div>
+
+                    {/* Corrections: kept as labels to improve the rules (never the email itself) */}
+                    <div className="flex flex-wrap items-center gap-1" onClick={e => e.stopPropagation()}>
+                      {item.detected_used ? (
+                        <>
+                          <span className="text-xs text-foreground/55">
+                            Already used: an email{formatDay(item.used_evidence_date) ? ` from ${formatDay(item.used_evidence_date)}` : ""} shows this code was redeemed
+                          </span>
+                          <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-foreground/60 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, "correct")}>
+                            <Undo2 className="h-3 w-3" /> Not used, put it back
+                          </Button>
+                        </>
+                      ) : item.user_label ? (
+                        <>
+                          <span className="text-xs text-foreground/55">{USER_LABEL_TEXT[item.user_label]}</span>
+                          <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-foreground/60 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, null)}>
+                            <Undo2 className="h-3 w-3" /> Undo
+                          </Button>
+                        </>
+                      ) : item.status !== "recovered" ? (
+                        <>
+                          <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-foreground/55 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, "not_recoverable")}>
+                            <Ban className="h-3 w-3" /> Not recoverable
+                          </Button>
+                          <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-foreground/55 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, "already_used")}>
+                            <CheckCircle2 className="h-3 w-3" /> Already used
+                          </Button>
+                          <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-foreground/55 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, "correct")}>
+                            <Check className="h-3 w-3" /> Correct
+                          </Button>
+                        </>
+                      ) : null}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         )}
-        
-        {/* Free tier teaser */}
-        {previewOnly && count > previewCount && (
-          <div className="col-span-full mt-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-8 text-center relative overflow-hidden">
-            <div className="relative z-10">
-              <div className="inline-flex items-center gap-2 mb-4 px-3 py-1.5 rounded-md bg-amber-500/20 border border-amber-500/30">
-                <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
-                  🔒 More Hidden In Your History
-                </span>
-              </div>
-              <h3 className="text-xl text-foreground font-semibold mb-3">
+      </Panel>
+
+      {/* Free tier teaser */}
+      {previewOnly && count > previewCount && (
+        <Panel tone="warning">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="max-w-xl space-y-2">
+              <p className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.12em] text-amber-800 dark:text-amber-400">
+                <Lock className="h-3 w-3" />
+                More in your history
+              </p>
+              <h3 className="text-xl font-semibold tracking-tight text-foreground">
                 {total > 0 ? (
-                  <>Your Quick Scan found <span className="text-amber-700 dark:text-amber-400">{formatCents(total)}</span> across {count} items</>
+                  <>Your Quick Scan found <span className="tabular-nums">{formatCents(total)}</span> across {count} items</>
                 ) : (
-                  <>Your Quick Scan found <span className="text-amber-700 dark:text-amber-400">{count} items</span> from the last 2 years</>
+                  <>Your Quick Scan found {count} items from the last 2 years</>
                 )}
               </h3>
-              <p className="text-foreground/60 mb-2 max-w-md mx-auto">
-                You&apos;re only seeing <span className="text-foreground font-medium">{previewCount}</span> of them. 
-                Our <span className="text-amber-700 dark:text-amber-300 font-medium">Deep Audit</span> goes back <span className="text-amber-700 dark:text-amber-300 font-medium">5 years</span>.
+              <p className="text-sm text-foreground/60">
+                You&apos;re only seeing <span className="font-medium text-foreground">{previewCount}</span> of them. Our Deep Audit goes back 5 years
+                and unlocks gift cards, coupons, rewards points, and refunds hiding deeper in your inbox.
               </p>
-              <p className="text-foreground/55 text-sm mb-6">
-                Unlock gift cards, coupons, rewards points, and refunds hiding deeper in your inbox.
-              </p>
-              <button type="button" onClick={() => openPaywall("value")} className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary hover:bg-primary/90 px-6 py-3 text-sm font-semibold text-primary-foreground transition">
-                <span>{total > 0 ? `Unlock to claim ${formatCents(total)}` : `Unlock all ${count} items`}</span>
-                <span>→</span>
-              </button>
             </div>
+            <Button className="shrink-0 gap-2 self-start sm:self-auto" onClick={() => openPaywall("value")}>
+              {total > 0 ? `Unlock to claim ${formatCents(total)}` : `Unlock all ${count} items`}
+              <ArrowRight className="h-4 w-4" />
+            </Button>
           </div>
-        )}
-        {/* Modal for value details */}
-        <Dialog open={!!modalValue} onOpenChange={open => !open && setModalValue(null)}>
-          <DialogContent className="max-w-xl p-0 bg-card border border-foreground/10 rounded-lg overflow-hidden">
-             
-             {modalValue && (
-             <>
-              <div className="p-6 pb-0">
-                  <DialogHeader>
-                    <div className="flex items-start justify-between gap-4 mb-4">
-                        <div className="flex items-start gap-4">
-                            <div className="h-14 w-14 rounded-lg bg-foreground/5 border border-foreground/10 flex items-center justify-center p-2">
-                              {modalValue.locked ? (
-                                <Lock className="h-6 w-6 text-foreground/55" />
-                              ) : modalValue.logo_url ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={modalValue.logo_url} alt="logo" className="h-full w-full object-contain" />
-                              ) : (
-                                <span className="text-3xl font-bold text-foreground/70">
-                                  {modalValue.service_name?.charAt(0).toUpperCase() || "?"}
-                                </span>
-                              )}
-                            </div>
-                            <div>
-                                <DialogTitle className="text-xl font-semibold text-foreground tracking-tight mb-1">
-                                  {modalValue.locked ? <Hidden placeholder="Hidden merchant" /> : modalValue.service_name}
-                                </DialogTitle>
-                                <div className="flex items-center gap-2 flex-wrap">
-                                     <Badge variant="outline" className="text-xs bg-foreground/5 border-foreground/10 text-foreground/50">{modalValue.type.replace("_", " ")}</Badge>
-                                    <ExpiryLabel item={modalValue} />
-                                    <ConfidenceLabel item={modalValue} />
-                                    {/* Risk Level Badge in Modal */}
-                                    {(() => {
-                                      const riskLevel = (modalValue.risk_level || "unknown") as RiskLevel;
-                                      const config = RISK_CONFIG[riskLevel];
-                                      const RiskIcon = config.icon;
-                                      return (
-                                        <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-md border ${config.borderColor} ${config.color} ${config.bgColor}`}>
-                                          <RiskIcon className="h-3 w-3" />
-                                          {config.label}
-                                        </span>
-                                      );
-                                    })()}
-                                </div>
-                            </div>
-                        </div>
-                        <div className="text-right">
-                            <div className="text-3xl font-mono font-medium tabular-nums text-foreground">{formatCents(itemCents(modalValue))}</div>
-                            <div className="text-xs text-foreground/55 font-mono">ESTIMATED VALUE</div>
-                        </div>
+        </Panel>
+      )}
+
+      {/* Item details */}
+      <Dialog open={!!modalValue} onOpenChange={open => !open && setModalValue(null)}>
+        <DialogContent className="max-h-[90vh] max-w-xl gap-0 overflow-y-auto rounded-xl border border-border bg-card p-0">
+          {modalValue && (
+            <>
+              <div className="space-y-5 p-6 pb-5">
+                <DialogHeader>
+                  <div className="flex items-start gap-4 pr-6 text-left">
+                    <ItemLogo item={modalValue} size="h-12 w-12" />
+                    <div className="min-w-0 space-y-0.5">
+                      <DialogTitle className="truncate text-xl font-semibold tracking-tight text-foreground">
+                        {modalValue.locked ? <Hidden placeholder="Hidden merchant" /> : modalValue.service_name}
+                      </DialogTitle>
+                      <p className="text-sm capitalize text-foreground/50">{typeLabel(modalValue.type)}</p>
                     </div>
-                  </DialogHeader>
+                  </div>
+                </DialogHeader>
+
+                <div className="space-y-1">
+                  <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Estimated value</p>
+                  <p className="text-4xl font-semibold tracking-tight tabular-nums text-foreground">{formatCents(itemCents(modalValue))}</p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <ExpiryLabel item={modalValue} />
+                  <ConfidenceLabel item={modalValue} />
+                  <RiskLabel item={modalValue} />
+                </div>
               </div>
 
-              {/* Risk Warning Alert */}
+              {/* Risk Warning */}
               {(modalValue.risk_level === "high_risk" || modalValue.risk_level === "caution") && (
-                <div className={`mx-6 p-4 rounded-xl border ${
-                  modalValue.risk_level === "high_risk" 
-                    ? "bg-red-500/10 border-red-500/30" 
-                    : "bg-amber-500/10 border-amber-500/30"
-                }`}>
+                <div className={`mx-6 mb-5 rounded-lg border p-4 ${modalValue.risk_level === "high_risk" ? "border-red-500/25 bg-red-500/[0.06]" : "border-amber-500/30 bg-amber-500/[0.06]"}`}>
                   <div className="flex items-start gap-3">
                     {modalValue.risk_level === "high_risk" ? (
-                      <ShieldAlert className="h-5 w-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
+                      <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-600 dark:text-red-400" />
                     ) : (
-                      <AlertTriangle className="h-5 w-5 text-amber-700 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+                      <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-400" />
                     )}
-                    <div>
-                      <h4 className={`text-sm font-semibold mb-1 ${
-                        modalValue.risk_level === "high_risk" ? "text-red-600 dark:text-red-400" : "text-amber-700 dark:text-amber-400"
-                      }`}>
-                        {modalValue.risk_level === "high_risk" 
-                          ? "⚠️ High Risk - Do Not Use" 
-                          : "⚠️ Proceed with Caution"}
+                    <div className="space-y-1">
+                      <h4 className={`text-sm font-semibold ${modalValue.risk_level === "high_risk" ? "text-red-700 dark:text-red-400" : "text-amber-800 dark:text-amber-400"}`}>
+                        {modalValue.risk_level === "high_risk" ? "High risk: do not use" : "Proceed with caution"}
                       </h4>
                       <p className="text-sm text-foreground/70">
                         {modalValue.warning_message || (
@@ -667,152 +626,122 @@ export default function ValueRecoveryPage() {
                         )}
                       </p>
                       {modalValue.risk_level === "high_risk" && (
-                        <div className="mt-3 p-2 bg-red-500/10 rounded-lg border border-red-500/20">
-                          <p className="text-xs text-red-700 dark:text-red-300">
-                            <strong>Safety Tips:</strong> Do not click links from unknown senders. Never share personal information. Report suspicious emails to the service provider.
-                          </p>
-                        </div>
+                        <p className="pt-1 text-xs text-red-700 dark:text-red-300">
+                          <strong>Safety tips:</strong> Do not click links from unknown senders. Never share personal information. Report suspicious emails to the service provider.
+                        </p>
                       )}
                     </div>
                   </div>
                 </div>
               )}
 
-              <div className="px-6 py-6 space-y-8">
-                 {/* Email Info Section */}
-                 <div>
-                     <div className="grid grid-cols-[80px_1fr] gap-x-4 gap-y-2 items-center text-sm">
-                        <span className="text-foreground/55 font-medium text-xs">Subject</span>
-                        <div className="text-foreground/90 truncate min-w-0">
-                          {modalValue.locked ? <Hidden placeholder="Your order confirmation" /> : modalValue.email_subject || "No subject"}
-                        </div>
-                        
-                        <span className="text-foreground/55 font-medium text-xs">Sender</span>
-                        <div className="text-foreground/90 truncate min-w-0">
-                          {modalValue.locked ? <Hidden placeholder="rewards@merchant.com" /> : modalValue.email_from || "Unknown"}
-                        </div>
-
-                         <span className="text-foreground/55 font-medium text-xs">Received</span>
-                         <span className="text-foreground/90">{formatDay(modalValue.email_date) ?? "Unknown"}</span>
-                     </div>
-                 </div>
-
-                 {/* Snippet / Data */}
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                     <div className="space-y-4">
-                        <h4 className="text-xs text-foreground/55 font-medium">Secure Data</h4>
-                        
-                        {/* High-risk items: block access to codes */}
-                        {modalValue.risk_level === "high_risk" ? (
-                          <div className="p-4 rounded-lg bg-red-500/5 border border-red-500/20">
-                            <div className="flex items-center gap-2 text-red-600 dark:text-red-400 mb-2">
-                              <ShieldAlert className="h-4 w-4" />
-                              <span className="text-sm font-medium">Access Blocked</span>
-                            </div>
-                            <p className="text-xs text-foreground/50">
-                              For your safety, codes and links from high-risk sources are hidden. 
-                              If you believe this is a mistake, please verify with the original sender.
-                            </p>
-                          </div>
-                        ) : modalValue.locked && modalValue.has_secret ? (
-                          <div className="p-4 rounded-lg bg-amber-500/5 border border-amber-500/20 space-y-3">
-                            <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
-                              <Lock className="h-4 w-4" />
-                              <span className="text-sm font-medium">Code &amp; redemption link locked</span>
-                            </div>
-                            <p className="text-xs text-foreground/60">
-                              We found the code for this {formatCents(itemCents(modalValue))} {modalValue.type.replace("_", " ")}. Unlock it — and every other item we found — to redeem it.
-                            </p>
-                            <Button
-                              size="sm"
-                              onClick={() => { setModalValue(null); openPaywall("value"); }}
-                              className="bg-primary text-primary-foreground hover:bg-primary/90"
-                            >
-                              Unlock code
-                            </Button>
-                          </div>
-                        ) : (
-                        <div className="space-y-4">
-                           {modalValue.code && (
-                              <div>
-                                 <div className="text-xs text-foreground/55 mb-1.5">Code</div>
-                                 <SecretValue value={modalValue.code} />
-                              </div>
-                           )}
-
-                           {modalValue.pin && (
-                              <div>
-                                 <div className="text-xs text-foreground/55 mb-1.5">PIN</div>
-                                 <SecretValue value={modalValue.pin} />
-                              </div>
-                           )}
-
-                           {modalValue.redemption_url && (
-                              <div>
-                                 <div className="text-xs text-foreground/55 mb-1.5">Link</div>
-                                 <a href={modalValue.redemption_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors break-all">
-                                    Redemption URL <ExternalLink className="h-3 w-3 opacity-50" />
-                                 </a>
-                              </div>
-                           )}
-
-                           {!modalValue.code && !modalValue.pin && !modalValue.redemption_url && (
-                              <div className="text-foreground/30 text-sm italic">No codes extracted.</div>
-                           )}
-                        </div>
-                        )}
-                     </div>
-
-                     <div className="space-y-4">
-                        <h4 className="text-xs text-foreground/55 font-medium">Context</h4>
-                         <div className="text-sm text-foreground/60 leading-relaxed italic border-l-2 border-foreground/10 pl-4 py-1">
-                            {modalValue.email_body_snippet ? (
-                               <>
-                                 &quot;{modalValue.email_body_snippet}&quot;
-                               </>
-                            ) : (
-                               <span className="text-foreground/30">No snippet available.</span>
-                            )}
-                        </div>
-                     </div>
-                 </div>
+              {/* Code, PIN and link */}
+              <div className="space-y-3 border-t border-border px-6 py-5">
+                <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Secure data</p>
+                {/* High-risk items: block access to codes */}
+                {modalValue.risk_level === "high_risk" ? (
+                  <div className="space-y-1 rounded-lg border border-red-500/20 bg-red-500/[0.04] p-4">
+                    <div className="flex items-center gap-2 text-red-700 dark:text-red-400">
+                      <ShieldAlert className="h-4 w-4" />
+                      <span className="text-sm font-medium">Access blocked</span>
+                    </div>
+                    <p className="text-xs text-foreground/55">
+                      For your safety, codes and links from high-risk sources are hidden.
+                      If you believe this is a mistake, please verify with the original sender.
+                    </p>
+                  </div>
+                ) : modalValue.locked && modalValue.has_secret ? (
+                  <div className="space-y-3 rounded-lg border border-border bg-background p-4">
+                    <div className="flex items-center gap-2 text-foreground">
+                      <Lock className="h-4 w-4 text-foreground/50" />
+                      <span className="text-sm font-medium">Code and redemption link locked</span>
+                    </div>
+                    <p className="text-xs text-foreground/60">
+                      We found the code for this {formatCents(itemCents(modalValue))} {typeLabel(modalValue.type)}. Unlock it, and every other item we found, to redeem it.
+                    </p>
+                    <Button size="sm" onClick={() => { setModalValue(null); openPaywall("value"); }}>
+                      Unlock code
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {modalValue.code && (
+                      <div className="space-y-1.5">
+                        <p className="text-xs text-foreground/55">Code</p>
+                        <SecretValue value={modalValue.code} />
+                      </div>
+                    )}
+                    {modalValue.pin && (
+                      <div className="space-y-1.5">
+                        <p className="text-xs text-foreground/55">PIN</p>
+                        <SecretValue value={modalValue.pin} />
+                      </div>
+                    )}
+                    {modalValue.redemption_url && (
+                      <div className="space-y-1.5">
+                        <p className="text-xs text-foreground/55">Link</p>
+                        <a href={modalValue.redemption_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 break-all text-sm font-medium text-primary hover:underline underline-offset-2">
+                          Redemption URL <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      </div>
+                    )}
+                    {!modalValue.code && !modalValue.pin && !modalValue.redemption_url && (
+                      <p className="text-sm text-foreground/45">No codes extracted.</p>
+                    )}
+                  </div>
+                )}
               </div>
 
-                 {/* Timestamps */}
-                 <div className="px-6 pb-6">
-                    <div className="flex items-center justify-between text-[10px] text-foreground/30 font-mono pt-4 border-t border-foreground/10">
-                        <div>Found in scan on {formatDay(modalValue.detected_at) ?? "-"}</div>
-                        <div>ID: {modalValue.id.slice(0, 8)}</div>
+              {/* Where it came from */}
+              <div className="border-t border-border">
+                <p className="px-6 pt-5 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">From the email</p>
+                <dl className="divide-y divide-border">
+                  {[
+                    { label: "Subject", value: modalValue.locked ? <Hidden placeholder="Your order confirmation" /> : modalValue.email_subject || "No subject" },
+                    { label: "Sender", value: modalValue.locked ? <Hidden placeholder="rewards@merchant.com" /> : modalValue.email_from || "Unknown" },
+                    { label: "Received", value: formatDay(modalValue.email_date) ?? "Unknown" },
+                  ].map((row) => (
+                    <div key={row.label} className="flex items-center justify-between gap-6 px-6 py-3">
+                      <dt className="shrink-0 text-sm text-foreground/55">{row.label}</dt>
+                      <dd className="min-w-0 truncate text-right text-sm font-medium text-foreground">{row.value}</dd>
                     </div>
-                 </div>
-              
-               <div className="p-6 bg-card border-t border-foreground/10 flex justify-end gap-3">
-                   <DialogClose asChild>
-                       <Button variant="ghost" className="text-foreground/60 hover:text-foreground hover:bg-foreground/10">Close</Button>
-                   </DialogClose>
-                   {modalValue.risk_level === "high_risk" ? (
-                     <Button 
-                       className="bg-red-600/50 text-foreground/50 cursor-not-allowed" 
-                       disabled
-                       title="Cannot mark high-risk items as recovered for your safety"
-                     >
-                       <ShieldAlert className="h-4 w-4 mr-2" />
-                       Blocked for Safety
-                     </Button>
-                   ) : (
-                     <Button className="bg-primary hover:bg-primary/90 text-primary-foreground" 
-                       disabled={individualRecoveryMutation.isPending}
-                       onClick={() => modalValue && markAsRecovered(modalValue.id)}>
-                         {individualRecoveryMutation.isPending ? "Processing..." : "Mark as Recovered"}
-                     </Button>
-                   )}
-               </div>
-               </>
-             )}
-          </DialogContent>
-        </Dialog>
-      </div>
-      </div>
-    </main>
+                  ))}
+                </dl>
+                <div className="px-6 pb-5 pt-2">
+                  {modalValue.email_body_snippet ? (
+                    <blockquote className="border-l-2 border-border pl-4 text-sm leading-relaxed text-foreground/60">
+                      &quot;{modalValue.email_body_snippet}&quot;
+                    </blockquote>
+                  ) : (
+                    <p className="text-sm text-foreground/40">No snippet available.</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-4 border-t border-border px-6 py-3 text-[11px] tabular-nums text-foreground/40">
+                <span>Found in scan on {formatDay(modalValue.detected_at) ?? "-"}</span>
+                <span className="font-mono">ID {modalValue.id.slice(0, 8)}</span>
+              </div>
+
+              <div className="flex flex-col-reverse gap-2 border-t border-border bg-muted/30 p-4 sm:flex-row sm:justify-end sm:px-6">
+                <DialogClose asChild>
+                  <Button variant="ghost" className="text-foreground/60">Close</Button>
+                </DialogClose>
+                {modalValue.risk_level === "high_risk" ? (
+                  <Button variant="outline" disabled title="Cannot mark high-risk items as recovered for your safety" className="gap-2">
+                    <ShieldAlert className="h-4 w-4" />
+                    Blocked for safety
+                  </Button>
+                ) : (
+                  <Button disabled={individualRecoveryMutation.isPending} onClick={() => modalValue && markAsRecovered(modalValue.id)}>
+                    {individualRecoveryMutation.isPending ? "Processing..." : "Mark as recovered"}
+                  </Button>
+                )}
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </PageShell>
   );
 }
