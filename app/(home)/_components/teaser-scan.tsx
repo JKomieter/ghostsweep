@@ -2,9 +2,9 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
-  Fingerprint,
+  Check,
+  ExternalLink,
   Search,
-  ShieldAlert,
   Lock,
   ArrowRight,
   User,
@@ -27,9 +27,16 @@ const VISIBLE_COUNT = 15;
 // ─── ProgressBar ───────────────────────────────────────────────
 function ProgressBar({ progress }: { progress: number }) {
   return (
-    <div className="w-full h-1.5 bg-foreground/5 rounded-full overflow-hidden">
+    <div
+      className="w-full h-1 bg-foreground/[0.07] rounded-full overflow-hidden"
+      role="progressbar"
+      aria-label="Scan progress"
+      aria-valuenow={progress}
+      aria-valuemin={0}
+      aria-valuemax={100}
+    >
       <div
-        className="h-full bg-primary rounded-full transition-all duration-700 ease-out"
+        className="h-full bg-primary rounded-full transition-[width] duration-700 ease-out"
         style={{ width: `${progress}%` }}
       />
     </div>
@@ -43,7 +50,7 @@ function SiteLogo({ domain, fallback }: { domain: string; fallback: string }) {
       domain={domain}
       name={fallback}
       initials={2}
-      fallbackClassName="text-xs font-bold text-foreground/60 uppercase font-mono"
+      fallbackClassName="text-xs font-semibold text-foreground/55 uppercase"
     />
   );
 }
@@ -68,49 +75,44 @@ function ResultRow({
   const domain = extractDomain(profile.profile_url);
 
   return (
-    <div
-      className="flex items-center gap-4 px-5 py-4 border-b border-foreground/5 last:border-b-0 animate-in fade-in slide-in-from-bottom-2 duration-500"
-      style={{ animationDelay: `${index * 120}ms`, animationFillMode: "both" }}
+    <li
+      className="flex items-center gap-4 px-5 py-3.5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500"
+      style={{ animationDelay: `${Math.min(index, 8) * 80}ms`, animationFillMode: "both" }}
     >
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-foreground/5 overflow-hidden">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-background overflow-hidden">
         <SiteLogo domain={domain} fallback={profile.site_name} />
       </div>
 
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-foreground truncate">
+        <p className="text-[15px] font-medium text-foreground truncate">
           {profile.site_name}
         </p>
-        <p className="text-xs text-foreground/55 font-mono truncate">{domain}</p>
+        <p className="text-[13px] text-foreground/50 truncate">{domain}</p>
       </div>
 
       <a
         href={profile.profile_url}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-[10px] font-mono text-purple-600/70 dark:text-purple-400/70 hover:text-purple-700 dark:hover:text-purple-300 transition hidden sm:block"
+        className="hidden shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-foreground/55 transition-colors hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex"
       >
-        view →
+        View
+        <ExternalLink className="h-3 w-3" aria-hidden />
+        <span className="sr-only">{profile.site_name} profile (opens in a new tab)</span>
       </a>
-    </div>
+    </li>
   );
 }
 
 // ─── BlurredRow ────────────────────────────────────────────────
-function BlurredRow({ index }: { index: number }) {
+function BlurredRow() {
   return (
-    <div
-      className="flex items-center gap-4 px-5 py-4 border-b border-foreground/5 last:border-b-0 select-none animate-in fade-in duration-500"
-      style={{
-        animationDelay: `${(VISIBLE_COUNT + index) * 120}ms`,
-        animationFillMode: "both",
-      }}
-    >
-      <div className="h-9 w-9 shrink-0 rounded-lg bg-foreground/5 blur-sm" />
+    <div className="flex items-center gap-4 px-5 py-3.5 select-none" aria-hidden>
+      <div className="h-9 w-9 shrink-0 rounded-lg border border-border bg-foreground/[0.04] blur-[2px]" />
       <div className="flex-1 space-y-1.5">
-        <div className="h-3.5 w-24 rounded bg-foreground/8 blur-sm" />
-        <div className="h-2.5 w-36 rounded bg-foreground/5 blur-sm" />
+        <div className="h-3.5 w-24 rounded bg-foreground/[0.08] blur-[2px]" />
+        <div className="h-2.5 w-36 rounded bg-foreground/[0.05] blur-[2px]" />
       </div>
-      <div className="h-5 w-14 rounded-full bg-foreground/5 blur-sm" />
     </div>
   );
 }
@@ -141,8 +143,9 @@ export default function TeaserScan({
   // Scroll into view once scanning starts
   useEffect(() => {
     if (status === "scanning" && sectionRef.current) {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       sectionRef.current.scrollIntoView({
-        behavior: "smooth",
+        behavior: reduce ? "auto" : "smooth",
         block: "center",
       });
     }
@@ -363,23 +366,25 @@ export default function TeaserScan({
     }
   };
 
+  const primaryLink =
+    "group inline-flex items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card";
+  const quietButton =
+    "inline-flex items-center justify-center rounded-md border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground/70 transition-colors hover:bg-muted/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const field =
+    "w-full rounded-md border border-border bg-background py-3 pl-10 pr-4 text-[15px] text-foreground placeholder:text-foreground/40 transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/15";
+
   return (
     <div className="w-full" ref={sectionRef}>
       {/* Input form */}
       {status === "idle" && (
-        <div className="rounded-2xl border border-foreground/10 bg-foreground/2 p-8">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="h-10 w-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center">
-              <Fingerprint className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-            </div>
-            <div>
-              <h3 className="text-base font-medium text-foreground">
-                Try a free shadow scan
-              </h3>
-              <p className="text-xs text-foreground/65">
-                See what&apos;s hiding under your digital identity
-              </p>
-            </div>
+        <div className="rounded-xl border border-border bg-card p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-8">
+          <div className="mb-6 space-y-1.5">
+            <h3 className="text-xl font-semibold tracking-tight text-foreground">
+              Try a free shadow scan
+            </h3>
+            <p className="text-sm text-foreground/60">
+              See what&apos;s hiding under your digital identity.
+            </p>
           </div>
 
           <form
@@ -391,7 +396,7 @@ export default function TeaserScan({
           >
             <div className="relative">
               <label htmlFor="teaser-username" className="sr-only">Username</label>
-              <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-foreground/50" />
+              <User className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-foreground/40" aria-hidden />
               <input
                 id="teaser-username"
                 type="text"
@@ -401,12 +406,12 @@ export default function TeaserScan({
                 placeholder="Username (e.g. johndoe_42)"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="w-full rounded-xl border border-foreground/10 bg-background/40 py-3.5 pl-10 pr-4 text-sm text-foreground placeholder-foreground/45 focus:border-purple-500/40 focus:outline-none focus:ring-1 focus:ring-purple-500/20 transition"
+                className={field}
               />
             </div>
             <div className="relative">
               <label htmlFor="teaser-email" className="sr-only">Email (optional)</label>
-              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-foreground/50" />
+              <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-foreground/40" aria-hidden />
               <input
                 id="teaser-email"
                 type="email"
@@ -414,20 +419,20 @@ export default function TeaserScan({
                 placeholder="Email (optional)"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-xl border border-foreground/10 bg-background/40 py-3.5 pl-10 pr-4 text-sm text-foreground placeholder-foreground/45 focus:border-purple-500/40 focus:outline-none focus:ring-1 focus:ring-purple-500/20 transition"
+                className={field}
               />
             </div>
             <button
               type="submit"
               disabled={!canScan}
-              className="w-full flex items-center justify-center gap-2 rounded-xl bg-purple-500 py-3.5 text-sm font-semibold text-white transition hover:bg-purple-400 disabled:opacity-30 disabled:cursor-not-allowed active:scale-[0.98]"
+              className="flex w-full items-center justify-center gap-2 rounded-md bg-primary py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <Search className="h-4 w-4" />
-              Scan My Shadow
+              <Search className="h-4 w-4" aria-hidden />
+              Scan my shadow
             </button>
           </form>
 
-          <p className="mt-4 text-[10px] text-foreground/50 text-center">
+          <p className="mt-4 text-center text-xs text-foreground/45">
             {scansRemaining !== null
               ? `${scansRemaining} free scan${scansRemaining !== 1 ? "s" : ""} remaining today`
               : "3 free scans per day · No account required"}
@@ -437,39 +442,40 @@ export default function TeaserScan({
 
       {/* Scanning / Done / Error state */}
       {(status === "scanning" || status === "done" || status === "error") && (
-        <div className="rounded-2xl border border-foreground/10 bg-background overflow-hidden shadow-sm">
-          {/* Terminal header */}
-          <div className="flex items-center gap-2 border-b border-foreground/5 px-5 py-3.5 bg-foreground/3">
-            <div className="h-2.5 w-2.5 rounded-full bg-red-500/60" />
-            <div className="h-2.5 w-2.5 rounded-full bg-amber-500/60" />
-            <div className="h-2.5 w-2.5 rounded-full bg-emerald-500/60" />
-            <span className="ml-2 text-[10px] text-foreground/50 font-mono">
-              shadow_scan — {username || email}
-            </span>
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          {/* Header */}
+          <div className="flex items-center gap-3 border-b border-border px-5 py-4">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">
+                Shadow scan
+              </p>
+              <p className="mt-0.5 truncate text-[15px] font-semibold text-foreground">
+                {username || email}
+              </p>
+            </div>
             {status === "scanning" && (
-              <div className="ml-auto flex items-center gap-1.5 text-[10px] text-purple-600 dark:text-purple-400 font-mono">
-                <Loader2 className="h-3 w-3 animate-spin" />
+              <span className="inline-flex items-center gap-1.5 text-xs text-foreground/55">
+                <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" aria-hidden />
                 Scanning
-              </div>
+              </span>
             )}
           </div>
 
           {/* Progress area */}
-          <div className="px-5 py-4 border-b border-foreground/5 space-y-3">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-foreground/50 font-mono">{currentMessage}</span>
-              <span className="text-foreground/55 font-mono tabular-nums">
+          <div className="space-y-3 border-b border-border px-5 py-4" aria-live="polite">
+            <div className="flex items-center justify-between gap-4 text-sm">
+              <span className="truncate text-foreground/55">{currentMessage}</span>
+              <span className="tabular-nums text-foreground/55">
                 {progress}%
               </span>
             </div>
             <ProgressBar progress={progress} />
 
             {status === "done" && (
-              <div className="flex items-center gap-4 pt-1 text-xs font-mono">
-                <span className="text-emerald-600 dark:text-emerald-400">
-                  ✓ {foundCount} profiles found
-                </span>
-              </div>
+              <p className="flex items-center gap-1.5 pt-1 text-sm font-medium text-primary">
+                <Check className="h-4 w-4" aria-hidden />
+                <span className="tabular-nums">{foundCount}</span> profiles found
+              </p>
             )}
           </div>
 
@@ -477,39 +483,35 @@ export default function TeaserScan({
           {results.length > 0 && (
             <div>
               {/* Visible results */}
-              <div className="max-h-60 overflow-y-auto">
+              <ul className="max-h-72 divide-y divide-border overflow-y-auto">
               {results.slice(0, VISIBLE_COUNT).map((profile, i) => (
                 <ResultRow key={profile.profile_url} profile={profile} index={i} />
               ))}
-              </div>
+              </ul>
 
               {/* Blurred results */}
               {hiddenCount > 0 && (
-                <div className="relative">
-                  {results.slice(VISIBLE_COUNT).map((_, i) => (
-                    <BlurredRow key={i} index={i} />
-                  ))}
+                <div className="relative border-t border-border">
+                  <div className="divide-y divide-border">
+                    {results.slice(VISIBLE_COUNT, VISIBLE_COUNT + 4).map((_, i) => (
+                      <BlurredRow key={i} />
+                    ))}
+                  </div>
 
                   {/* Upgrade overlay */}
-                  <div className="absolute inset-0 bg-linear-to-t from-background/95 via-background/70 to-transparent flex flex-col items-center justify-end pb-6">
-                    <div className="text-center space-y-3">
-                      <div className="inline-flex items-center gap-2 rounded-md bg-amber-500/10 border border-amber-500/20 px-3 py-1.5 text-xs text-amber-700 dark:text-amber-400">
-                        <Lock className="h-3 w-3" />
-                        <span>
-                          +{hiddenCount} more profile{hiddenCount !== 1 ? "s" : ""} found — sign up to unlock
-                        </span>
-                      </div>
-                      <div>
-                        <Link
-                          href={loginHref}
-                          onClick={() => onSignupClick("blur_overlay")}
-                          className="group inline-flex items-center gap-2 rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90"
-                        >
-                          Sign up to reveal all
-                          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                        </Link>
-                      </div>
-                    </div>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-card/85 px-4 text-center">
+                    <p className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground/80">
+                      <Lock className="h-3.5 w-3.5 text-foreground/45" aria-hidden />
+                      {hiddenCount} more profile{hiddenCount !== 1 ? "s" : ""} found. Sign up to see them.
+                    </p>
+                    <Link
+                      href={loginHref}
+                      onClick={() => onSignupClick("blur_overlay")}
+                      className={primaryLink}
+                    >
+                      Sign up to reveal all
+                      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                    </Link>
                   </div>
                 </div>
               )}
@@ -518,27 +520,24 @@ export default function TeaserScan({
 
           {/* Error state */}
           {status === "error" && (
-            <div className="px-5 py-6 text-center space-y-4">
-              <p className="text-sm text-red-600 dark:text-red-400">{errorMsg}</p>
+            <div className="space-y-4 px-5 py-8 text-center" role="alert">
+              <p className="text-sm text-red-700 dark:text-red-400">{errorMsg}</p>
               {isRateLimited ? (
-                <div className="space-y-3">
-                  <p className="text-xs text-foreground/65">
+                <div className="space-y-4">
+                  <p className="text-sm text-foreground/60">
                     Create a free account for more scans and full deletion tools.
                   </p>
                   <Link
                     href={loginHref}
                     onClick={() => onSignupClick("rate_limited")}
-                    className="group inline-flex items-center gap-2 rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90"
+                    className={primaryLink}
                   >
                     Sign up free
-                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
                   </Link>
                 </div>
               ) : (
-                <button
-                  onClick={reset}
-                  className="rounded-lg border border-foreground/10 bg-foreground/5 px-5 py-2.5 text-xs font-medium text-foreground/60 hover:bg-foreground/10 transition"
-                >
+                <button type="button" onClick={reset} className={quietButton}>
                   Try again
                 </button>
               )}
@@ -547,29 +546,25 @@ export default function TeaserScan({
 
           {/* Bottom bar — done state CTA */}
           {status === "done" && (
-            <div className="border-t border-foreground/5 px-5 py-5">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="flex items-center gap-3 text-sm">
-                  <ShieldAlert className="h-5 w-5 text-amber-700 dark:text-amber-400" />
-                  <span className="text-foreground/60">
-                    {foundCount} profile{foundCount !== 1 ? "s" : ""} found —
-                    sign up for full scan &amp; deletion
-                  </span>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={reset}
-                    className="rounded-lg border border-foreground/10 bg-foreground/5 px-4 py-2.5 text-xs font-medium text-foreground/60 hover:bg-foreground/10 transition"
-                  >
+            <div className="border-t border-border px-5 py-5">
+              <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
+                <p className="text-center text-sm text-foreground/60 sm:text-left">
+                  <span className="font-medium tabular-nums text-foreground">
+                    {foundCount} profile{foundCount !== 1 ? "s" : ""} found.
+                  </span>{" "}
+                  Sign up for the full scan and deletion steps.
+                </p>
+                <div className="flex shrink-0 gap-2">
+                  <button type="button" onClick={reset} className={quietButton}>
                     Scan again
                   </button>
                   <Link
                     href={loginHref}
                     onClick={() => onSignupClick("results_footer")}
-                    className="group inline-flex items-center gap-1.5 rounded-lg bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition"
+                    className={primaryLink}
                   >
                     Get full access
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
                   </Link>
                 </div>
               </div>

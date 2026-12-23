@@ -9,23 +9,19 @@ export default async function LatestBlogs() {
     if (posts.length === 0) return null;
 
     return (
-        <section className="py-20 sm:py-28 border-t border-foreground/10" id="blog">
+        <section className="border-t border-border py-20 sm:py-28" id="blog">
             <div className="mx-auto max-w-5xl px-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-10">
-                    <div>
-                        <p className="text-xs font-medium uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400 mb-4">
-                            From the blog
-                        </p>
-                        <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground leading-tight">
-                            Latest privacy insights
-                        </h2>
+                <div className="mb-10 flex flex-col gap-4 sm:mb-12 sm:flex-row sm:items-end sm:justify-between">
+                    <div className="space-y-3">
+                        <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">From the blog</p>
+                        <h2 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Latest privacy insights</h2>
                     </div>
                     <Link
                         href="/blogs"
-                        className="group inline-flex items-center gap-1.5 text-sm text-foreground/60 hover:text-foreground transition"
+                        className="group inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-foreground/60 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         View all articles
-                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
                     </Link>
                 </div>
 
