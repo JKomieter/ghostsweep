@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const { nextSteps, freePreviewIds, scoreGain, pointsWonBack, planMakesUpgradeOffer, PLAN_STEP_SIZE } = await import("../lib/next-steps.ts");
-const { scoredAccount } = await import("../lib/risk-score.ts");
+const { scoredAccount, privacyScore } = await import("../lib/risk-score.ts");
 
 const NOW = new Date("2026-12-19T00:00:00Z");
 const yearsAgo = (n) => new Date(NOW.getTime() - n * 365.25 * 86400000).toISOString();
@@ -84,17 +84,21 @@ test("free users plan over their fixed preview, which doesn't change when they a
 });
 
 test("each account says how many points deleting it wins back, and deletions add up", () => {
-    // Three breached accounts: under the breach factor's limit, so each one counts
+    // Three breached accounts: each deletion counts, and the gain is exactly the score's change
     const accounts = twelveRisky().slice(0, 3);
-    assert.equal(scoreGain(accounts, accounts[0].id), 8, "deleting a breached account wins back 8 points");
+    const score = (list) => privacyScore(list.map((a) => a.scored)).score;
+    const gain = scoreGain(accounts, accounts[0].id);
+    assert.ok(gain >= 3, "deleting a breached account wins back real points");
+    assert.equal(gain, score(accounts.slice(1)) - score(accounts));
 
     assert.equal(pointsWonBack(accounts), 0, "nothing deleted, nothing won back");
     const twoClosed = accounts.map((a, i) => (i < 2 ? { ...a, closed: true } : a));
-    assert.equal(pointsWonBack(twoClosed), 16);
+    assert.equal(pointsWonBack(twoClosed), score(accounts.slice(2)) - score(accounts));
+    assert.ok(pointsWonBack(twoClosed) > gain, "two deletions win back more than one");
 });
 
-test("past the breach factor's limit, one more deletion doesn't move the score, so no points are promised", () => {
-    const accounts = twelveRisky(); // 12 breached: the factor is capped at 40 points (5 accounts)
+test("once a factor is nearly maxed, one more deletion doesn't move the score, so no points are promised", () => {
+    const accounts = twelveRisky(); // 12 breached: the breach factor is within a fraction of its max
     assert.equal(scoreGain(accounts, accounts[0].id), 0);
 });
 
