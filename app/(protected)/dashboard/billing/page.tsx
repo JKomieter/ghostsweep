@@ -12,7 +12,9 @@ import { billingPathForPlan } from "@/lib/pending-plan";
 import TrackFunnelEvent from "@/components/track-funnel-event";
 import Testimonials from "@/components/testimonials";
 import { TESTIMONIALS } from "@/lib/testimonials";
-import { ShieldCheck, CalendarClock, Zap, Check } from "lucide-react";
+import { ShieldCheck, CalendarClock, Zap, Check, ArrowRight, Info, Lock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { PageShell, PageHeader, Panel, Pill, DetailList } from "@/components/app/surface";
 
 type PlanTab = "buster" | "pro" | "sentinel";
 
@@ -21,10 +23,10 @@ type PageProps = {
 };
 
 // Display styling per tab; names, prices and features come from lib/plans.ts
-const PLAN_BADGES: Record<PlanTab, { badge: string | null; badgeStyle: string }> = {
-    buster: { badge: null, badgeStyle: "" },
-    pro: { badge: null, badgeStyle: "" },
-    sentinel: { badge: `Best value · save ${ANNUAL_SAVINGS_PERCENT}%`, badgeStyle: "bg-primary text-primary-foreground" },
+const PLAN_BADGES: Record<PlanTab, { badge: string | null }> = {
+    buster: { badge: null },
+    pro: { badge: null },
+    sentinel: { badge: `Best value · save ${ANNUAL_SAVINGS_PERCENT}%` },
 };
 
 function formatDate(d: string) {
@@ -74,248 +76,244 @@ export default async function BillingPage({ searchParams }: PageProps) {
         tabFromUrl === "buster" || tabFromUrl === "pro" ? tabFromUrl : "sentinel";
 
     const planConfig = { ...PAID_PLANS[selectedTab], ...PLAN_BADGES[selectedTab] };
+    const isOneTime = planConfig.period === "one-time";
+    const currentPlanName = isBuster
+        ? PAID_PLANS.buster.name
+        : isSentinel
+        ? PAID_PLANS.sentinel.name
+        : PAID_PLANS.pro.name;
 
     return (
-        <main className="min-h-screen flex items-center justify-center bg-background px-4 py-8">
-            <div className="w-full max-w-xl mx-auto rounded-lg border border-foreground/10 bg-card p-6 md:p-8 space-y-8">
-                {/* Header */}
-                <header className="space-y-2">
-                    <h1 className="text-3xl font-medium tracking-tight text-foreground">
-                        GhostSweep Billing
-                    </h1>
-                    <p className="text-sm text-foreground/60">
-                        Manage your plan and billing details.
+        <PageShell narrow>
+            <PageHeader
+                eyebrow="Billing"
+                title={isPaid ? "Your plan" : "Choose your plan"}
+                description="Manage your plan and billing details."
+            />
+
+            {/* Canceled notice */}
+            {wasCanceled && !isPaid && (
+                <TrackFunnelEvent event={{ name: "checkout_canceled", props: { plan: selectedTab } }} />
+            )}
+            {wasCanceled && !isPaid && (
+                <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] px-5 py-4">
+                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
+                    <p className="text-sm text-amber-800 dark:text-amber-300">
+                        Checkout was canceled. You can try again whenever you&apos;re ready.
                     </p>
-                </header>
+                </div>
+            )}
 
-                {/* Canceled notice */}
-                {wasCanceled && !isPaid && (
-                    <TrackFunnelEvent event={{ name: "checkout_canceled", props: { plan: selectedTab } }} />
-                )}
-                {wasCanceled && !isPaid && (
-                    <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-4">
-                        <p className="text-sm text-amber-700 dark:text-amber-300">
-                            Checkout was canceled. You can try again whenever you&apos;re ready.
-                        </p>
-                    </div>
-                )}
-
-                {/* Already on a paid plan */}
-                {isPaid ? (
-                    <section className="rounded-lg border border-foreground/10 bg-card p-6 space-y-4">
-                        <div className="flex items-start gap-3">
-                            <div className="mt-0.5 rounded-md bg-emerald-500/20 p-2.5 text-emerald-600 dark:text-emerald-400">
-                                <ShieldCheck className="h-5 w-5" />
-                            </div>
-                            <div className="flex-1">
-                                <p className="text-sm font-normal text-foreground">
-                                    {isBuster
-                                        ? `You own the ${PAID_PLANS.buster.name} (one-time purchase)`
-                                        : isSentinel
-                                        ? `You're on GhostSweep ${PAID_PLANS.sentinel.name}`
-                                        : `You're on GhostSweep ${PAID_PLANS.pro.name}`}
-                                </p>
-
-                                {isBuster ? (
-                                    <div className="mt-2 flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2 w-fit">
-                                        <Zap className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />
-                                        <span className="text-xs text-amber-700 dark:text-amber-300">
-                                            {scanCreditsLabel(creditsRemaining)} remaining
-                                        </span>
-                                    </div>
-                                ) : renewsAt ? (
-                                    <p className="mt-2 text-xs text-foreground/60 flex items-center gap-2">
-                                        <CalendarClock className="h-4 w-4" />
-                                        Renews on{" "}
-                                        <span className="font-normal text-foreground">
-                                            {formatDate(renewsAt)}
-                                        </span>
+            {/* Already on a paid plan */}
+            {isPaid ? (
+                <div className="space-y-6">
+                    <Panel flush>
+                        <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+                            <div className="flex items-center gap-4">
+                                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/[0.08] text-primary">
+                                    <ShieldCheck className="h-6 w-6" />
+                                </div>
+                                <div className="min-w-0 space-y-1">
+                                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">
+                                        Current plan
                                     </p>
-                                ) : (
-                                    <p className="mt-2 text-xs text-foreground/60 flex items-center gap-2">
-                                        <CalendarClock className="h-4 w-4" />
-                                        No renewal date on file.
+                                    <p className="text-2xl font-semibold tracking-tight text-foreground">
+                                        {isBuster ? currentPlanName : `GhostSweep ${currentPlanName}`}
                                     </p>
-                                )}
-
-                                {/* Buster upsell */}
-                                {isBuster && (
-                                    <div className="mt-4 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-4 space-y-2">
-                                        <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                                            Want unlimited deletions &amp; scans?
-                                        </p>
-                                        <p className="text-xs text-foreground/50">
-                                            Upgrade to {PAID_PLANS.pro.name} ({PAID_PLANS.pro.price}{PAID_PLANS.pro.period}) or {PAID_PLANS.sentinel.name} ({PAID_PLANS.sentinel.price}{PAID_PLANS.sentinel.period}) for
-                                            unlimited deletion requests with automatic follow-ups, unlimited scans, and a monthly ghost report.
-                                        </p>
-                                        {creditUntil && (
-                                            <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                                                What you paid for your {PAID_PLANS.buster.name} comes off your first payment if you upgrade by{" "}
-                                                {formatDate(creditUntil)}.
-                                            </p>
-                                        )}
-                                        <div className="flex gap-2 pt-1 flex-wrap">
-                                            <Link
-                                                href="/dashboard/billing?plan=sentinel"
-                                                className="inline-flex items-center justify-center rounded-md px-3 py-2 text-xs bg-primary text-primary-foreground hover:bg-primary/90 transition font-medium"
-                                            >
-                                                {PAID_PLANS.sentinel.name} — {PAID_PLANS.sentinel.price}{PAID_PLANS.sentinel.period}
-                                            </Link>
-                                            <Link
-                                                href="/dashboard/billing?plan=pro"
-                                                className="inline-flex items-center justify-center rounded-md px-3 py-2 text-xs border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 transition"
-                                            >
-                                                {PAID_PLANS.pro.name} — {PAID_PLANS.pro.price}{PAID_PLANS.pro.period}
-                                            </Link>
-                                        </div>
-                                    </div>
-                                )}
-
-                                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                                    <Link
-                                        href="/dashboard"
-                                        className={cn(
-                                            "inline-flex items-center justify-center rounded-md px-3 py-2 text-sm",
-                                            "bg-card hover:bg-foreground/[0.03] border border-foreground/10 hover:border-foreground/20 text-foreground"
-                                        )}
-                                    >
-                                        Back to dashboard
-                                    </Link>
-                                    <Link
-                                        href="/support/report"
-                                        className={cn(
-                                            "inline-flex items-center justify-center rounded-md px-3 py-2 text-sm",
-                                            "bg-card hover:bg-foreground/[0.03] border border-foreground/10 hover:border-foreground/20 text-emerald-600 dark:text-emerald-400"
-                                        )}
-                                    >
-                                        Billing help
-                                    </Link>
                                 </div>
                             </div>
+                            <Pill tone="success" className="self-start sm:self-auto">
+                                {isBuster ? "One-time purchase" : "Active"}
+                            </Pill>
                         </div>
-                    </section>
-                ) : (
-                    <>
-                        {/* Plan tabs */}
-                        <div className="flex rounded-lg border border-foreground/10 bg-card p-1 text-xs gap-1">
-                            {(["sentinel", "pro", "buster"] as PlanTab[]).map((tab) => {
-                                const isActive = selectedTab === tab;
-                                const p = PAID_PLANS[tab];
-                                const label = `${p.shortName} · ${p.price}${p.period === "one-time" ? "" : p.period}`;
-                                return (
-                                    <Link
-                                        key={tab}
-                                        href={`/dashboard/billing?plan=${tab}`}
-                                        className={cn(
-                                            "flex-1 text-center px-2 py-1.5 rounded-md transition-colors whitespace-nowrap",
-                                            isActive
-                                                ? tab === "buster"
-                                                    ? "bg-amber-500/20 text-amber-700 dark:text-amber-300 font-medium"
-                                                    : tab === "sentinel"
-                                                    ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-medium"
-                                                    : "bg-foreground text-background font-medium"
-                                                : "text-foreground/50 hover:text-foreground/80"
-                                        )}
-                                    >
-                                        {label}
-                                    </Link>
-                                );
-                            })}
+                        <div className="border-t border-border">
+                            <DetailList
+                                items={
+                                    isBuster
+                                        ? [
+                                              {
+                                                  label: "Scan credits",
+                                                  icon: <Zap className="h-4 w-4" />,
+                                                  value: (
+                                                      <span className="tabular-nums">
+                                                          {scanCreditsLabel(creditsRemaining)} remaining
+                                                      </span>
+                                                  ),
+                                              },
+                                          ]
+                                        : [
+                                              {
+                                                  label: "Renews on",
+                                                  icon: <CalendarClock className="h-4 w-4" />,
+                                                  value: renewsAt ? (
+                                                      <span className="tabular-nums">{formatDate(renewsAt)}</span>
+                                                  ) : (
+                                                      <span className="font-normal text-foreground/55">No renewal date on file</span>
+                                                  ),
+                                              },
+                                          ]
+                                }
+                            />
                         </div>
+                    </Panel>
 
-                        {/* Plan summary card */}
-                        <section
-                            className={cn(
-                                "rounded-lg border p-6 space-y-4",
-                                selectedTab === "buster"
-                                    ? "border-amber-500/25 bg-amber-500/5"
-                                    : selectedTab === "sentinel"
-                                    ? "border-emerald-500/30 bg-emerald-500/5"
-                                    : "border-foreground/10 bg-card"
-                            )}
+                    {/* Buster upsell */}
+                    {isBuster && (
+                        <Panel
+                            title="Want unlimited deletions and scans?"
+                            description={`Upgrade to ${PAID_PLANS.pro.name} or ${PAID_PLANS.sentinel.name}.`}
                         >
-                            <div>
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <p className={cn(
-                                        "text-sm font-medium",
-                                        selectedTab === "buster" ? "text-amber-700 dark:text-amber-300"
-                                        : selectedTab === "sentinel" ? "text-emerald-600 dark:text-emerald-400"
-                                        : "text-foreground"
-                                    )}>
+                            <div className="space-y-5">
+                                <p className="text-sm leading-relaxed text-foreground/65">
+                                    Unlimited deletion requests with automatic follow-ups, unlimited scans, and a monthly ghost report.
+                                </p>
+                                {creditUntil && (
+                                    <p className="rounded-lg bg-primary/[0.06] px-4 py-3 text-sm text-foreground/80">
+                                        What you paid for your {PAID_PLANS.buster.name} comes off your first payment if you upgrade by{" "}
+                                        <span className="font-medium text-foreground tabular-nums">{formatDate(creditUntil)}</span>.
+                                    </p>
+                                )}
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    {(["sentinel", "pro"] as const).map((id) => {
+                                        const p = PAID_PLANS[id];
+                                        const featured = id === "sentinel";
+                                        return (
+                                            <Link
+                                                key={id}
+                                                href={`/dashboard/billing?plan=${id}`}
+                                                className={cn(
+                                                    "group flex items-center justify-between gap-4 rounded-lg border px-4 py-3.5 transition-colors",
+                                                    featured
+                                                        ? "border-primary/30 bg-primary/[0.04] hover:bg-primary/[0.08]"
+                                                        : "border-border hover:bg-muted/40"
+                                                )}
+                                            >
+                                                <span className="min-w-0">
+                                                    <span className="block text-sm font-medium text-foreground">{p.name}</span>
+                                                    <span className="block text-sm tabular-nums text-foreground/55">
+                                                        {p.price}
+                                                        {p.period}
+                                                    </span>
+                                                </span>
+                                                <ArrowRight
+                                                    className={cn(
+                                                        "h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5",
+                                                        featured ? "text-primary" : "text-foreground/40"
+                                                    )}
+                                                />
+                                            </Link>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </Panel>
+                    )}
+
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                        <Button asChild variant="outline">
+                            <Link href="/dashboard">Back to dashboard</Link>
+                        </Button>
+                        <Button asChild variant="ghost">
+                            <Link href="/support/report">Billing help</Link>
+                        </Button>
+                    </div>
+                </div>
+            ) : (
+                <div className="space-y-8">
+                    {/* Plan selector */}
+                    <nav
+                        aria-label="Plan"
+                        className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-muted/40 p-1"
+                    >
+                        {(["sentinel", "pro", "buster"] as PlanTab[]).map((tab) => {
+                            const isActive = selectedTab === tab;
+                            const p = PAID_PLANS[tab];
+                            return (
+                                <Link
+                                    key={tab}
+                                    href={`/dashboard/billing?plan=${tab}`}
+                                    aria-current={isActive ? "page" : undefined}
+                                    className={cn(
+                                        "flex flex-col items-center justify-center rounded-lg px-2 py-2 text-center transition-colors sm:flex-row sm:gap-1.5",
+                                        isActive
+                                            ? "bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-border"
+                                            : "text-foreground/55 hover:text-foreground"
+                                    )}
+                                >
+                                    <span className="text-sm font-medium">{p.shortName}</span>
+                                    <span className="text-xs tabular-nums text-foreground/50 sm:text-sm">
+                                        {p.price}
+                                        {p.period === "one-time" ? "" : p.period}
+                                    </span>
+                                </Link>
+                            );
+                        })}
+                    </nav>
+
+                    <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+                        {/* Plan summary */}
+                        <Panel flush tone={selectedTab === "sentinel" ? "success" : "default"}>
+                            <div className="space-y-4 p-6 sm:p-8">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">
                                         {planConfig.name}
                                     </p>
-                                    {selectedTab === "buster" && (
-                                        <span className="rounded-md px-2 py-0.5 text-xs font-bold bg-amber-500 text-black">
-                                            One-Time
-                                        </span>
-                                    )}
-                                    {planConfig.badge && (
-                                        <span className={cn(
-                                            "rounded-md px-2 py-0.5 text-xs font-bold",
-                                            planConfig.badgeStyle
-                                        )}>
-                                            {planConfig.badge}
-                                        </span>
-                                    )}
+                                    {isOneTime && <Pill>One-time</Pill>}
+                                    {planConfig.badge && <Pill tone="success">{planConfig.badge}</Pill>}
                                 </div>
-                                <p className={cn(
-                                    "mt-1 text-3xl font-mono font-medium tabular-nums",
-                                    selectedTab === "buster" ? "text-amber-700 dark:text-amber-400"
-                                    : selectedTab === "sentinel" ? "text-emerald-600 dark:text-emerald-400"
-                                    : "text-foreground"
-                                )}>
-                                    {planConfig.price}
-                                    <span className="text-base text-foreground/55 ml-1">
-                                        {planConfig.period}
+                                <p className="flex items-baseline gap-1.5">
+                                    <span className="text-5xl font-semibold tracking-tight tabular-nums text-foreground">
+                                        {planConfig.price}
                                     </span>
+                                    <span className="text-base text-foreground/50">{planConfig.period}</span>
                                 </p>
-                                <p className="mt-1 text-xs text-foreground/50">{planConfig.note} · {planConfig.description}</p>
+                                <p className="text-sm leading-relaxed text-foreground/60">
+                                    {planConfig.note} · {planConfig.description}
+                                </p>
                             </div>
-
-                            <div className="h-px bg-foreground/5" />
-
-                            <div className="space-y-2">
-                                <p className="text-xs font-medium text-foreground/35">
+                            <div className="border-t border-border p-6 sm:p-8">
+                                <p className="mb-4 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">
                                     What you get
                                 </p>
-                                <ul className="space-y-2">
+                                <ul className="space-y-3">
                                     {planConfig.features.map((f) => (
-                                        <li key={f} className="flex items-start gap-2 text-xs text-foreground/60">
-                                            <Check className={cn(
-                                                "h-3.5 w-3.5 shrink-0 mt-0.5",
-                                                selectedTab === "buster" ? "text-amber-700 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"
-                                            )} />
+                                        <li key={f} className="flex items-start gap-3 text-sm text-foreground/75">
+                                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                                             {f}
                                         </li>
                                     ))}
                                 </ul>
                             </div>
-                        </section>
-
-                        <Testimonials testimonials={TESTIMONIALS} compact />
+                        </Panel>
 
                         {/* Checkout */}
-                        <section className="space-y-3">
-                            <p className="text-sm text-foreground/60">
-                                You&apos;re upgrading to{" "}
-                                <span className="font-medium text-foreground">
-                                    {planConfig.name}
-                                    {" — "}
-                                    {planConfig.price}
-                                    {planConfig.period !== "one-time" ? " " + planConfig.period : "(one-time)"}
-                                </span>
-                                .
-                            </p>
-                            <CheckoutForm plan={selectedTab} />
-                        </section>
+                        <Panel className="self-start">
+                            <div className="space-y-5">
+                                <div className="space-y-1">
+                                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">
+                                        You&apos;re upgrading to
+                                    </p>
+                                    <p className="text-lg font-semibold tracking-tight text-foreground">{planConfig.name}</p>
+                                    <p className="text-sm tabular-nums text-foreground/60">
+                                        {planConfig.price}
+                                        {isOneTime ? " (one-time)" : " " + planConfig.period}
+                                    </p>
+                                </div>
+                                <CheckoutForm plan={selectedTab} />
+                                <div className="flex items-start gap-2.5 border-t border-border pt-4">
+                                    <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground/40" />
+                                    <p className="text-xs leading-relaxed text-foreground/50">
+                                        Payments processed securely by Stripe. GhostSweep never stores your card
+                                        details.{selectedTab !== "buster" && " Cancel anytime."}
+                                    </p>
+                                </div>
+                            </div>
+                        </Panel>
+                    </div>
 
-                        <footer className="text-[11px] text-foreground/35">
-                            Payments processed securely by Stripe. GhostSweep never stores your card
-                            details.{selectedTab !== "buster" && " Cancel anytime."}
-                        </footer>
-                    </>
-                )}
-            </div>
-        </main>
+                    <Testimonials testimonials={TESTIMONIALS} compact />
+                </div>
+            )}
+        </PageShell>
     );
 }

@@ -7,91 +7,63 @@ import type Stripe from "stripe";
 import stripe from "@/lib/stripe";
 import TrackFunnelEvent from "@/components/track-funnel-event";
 import { PAID_PLANS, type PaidPlanId } from "@/lib/plans";
+import { ArrowUpRight, Check, Info, X, type LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { PageShell, Panel, Pill, DetailList, SectionLabel } from "@/components/app/surface";
 
-const SuccessIcon = (
-    <svg width="16" height="14" viewBox="0 0 16 14" fill="none" aria-hidden="true">
-        <path
-            fillRule="evenodd"
-            clipRule="evenodd"
-            d="M15.4695 0.232963C15.8241 0.561287 15.8454 1.1149 15.5171 1.46949L6.14206 11.5945C5.97228 11.7778 5.73221 11.8799 5.48237 11.8748C5.23253 11.8698 4.99677 11.7582 4.83452 11.5681L0.459523 6.44311C0.145767 6.07557 0.18937 5.52327 0.556912 5.20951C0.924454 4.89575 1.47676 4.93936 1.79051 5.3069L5.52658 9.68343L14.233 0.280522C14.5613 -0.0740672 15.1149 -0.0953599 15.4695 0.232963Z"
-            fill="white"
-        />
-    </svg>
-);
+type StatusTone = "success" | "neutral" | "danger";
 
-const ErrorIcon = (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <path
-            fillRule="evenodd"
-            clipRule="evenodd"
-            d="M1.25628 1.25628C1.59799 0.914573 2.15201 0.914573 2.49372 1.25628L8 6.76256L13.5063 1.25628C13.848 0.914573 14.402 0.914573 14.7437 1.25628C15.0854 1.59799 15.0854 2.15201 14.7437 2.49372L9.23744 8L14.7437 13.5063C15.0854 13.848 15.0854 14.402 14.7437 14.7437C14.402 15.0854 13.848 15.0854 13.5063 14.7437L8 9.23744L2.49372 14.7437C2.15201 15.0854 1.59799 15.0854 1.25628 14.7437C0.914573 14.402 0.914573 13.848 1.25628 13.5063L6.76256 8L1.25628 2.49372C0.914573 2.15201 0.914573 1.59799 1.25628 1.25628Z"
-            fill="white"
-        />
-    </svg>
-);
-
-const InfoIcon = (
-    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-        <path
-            fillRule="evenodd"
-            clipRule="evenodd"
-            d="M10 1.5H4C2.61929 1.5 1.5 2.61929 1.5 4V10C1.5 11.3807 2.61929 12.5 4 12.5H10C11.3807 12.5 12.5 11.3807 12.5 10V4C12.5 2.61929 11.3807 1.5 10 1.5ZM4 0C1.79086 0 0 1.79086 0 4V10C0 12.2091 1.79086 14 4 14H10C12.2091 14 14 12.2091 14 10V4C14 1.79086 12.2091 0 10 0H4Z"
-            fill="white"
-        />
-        <path
-            fillRule="evenodd"
-            clipRule="evenodd"
-            d="M5.25 7C5.25 6.58579 5.58579 6.25 6 6.25H7.25C7.66421 6.25 8 6.58579 8 7V10.5C8 10.9142 7.66421 11.25 7.25 11.25C6.83579 11.25 6.5 10.9142 6.5 10.5V7.75H6C5.58579 7.75 5.25 7.41421 5.25 7Z"
-            fill="white"
-        />
-        <path
-            d="M5.75 4C5.75 3.31075 6.31075 2.75 7 2.75C7.68925 2.75 8.25 3.31075 8.25 4C8.25 4.68925 7.68925 5.25 7 5.25C6.31075 5.25 5.75 4.68925 5.75 4Z"
-            fill="white"
-        />
-    </svg>
-);
-
-const STATUS_CONTENT_MAP: Record<
-    string,
-    { title: string; subtitle: string; iconColor: string; icon: React.JSX.Element }
-> = {
+const STATUS_CONTENT_MAP: Record<string, { title: string; subtitle: string; tone: StatusTone; icon: LucideIcon }> = {
     succeeded: {
         title: "You’re all set.",
         subtitle: "Your plan will activate shortly — usually within a few seconds.",
-        iconColor: "#16a34a",
-        icon: SuccessIcon,
+        tone: "success",
+        icon: Check,
     },
     processing: {
         title: "Payment processing…",
         subtitle: "This can take a minute. Your plan will activate once it clears.",
-        iconColor: "#64748b",
-        icon: InfoIcon,
+        tone: "neutral",
+        icon: Info,
     },
     requires_payment_method: {
         title: "Payment failed.",
         subtitle: "Your payment wasn’t successful. Please try again.",
-        iconColor: "#ef4444",
-        icon: ErrorIcon,
+        tone: "danger",
+        icon: X,
     },
     requires_action: {
         title: "Action required.",
         subtitle: "Additional authentication is required to complete payment.",
-        iconColor: "#64748b",
-        icon: InfoIcon,
+        tone: "neutral",
+        icon: Info,
     },
     canceled: {
         title: "Payment canceled.",
         subtitle: "No worries — you can try again anytime.",
-        iconColor: "#ef4444",
-        icon: ErrorIcon,
+        tone: "danger",
+        icon: X,
     },
     default: {
         title: "Something went wrong.",
         subtitle: "Please try again, or contact support if it keeps happening.",
-        iconColor: "#ef4444",
-        icon: ErrorIcon,
+        tone: "danger",
+        icon: X,
     },
 };
+
+const ICON_TONES: Record<StatusTone, string> = {
+    success: "bg-primary text-primary-foreground",
+    neutral: "bg-foreground/[0.06] text-foreground/60",
+    danger: "bg-red-500/10 text-red-600 dark:text-red-400",
+};
+
+const NEXT_STEPS = [
+    "Go to your accounts list and start cleaning up the highest-risk services.",
+    "Tick the accounts you don’t use and send deletion requests: we send them from your inbox and track the replies.",
+    "If your plan doesn’t update in 1–2 minutes, refresh the dashboard.",
+];
 
 function shortId(id: string) {
     if (!id) return "—";
@@ -145,166 +117,145 @@ export default async function SuccessPage({
     const showStripeLink =
         process.env.NODE_ENV !== "production" && Boolean(paymentIntentId);
 
+    const StatusIcon = ui.icon;
+
     return (
-        <main className="min-h-screen bg-background px-4 py-10 text-foreground">
-            {isSuccess && trackedPlan && (
-                <TrackFunnelEvent
-                    onceKey={`purchase:${session.id}`}
-                    event={{
-                        name: "purchase_completed",
-                        props: {
-                            plan: trackedPlan,
-                            value: (session.amount_total ?? 0) / 100,
-                            currency: (session.currency ?? "usd").toUpperCase(),
-                            session_id: session.id,
-                        },
-                    }}
-                />
-            )}
-            <div className="mx-auto w-full max-w-xl space-y-6">
-                {/* Header card */}
-                <div className="rounded-lg border border-foreground/10 bg-card p-6">
-                    <div className="flex items-start gap-3">
-                        <div
-                            className="flex h-11 w-11 items-center justify-center rounded-full"
-                            style={{ backgroundColor: ui.iconColor }}
-                        >
-                            {ui.icon}
-                        </div>
+        <PageShell narrow>
+            <div className="mx-auto max-w-2xl space-y-8">
+                {isSuccess && trackedPlan && (
+                    <TrackFunnelEvent
+                        onceKey={`purchase:${session.id}`}
+                        event={{
+                            name: "purchase_completed",
+                            props: {
+                                plan: trackedPlan,
+                                value: (session.amount_total ?? 0) / 100,
+                                currency: (session.currency ?? "usd").toUpperCase(),
+                                session_id: session.id,
+                            },
+                        }}
+                    />
+                )}
 
-                        <div className="flex-1">
-                            <h1 className="text-xl font-medium text-foreground">{ui.title}</h1>
-                            <p className="mt-1 text-sm text-foreground/60">{ui.subtitle}</p>
-
-                            <p className="mt-3 text-sm text-foreground/60">
-                                {customerEmail ? (
-                                    <>
-                                        Receipt will be sent to{" "}
-                                        <span className="font-normal text-foreground">{customerEmail}</span>.
-                                    </>
-                                ) : (
-                                    <>Receipt will be sent to the email used at checkout.</>
-                                )}
-                            </p>
-                        </div>
+                {/* Status */}
+                <header className="flex flex-col items-center pt-6 text-center sm:pt-10">
+                    <div className={cn("flex h-14 w-14 items-center justify-center rounded-full", ICON_TONES[ui.tone])}>
+                        <StatusIcon className="h-6 w-6" strokeWidth={2.25} aria-hidden />
                     </div>
+                    <h1 className="mt-6 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{ui.title}</h1>
+                    <p className="mt-2 max-w-md text-base text-foreground/60">{ui.subtitle}</p>
+                    <p className="mt-4 text-sm text-foreground/50">
+                        {customerEmail ? (
+                            <>
+                                Receipt will be sent to{" "}
+                                <span className="font-medium text-foreground/80">{customerEmail}</span>.
+                            </>
+                        ) : (
+                            <>Receipt will be sent to the email used at checkout.</>
+                        )}
+                    </p>
+                </header>
 
-                    {/* What to do next */}
-                    {(isSuccess || isProcessing) && (
-                        <div className="mt-5 rounded-lg border border-foreground/10 bg-card p-4">
-                            <p className="text-xs font-medium text-foreground/55">What to do next</p>
-                            <ul className="mt-3 space-y-2 text-xs text-foreground/60">
-                                <li className="flex items-start gap-2">
-                                    <span className="mt-0.5 inline-block h-1.5 w-1.5 rounded-full bg-emerald-400/80" />
-                                    Go to your accounts list and start cleaning up the highest-risk services.
-                                </li>
-                                <li className="flex items-start gap-2">
-                                    <span className="mt-0.5 inline-block h-1.5 w-1.5 rounded-full bg-emerald-400/80" />
-                                    Tick the accounts you don&apos;t use and send deletion requests: we send them from your inbox and track the replies.
-                                </li>
-                                <li className="flex items-start gap-2">
-                                    <span className="mt-0.5 inline-block h-1.5 w-1.5 rounded-full bg-emerald-400/80" />
-                                    If your plan doesn’t update in 1–2 minutes, refresh the dashboard.
-                                </li>
-                            </ul>
-                        </div>
-                    )}
+                {/* CTAs */}
+                <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+                    <Button asChild size="lg" className="sm:min-w-44">
+                        <Link href="/dashboard">Go to dashboard</Link>
+                    </Button>
+                    <Button asChild size="lg" variant="outline" className="sm:min-w-44">
+                        <Link href="/dashboard/accounts">View accounts</Link>
+                    </Button>
+                </div>
 
-                    {/* Unlocks */}
-                    {isSuccess && (
-                        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                {isFailure && (
+                    <Panel tone="danger">
+                        <p className="text-sm font-medium text-red-700 dark:text-red-400">Need help?</p>
+                        <p className="mt-1 text-sm text-foreground/65">
+                            If your card was charged but your plan didn’t activate, email support with the session ID below.
+                        </p>
+                    </Panel>
+                )}
+
+                {/* What to do next */}
+                {(isSuccess || isProcessing) && (
+                    <Panel title="What to do next" flush>
+                        <ol className="divide-y divide-border">
+                            {NEXT_STEPS.map((step, i) => (
+                                <li key={step} className="flex items-start gap-4 px-5 py-4 sm:px-6">
+                                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-foreground/[0.05] text-xs font-medium tabular-nums text-foreground/60">
+                                        {i + 1}
+                                    </span>
+                                    <span className="text-sm leading-relaxed text-foreground/75">{step}</span>
+                                </li>
+                            ))}
+                        </ol>
+                    </Panel>
+                )}
+
+                {/* Unlocks */}
+                {isSuccess && (
+                    <Panel title={trackedPlan ? `Included with ${PAID_PLANS[trackedPlan].name}` : "Now unlocked"}>
+                        <ul className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
                             {(trackedPlan
                                 ? PAID_PLANS[trackedPlan].features
                                 : ["Full account list", "Every gift card & code unlocked", "Deletion request tracking", "Downloadable PDF privacy report"]
                             ).map((t) => (
-                                <div
-                                    key={t}
-                                    className="rounded-lg border border-foreground/10 bg-card px-3 py-2 text-xs text-foreground/70"
-                                >
+                                <li key={t} className="flex items-start gap-2.5 text-sm text-foreground/75">
+                                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                                     {t}
-                                </div>
+                                </li>
                             ))}
-                        </div>
-                    )}
+                        </ul>
+                    </Panel>
+                )}
 
-                    {/* CTAs */}
-                    <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-                        <Link
-                            href="/dashboard"
-                            className="inline-flex w-full items-center justify-center rounded-md bg-foreground px-3 py-2 text-sm font-normal text-background hover:bg-foreground/90"
-                        >
-                            Go to dashboard
-                        </Link>
-
-                        <Link
-                            href="/dashboard/accounts"
-                            className="inline-flex w-full items-center justify-center rounded-md border border-foreground/10 bg-card px-3 py-2 text-sm text-foreground hover:border-foreground/20 hover:bg-foreground/[0.03]"
-                        >
-                            View accounts
-                        </Link>
-                    </div>
-
-                    <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                        <Link
-                            href="/dashboard/billing"
-                            className="inline-flex w-full items-center justify-center rounded-md border border-foreground/10 bg-card px-3 py-2 text-sm text-foreground hover:border-foreground/20 hover:bg-foreground/[0.03]"
-                        >
-                            Manage billing
-                        </Link>
-
-                        <a
-                            href="mailto:support@ghostsweep.com"
-                            className="inline-flex w-full items-center justify-center rounded-md border border-foreground/10 bg-card px-3 py-2 text-sm text-emerald-600 dark:text-emerald-400 hover:border-foreground/20 hover:bg-foreground/[0.03]"
-                        >
-                            Contact support
-                        </a>
-                    </div>
-
-                    {isFailure && (
-                        <div className="mt-4 rounded-lg border border-red-500/20 bg-red-500/10 p-4">
-                            <p className="text-sm font-normal text-red-700 dark:text-red-300">Need help?</p>
-                            <p className="mt-1 text-xs text-red-700/70 dark:text-red-300/70">
-                                If your card was charged but your plan didn’t activate, email support with the session ID below.
-                            </p>
-                        </div>
-                    )}
-                </div>
-
-                {/* Details card */}
-                <div className="rounded-lg border border-foreground/10 bg-card p-5">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs text-foreground/55">Status</span>
-                        <span className="rounded-md border border-foreground/10 bg-card px-2 py-0.5 text-[12px] text-foreground/70">
-                            {piStatus}
-                        </span>
-                    </div>
-
-                    <div className="mt-3 grid gap-2 text-xs">
-                        <div className="flex items-center justify-between rounded-lg border border-foreground/10 bg-card px-3 py-2">
-                            <span className="text-foreground/60">Checkout session</span>
-                            <span className="font-mono text-foreground/80">{shortId(session.id)}</span>
-                        </div>
-
-                        {paymentIntentId ? (
-                            <div className="flex items-center justify-between rounded-lg border border-foreground/10 bg-card px-3 py-2">
-                                <span className="text-foreground/60">Payment Intent</span>
-                                <span className="font-mono text-foreground/80">{shortId(paymentIntentId)}</span>
+                {/* Details */}
+                <section className="space-y-3">
+                    <SectionLabel>Payment details</SectionLabel>
+                    <Panel flush>
+                        <DetailList
+                            items={[
+                                {
+                                    label: "Status",
+                                    value: <Pill tone={ui.tone === "success" ? "success" : ui.tone === "danger" ? "danger" : "neutral"}>{piStatus}</Pill>,
+                                },
+                                {
+                                    label: "Checkout session",
+                                    value: <span className="font-mono text-xs text-foreground/80">{shortId(session.id)}</span>,
+                                },
+                                ...(paymentIntentId
+                                    ? [
+                                          {
+                                              label: "Payment Intent",
+                                              value: <span className="font-mono text-xs text-foreground/80">{shortId(paymentIntentId)}</span>,
+                                          },
+                                      ]
+                                    : []),
+                            ]}
+                        />
+                        {showStripeLink ? (
+                            <div className="border-t border-border px-5 py-3 sm:px-6">
+                                <a
+                                    href={`https://dashboard.stripe.com/payments/${paymentIntentId}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline underline-offset-4"
+                                >
+                                    View in Stripe Dashboard <ArrowUpRight className="h-3.5 w-3.5" />
+                                </a>
                             </div>
                         ) : null}
-                    </div>
+                    </Panel>
+                </section>
 
-                    {showStripeLink ? (
-                        <a
-                            href={`https://dashboard.stripe.com/payments/${paymentIntentId}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-md border border-foreground/10 bg-card px-3 py-2 text-sm text-blue-600 dark:text-blue-400 hover:border-foreground/20 hover:bg-foreground/[0.03]"
-                        >
-                            View in Stripe Dashboard <span className="text-blue-800/70 dark:text-blue-200/70">↗</span>
-                        </a>
-                    ) : null}
+                <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm">
+                    <Link href="/dashboard/billing" className="text-foreground/60 hover:text-foreground">
+                        Manage billing
+                    </Link>
+                    <a href="mailto:support@ghostsweep.com" className="text-foreground/60 hover:text-foreground">
+                        Contact support
+                    </a>
                 </div>
             </div>
-        </main>
+        </PageShell>
     );
 }

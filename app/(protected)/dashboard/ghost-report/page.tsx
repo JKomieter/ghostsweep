@@ -5,10 +5,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, CalendarClock, CheckCircle2, Ghost, Gift, TrendingUp, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, Ghost, Gift, TrendingUp, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { PageShell, PageHeader, Panel, EmptyState } from "@/components/app/surface";
 import { isQuietMonth, nextReportDate, reportMonth, type GhostReport } from "@/lib/ghost-report";
 import { usePaywall, UpgradeRequiredError, throwIfUpgradeRequired } from "../_components/upgrade_paywall";
 
@@ -43,47 +44,70 @@ export default function GhostReportPage() {
     const report = reports.find((r) => r.id === selected) ?? reports[0];
 
     return (
-        <main className="min-h-screen bg-background p-4 md:p-10">
-            <div className="container mx-auto max-w-4xl space-y-6">
-                <header>
-                    <h1 className="text-2xl font-medium text-foreground">Ghost report</h1>
-                    <p className="mt-1 text-sm text-foreground/60">Once a month, everything that changed in your digital footprint.</p>
-                </header>
+        <PageShell narrow>
+            <PageHeader
+                eyebrow="Monthly report"
+                title="Ghost report"
+                description="Once a month, everything that changed in your digital footprint."
+            />
 
-                {status === "pending" ? (
-                    <Skeleton className="h-64 w-full" />
-                ) : error instanceof UpgradeRequiredError ? (
-                    <section className="rounded-lg border border-foreground/10 bg-card p-6 md:p-8">
-                        <h2 className="text-lg font-medium text-foreground">Your footprint changes every month. Pro keeps track.</h2>
-                        <p className="mt-1 text-sm text-foreground/60">
+            {status === "pending" ? (
+                <div className="space-y-4">
+                    <Skeleton className="h-48 w-full rounded-xl" />
+                    <Skeleton className="h-32 w-full rounded-xl" />
+                </div>
+            ) : error instanceof UpgradeRequiredError ? (
+                <Panel flush>
+                    <div className="space-y-2 p-6 sm:p-8">
+                        <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Pro</p>
+                        <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+                            Your footprint changes every month. Pro keeps track.
+                        </h2>
+                        <p className="max-w-xl text-base text-foreground/60">
                             On the 1st of each month, Pro sends your ghost report by email and keeps it here:
                         </p>
-                        <ul className="mt-4 space-y-2 text-sm">
-                            {COVERS.map(({ icon: Icon, text }) => (
-                                <li key={text} className="flex items-center gap-2 text-foreground/80">
-                                    <Icon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> {text}
-                                </li>
-                            ))}
-                        </ul>
-                        <Button className="mt-6" onClick={() => openPaywall("ghost_report")}>Get Pro</Button>
-                    </section>
-                ) : status === "error" ? (
-                    <p className="text-sm text-red-600 dark:text-red-400">{(error as Error).message}</p>
-                ) : !report ? (
-                    <section className="rounded-lg border border-foreground/10 bg-card p-6 md:p-8">
-                        <CalendarClock className="h-5 w-5 text-foreground/50" />
-                        <h2 className="mt-3 text-lg font-medium text-foreground">
-                            Your first ghost report arrives{" "}
-                            {nextReportDate().toLocaleDateString(undefined, { month: "long", day: "numeric", timeZone: "UTC" })}
-                        </h2>
-                        <p className="mt-1 text-sm text-foreground/60">
-                            It covers this month: new accounts, breaches, price rises, expiring gift cards and confirmed deletions. We&apos;ll email it too.
-                        </p>
-                    </section>
-                ) : (
-                    <>
-                        {reports.length > 1 && (
-                            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Month">
+                    </div>
+                    <ul className="divide-y divide-border border-t border-border">
+                        {COVERS.map(({ icon: Icon, text }) => (
+                            <li key={text} className="flex items-center gap-3 px-6 py-3.5 text-sm text-foreground/80 sm:px-8">
+                                <Icon className="h-4 w-4 shrink-0 text-primary" /> {text}
+                            </li>
+                        ))}
+                    </ul>
+                    <div className="border-t border-border p-6 sm:px-8">
+                        <Button size="lg" onClick={() => openPaywall("ghost_report")}>Get Pro</Button>
+                    </div>
+                </Panel>
+            ) : status === "error" ? (
+                <Panel>
+                    <EmptyState
+                        icon={<AlertTriangle className="h-5 w-5" />}
+                        title="Something went wrong"
+                        body={(error as Error).message}
+                    />
+                </Panel>
+            ) : !report ? (
+                <Panel>
+                    <EmptyState
+                        icon={<CalendarClock className="h-5 w-5" />}
+                        title={
+                            <>
+                                Your first ghost report arrives{" "}
+                                {nextReportDate().toLocaleDateString(undefined, { month: "long", day: "numeric", timeZone: "UTC" })}
+                            </>
+                        }
+                        body="It covers this month: new accounts, breaches, price rises, expiring gift cards and confirmed deletions. We'll email it too."
+                    />
+                </Panel>
+            ) : (
+                <div className="space-y-6">
+                    {reports.length > 1 && (
+                        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+                            <div
+                                className="inline-flex gap-1 rounded-xl border border-border bg-muted/40 p-1"
+                                role="tablist"
+                                aria-label="Month"
+                            >
                                 {reports.map((r) => (
                                     <button
                                         key={r.id}
@@ -92,22 +116,23 @@ export default function GhostReportPage() {
                                         aria-selected={r.id === report.id}
                                         onClick={() => setSelected(r.id)}
                                         className={cn(
-                                            "rounded-md border px-3 py-1 text-xs transition-colors",
+                                            "whitespace-nowrap rounded-lg px-3.5 py-1.5 text-sm transition-colors",
+                                            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                                             r.id === report.id
-                                                ? "border-foreground bg-foreground text-background"
-                                                : "border-foreground/15 text-foreground/60 hover:text-foreground",
+                                                ? "bg-card font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-border"
+                                                : "text-foreground/55 hover:text-foreground",
                                         )}
                                     >
                                         {reportMonth(r.period_start)}
                                     </button>
                                 ))}
                             </div>
-                        )}
-                        <ReportView report={report} />
-                    </>
-                )}
-            </div>
-        </main>
+                        </div>
+                    )}
+                    <ReportView report={report} />
+                </div>
+            )}
+        </PageShell>
     );
 }
 
@@ -115,39 +140,60 @@ function ReportView({ report }: { report: GhostReport }) {
     const d = report.data;
     if (isQuietMonth(d)) {
         return (
-            <section className="rounded-lg border border-foreground/10 bg-card p-6">
-                <h2 className="text-lg font-medium text-foreground">{reportMonth(report.period_start)}: a quiet month</h2>
-                <p className="mt-1 text-sm text-foreground/60">No new accounts, breaches, price rises or expiring gift cards. Nothing to do.</p>
-            </section>
+            <Panel>
+                <EmptyState
+                    icon={<CheckCircle2 className="h-5 w-5" />}
+                    title={`${reportMonth(report.period_start)}: a quiet month`}
+                    body="No new accounts, breaches, price rises or expiring gift cards. Nothing to do."
+                />
+            </Panel>
         );
     }
 
     const stats = [
-        { label: "new accounts", value: d.newAccounts.count },
-        { label: "new breaches", value: d.newBreaches.length },
-        { label: "price rises", value: d.priceIncreases.length },
-        { label: "deletions confirmed", value: d.deletionsConfirmed.length },
+        { label: "New accounts", value: d.newAccounts.count },
+        { label: "New breaches", value: d.newBreaches.length, tone: "text-red-600 dark:text-red-400" },
+        { label: "Price rises", value: d.priceIncreases.length, tone: "text-amber-700 dark:text-amber-400" },
+        { label: "Deletions confirmed", value: d.deletionsConfirmed.length, tone: "text-primary" },
     ];
 
     return (
-        <div className="space-y-4">
-            <section className="rounded-lg border border-foreground/10 bg-card p-6">
-                <h2 className="text-lg font-medium text-foreground">{reportMonth(report.period_start)}</h2>
-                <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="space-y-6">
+            <Panel flush>
+                <div className="px-6 pt-6 pb-5 sm:px-8 sm:pt-8">
+                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Report for</p>
+                    <h2 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">{reportMonth(report.period_start)}</h2>
+                </div>
+                {/* gap-px over the border colour draws the hairlines between cells */}
+                <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-4">
                     {stats.map((s) => (
-                        <div key={s.label}>
-                            <div className="font-mono text-2xl tabular-nums text-foreground">{s.value}</div>
-                            <div className="text-xs text-foreground/55">{s.label}</div>
+                        <div key={s.label} className="flex flex-col gap-3 bg-card p-5 sm:p-6">
+                            <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">{s.label}</span>
+                            <span
+                                className={cn(
+                                    "text-3xl font-semibold tracking-tight tabular-nums",
+                                    s.tone && s.value > 0 ? s.tone : "text-foreground",
+                                )}
+                            >
+                                {s.value}
+                            </span>
                         </div>
                     ))}
                 </div>
                 {d.foundCents > 0 && (
-                    <p className="mt-4 text-sm text-emerald-700 dark:text-emerald-400">
-                        {money(d.foundCents)} in gift cards, credits and refunds found.{" "}
-                        <Link href="/dashboard/value-recovery" className="underline underline-offset-2">Claim it</Link>
-                    </p>
+                    <div className="flex flex-col gap-2 border-t border-border bg-primary/[0.04] px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+                        <p className="text-sm text-foreground/80">
+                            <span className="font-semibold tabular-nums text-foreground">{money(d.foundCents)}</span> in gift cards, credits and refunds found.
+                        </p>
+                        <Link
+                            href="/dashboard/value-recovery"
+                            className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline underline-offset-4"
+                        >
+                            Claim it <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                    </div>
                 )}
-            </section>
+            </Panel>
 
             {d.newBreaches.length > 0 && (
                 <Section icon={AlertTriangle} title="New breaches" tone="text-red-600 dark:text-red-400" action={{ href: "/dashboard/accounts?status=breached", label: "See breached accounts" }}>
@@ -158,7 +204,7 @@ function ReportView({ report }: { report: GhostReport }) {
             )}
 
             {d.priceIncreases.length > 0 && (
-                <Section icon={TrendingUp} title="Price rises" tone="text-amber-600 dark:text-amber-400" action={{ href: "/dashboard/subscriptions", label: "Review subscriptions" }}>
+                <Section icon={TrendingUp} title="Price rises" tone="text-amber-700 dark:text-amber-400" action={{ href: "/dashboard/subscriptions", label: "Review subscriptions" }}>
                     {d.priceIncreases.map((p, i) => (
                         <Row
                             key={i}
@@ -170,7 +216,7 @@ function ReportView({ report }: { report: GhostReport }) {
             )}
 
             {d.expiringSoon.length > 0 && (
-                <Section icon={Gift} title="Expiring soon" tone="text-emerald-600 dark:text-emerald-400" action={{ href: "/dashboard/value-recovery", label: "Use them" }}>
+                <Section icon={Gift} title="Expiring soon" tone="text-primary" action={{ href: "/dashboard/value-recovery", label: "Use them" }}>
                     {d.expiringSoon.map((g, i) => (
                         <Row key={i} left={g.service} right={`${g.cents ? money(g.cents) + " · " : ""}expires ${day(g.date)}`} />
                     ))}
@@ -179,7 +225,7 @@ function ReportView({ report }: { report: GhostReport }) {
 
             {d.newAccounts.count > 0 && (
                 <Section icon={Ghost} title={`${d.newAccounts.count} new account${d.newAccounts.count === 1 ? "" : "s"}`} action={{ href: "/dashboard/accounts", label: "See accounts" }}>
-                    <p className="text-sm text-foreground/75">
+                    <p className="px-5 py-4 text-sm leading-relaxed text-foreground/75 sm:px-6">
                         {d.newAccounts.names.join(", ")}
                         {d.newAccounts.count > d.newAccounts.names.length && ` and ${d.newAccounts.count - d.newAccounts.names.length} more`}
                     </p>
@@ -189,8 +235,8 @@ function ReportView({ report }: { report: GhostReport }) {
             {(d.deletionsConfirmed.length > 0 || d.deletionsSent > 0) && (
                 <Section icon={Trash2} title="Deletions" action={{ href: "/dashboard/accounts?tab=deletions", label: "See requests" }}>
                     {d.deletionsSent > 0 && (
-                        <p className="text-sm text-foreground/75">
-                            {d.deletionsSent} deletion request{d.deletionsSent === 1 ? "" : "s"} sent.
+                        <p className="px-5 py-3.5 text-sm text-foreground/75 sm:px-6">
+                            <span className="tabular-nums">{d.deletionsSent}</span> deletion request{d.deletionsSent === 1 ? "" : "s"} sent.
                         </p>
                     )}
                     {d.deletionsConfirmed.map((c, i) => (
@@ -216,27 +262,36 @@ function Section({
     children: React.ReactNode;
 }) {
     return (
-        <section className="rounded-lg border border-foreground/10 bg-card p-5">
-            <div className="mb-3 flex items-center justify-between gap-3">
-                <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
-                    <Icon className={cn("h-4 w-4", tone ?? "text-foreground/60")} /> {title}
-                </h3>
-                {action && (
-                    <Link href={action.href} className="text-xs text-foreground/60 underline-offset-2 hover:underline">
-                        {action.label} →
+        <Panel
+            flush
+            title={
+                <span className="flex items-center gap-2">
+                    <Icon className={cn("h-4 w-4", tone ?? "text-foreground/50")} /> {title}
+                </span>
+            }
+            action={
+                action && (
+                    <Link
+                        href={action.href}
+                        className="inline-flex items-center gap-1 text-sm text-foreground/60 transition-colors hover:text-foreground"
+                    >
+                        <span className="hidden sm:inline">{action.label}</span>
+                        <span className="sm:hidden">View</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
-                )}
-            </div>
-            <div className="space-y-1.5">{children}</div>
-        </section>
+                )
+            }
+        >
+            <div className="divide-y divide-border">{children}</div>
+        </Panel>
     );
 }
 
 function Row({ left, right }: { left: string; right: string }) {
     return (
-        <div className="flex justify-between gap-4 text-sm">
-            <span className="truncate text-foreground">{left}</span>
-            <span className="shrink-0 text-right text-foreground/60">{right}</span>
+        <div className="flex items-center justify-between gap-4 px-5 py-3.5 text-sm sm:px-6">
+            <span className="min-w-0 truncate font-medium text-foreground">{left}</span>
+            <span className="shrink-0 text-right tabular-nums text-foreground/55">{right}</span>
         </div>
     );
 }
