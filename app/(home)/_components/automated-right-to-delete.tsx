@@ -1,10 +1,9 @@
 "use client";
 
 import { PAID_PLANS } from "@/lib/plans";
-import { useState, useEffect } from "react";
-import { Mail, Zap, CheckCircle, Clock } from "lucide-react";
+import { Check, Clock, Minus } from "lucide-react";
 
-type RequestStatus = "idle" | "pending" | "success" | "error";
+type RequestStatus = "queued" | "pending" | "sent";
 
 interface DeletionRequest {
   broker: string;
@@ -12,240 +11,179 @@ interface DeletionRequest {
   timestamp?: string;
 }
 
+// An illustration of the tracker, not live data: requests are sent by the user from their own inbox
+const EXAMPLE_REQUESTS: DeletionRequest[] = [
+  { broker: "Acxiom", status: "sent", timestamp: "2 min ago" },
+  { broker: "Spokeo", status: "sent", timestamp: "1 min ago" },
+  { broker: "Whitepages", status: "pending" },
+  { broker: "CoreLogic", status: "pending" },
+  { broker: "MyLife", status: "queued" },
+  { broker: "People Data Labs", status: "queued" },
+];
+
+const TOP_BROKERS = [
+  "Acxiom",
+  "Spokeo",
+  "Whitepages",
+  "CoreLogic",
+  "MyLife",
+  "People Data Labs",
+  "Epsilon",
+  "Experian",
+];
+
+const STATUS: Record<RequestStatus, { label: string; className: string }> = {
+  sent: { label: "Sent", className: "bg-primary/[0.08] text-primary ring-primary/20" },
+  pending: { label: "In progress", className: "bg-amber-500/10 text-amber-800 ring-amber-500/25 dark:text-amber-400" },
+  queued: { label: "Queued", className: "bg-foreground/[0.04] text-foreground/65 ring-foreground/10" },
+};
+
+const STEPS = [
+  {
+    title: "Map your identity",
+    body: "We verify your name, email, address, and phone number to create an accurate identity profile for deletion requests.",
+  },
+  {
+    title: "Generate CCPA emails",
+    body: "We automatically generate legally compliant CCPA/CPRA \u201cRequest to Delete\u201d emails for 100+ US brokers.",
+  },
+  {
+    title: "Send it yourself",
+    body: "Open each drafted email in your inbox and send it yourself. We give you the contact address and deletion link for every service.",
+  },
+];
+
+const PANEL = "rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
+const EYEBROW = "text-xs font-medium uppercase tracking-[0.12em] text-foreground/50";
+
 export function AutomatedRightToDelete() {
-  const [requests, setRequests] = useState<DeletionRequest[]>([
-    { broker: "Acxiom", status: "success", timestamp: "2 min ago" },
-    { broker: "Spokeo", status: "success", timestamp: "1 min ago" },
-    { broker: "Whitepages", status: "pending" },
-    { broker: "CoreLogic", status: "pending" },
-    { broker: "MyLife", status: "idle" },
-    { broker: "People Data Labs", status: "idle" },
-  ]);
-
-  const topBrokers = [
-    "Acxiom",
-    "Spokeo",
-    "Whitepages",
-    "CoreLogic",
-    "MyLife",
-    "People Data Labs",
-    "Epsilon",
-    "Experian",
-  ];
-
-  useEffect(() => {
-    // Simulate automatic progression of deletion requests
-    const interval = setInterval(() => {
-      setRequests((prev) =>
-        prev.map((req) => {
-          if (req.status === "idle") {
-            return { ...req, status: "pending" };
-          } else if (
-            req.status === "pending" &&
-            Math.random() > 0.3
-          ) {
-            return {
-              ...req,
-              status: "success",
-              timestamp: "just now",
-            };
-          }
-          return req;
-        })
-      );
-    }, 2000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  const successCount = requests.filter((r) => r.status === "success").length;
+  const requests = EXAMPLE_REQUESTS;
+  const successCount = requests.filter((r) => r.status === "sent").length;
   const pendingCount = requests.filter((r) => r.status === "pending").length;
   const totalCount = requests.length;
+  const pct = Math.round((successCount / totalCount) * 100);
 
   return (
-    <section className="space-y-8">
-      <div className="space-y-3 text-center">
-        <div className="inline-flex items-center gap-2 rounded-md border border-foreground/10 bg-foreground/5 px-3 py-1.5 text-[11px] font-medium text-foreground/75">
-          <Zap className="h-3 w-3 text-muted-foreground" />
-          Right-to-delete workflow
-        </div>
-        <h2 className="text-2xl sm:text-3xl font-semibold text-foreground">
+    <section className="space-y-10">
+      <div className="mx-auto max-w-2xl space-y-3 text-center">
+        <p className={EYEBROW}>Right-to-delete workflow</p>
+        <h2 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
           Deletion templates, without the chaos
         </h2>
-        <p className="mx-auto max-w-xl text-sm text-muted-foreground">
+        <p className="mx-auto max-w-xl text-base leading-relaxed text-foreground/60">
           We prepare CCPA/CPRA-compliant drafts for US data brokers. You review, approve, and send from your own inbox.
         </p>
       </div>
 
-      {/* Live Progress Section */}
-      <div className="rounded-2xl border border-foreground/10 bg-background p-6 space-y-6">
-        <h3 className="font-semibold text-foreground flex items-center gap-2">
-          <Zap className="h-5 w-5 text-green-600 dark:text-green-400" />
-          Live Progress
-        </h3>
+      {/* Example tracker */}
+      <section className={`${PANEL} overflow-hidden`} aria-labelledby="rtd-tracker">
+        <header className="flex items-center justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
+          <h3 id="rtd-tracker" className="text-[15px] font-semibold text-foreground">
+            Request tracker
+          </h3>
+          <span className="rounded-full bg-foreground/[0.04] px-2.5 py-0.5 text-xs font-medium text-foreground/60 ring-1 ring-inset ring-foreground/10">
+            Example
+          </span>
+        </header>
 
-        {/* Progress Stats */}
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-lg border border-foreground/10 bg-foreground/5 p-4">
-            <p className="text-xl font-semibold text-emerald-700 dark:text-emerald-300">{successCount}</p>
-            <p className="text-xs text-muted-foreground mt-1">Requests sent</p>
-          </div>
-          <div className="rounded-lg border border-foreground/10 bg-foreground/5 p-4">
-            <p className="text-xl font-semibold text-amber-800 dark:text-amber-200">{pendingCount}</p>
-            <p className="text-xs text-muted-foreground mt-1">In progress</p>
-          </div>
-          <div className="rounded-lg border border-foreground/10 bg-foreground/5 p-4">
-            <p className="text-xl font-semibold text-foreground">{totalCount}</p>
-            <p className="text-xs text-muted-foreground mt-1">Total brokers</p>
-          </div>
-        </div>
-
-        {/* Progress Bar */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">Overall completion</span>
-            <span className="text-foreground font-semibold">
-              {Math.round((successCount / totalCount) * 100)}%
-            </span>
-          </div>
-          <div className="bg-foreground/5 rounded-full h-2.5 overflow-hidden">
-            <div
-              className="h-full bg-primary transition-all duration-500"
-              style={{ width: `${(successCount / totalCount) * 100}%` }}
-            />
-          </div>
-        </div>
-
-        {/* Request List */}
-        <div className="space-y-2 max-h-96 overflow-y-auto">
-          {requests.map((request) => (
-            <div
-              key={request.broker}
-              className="flex items-center justify-between rounded-lg border border-foreground/10 bg-foreground/2 p-3 hover:bg-foreground/5 transition"
-            >
-              <div className="flex items-center gap-3 flex-1 min-w-0">
-                {request.status === "success" && (
-                  <CheckCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                )}
-                {request.status === "pending" && (
-                  <div className="h-4 w-4 rounded-full border-2 border-yellow-400 border-t-transparent animate-spin shrink-0" />
-                )}
-                {request.status === "idle" && (
-                  <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
-                )}
-
-                <span className="text-sm text-foreground truncate">
-                  {request.broker}
-                </span>
-              </div>
-
-              <div className="text-right">
-                <span
-                  className={`text-xs font-medium ${
-                    request.status === "success"
-                      ? "text-emerald-700 dark:text-emerald-300"
-                      : request.status === "pending"
-                        ? "text-amber-800 dark:text-amber-200"
-                        : "text-muted-foreground"
-                  }`}
-                >
-                  {request.status === "success" && "Sent"}
-                  {request.status === "pending" && "In progress"}
-                  {request.status === "idle" && "Queued"}
-                </span>
-                {request.timestamp && (
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {request.timestamp}
-                  </p>
-                )}
-              </div>
+        <div className="grid grid-cols-3 gap-px border-b border-border bg-border">
+          {[
+            { label: "Sent", value: successCount, tone: "text-primary" },
+            { label: "In progress", value: pendingCount, tone: "text-amber-700 dark:text-amber-400" },
+            { label: "Brokers", value: totalCount, tone: "text-foreground" },
+          ].map((s) => (
+            <div key={s.label} className="space-y-3 bg-card p-4 sm:p-6">
+              <p className={EYEBROW}>{s.label}</p>
+              <p className={`text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl ${s.tone}`}>{s.value}</p>
             </div>
           ))}
         </div>
-      </div>
 
-      {/* How It Works */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-foreground/10 bg-background p-5 space-y-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full border border-foreground/15 text-xs text-foreground/85">
-            1
+        <div className="space-y-2 border-b border-border px-5 py-4 sm:px-6">
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-foreground/55">Overall completion</span>
+            <span className="font-medium tabular-nums text-foreground">{pct}%</span>
           </div>
-          <h3 className="font-semibold text-foreground text-sm">Map Your Identity</h3>
-          <p className="text-xs text-muted-foreground">
-            We verify your name, email, address, and phone number to create an
-            accurate identity profile for deletion requests.
-          </p>
+          <div className="h-1 overflow-hidden rounded-full bg-foreground/[0.07]">
+            <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+          </div>
         </div>
 
-        <div className="rounded-xl border border-foreground/10 bg-background p-5 space-y-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full border border-foreground/15 text-xs text-foreground/85">
-            2
-          </div>
-          <h3 className="font-semibold text-foreground text-sm">
-            Generate CCPA Emails
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            We automatically generate legally-compliant CCPA/CPRA &quot;Request to
-            Delete&quot; emails for 100+ US brokers.
-          </p>
-        </div>
+        <ul className="divide-y divide-border">
+          {requests.map((request) => {
+            const Icon = request.status === "sent" ? Check : request.status === "pending" ? Clock : Minus;
+            return (
+              <li key={request.broker} className="flex items-center gap-3 px-5 py-3.5 sm:px-6">
+                <Icon
+                  className={`h-4 w-4 shrink-0 ${request.status === "sent" ? "text-primary" : "text-foreground/35"}`}
+                  aria-hidden
+                />
+                <span className="min-w-0 flex-1 truncate text-[15px] text-foreground">{request.broker}</span>
+                {request.timestamp && (
+                  <span className="hidden text-[13px] text-foreground/45 sm:inline">{request.timestamp}</span>
+                )}
+                <span
+                  className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${STATUS[request.status].className}`}
+                >
+                  {STATUS[request.status].label}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
-        <div className="rounded-xl border border-foreground/10 bg-background p-5 space-y-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full border border-foreground/15 text-xs text-foreground/85">
-            3
-          </div>
-          <h3 className="font-semibold text-foreground text-sm">
-            Send It Yourself
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            Open each drafted email in your inbox and send it yourself. We give
-            you the contact address and deletion link for every service.
-          </p>
-        </div>
-      </div>
+      {/* How it works */}
+      <ol className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
+        {STEPS.map((step, i) => (
+          <li key={step.title} className="space-y-2 bg-card p-6">
+            <p className="text-sm font-medium tabular-nums text-foreground/40">{String(i + 1).padStart(2, "0")}</p>
+            <h3 className="text-[15px] font-semibold text-foreground">{step.title}</h3>
+            <p className="text-sm leading-relaxed text-foreground/60">{step.body}</p>
+          </li>
+        ))}
+      </ol>
 
-      {/* Top Brokers Covered */}
-      <div className="rounded-xl border border-foreground/10 bg-background p-6 space-y-4">
-        <h3 className="font-semibold text-foreground flex items-center gap-2">
-          <Mail className="h-5 w-5 text-foreground/75" />
+      {/* Brokers covered */}
+      <section className={`${PANEL} p-6 sm:p-8`} aria-labelledby="rtd-brokers">
+        <h3 id="rtd-brokers" className="text-[15px] font-semibold text-foreground">
           Examples of brokers covered
         </h3>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {topBrokers.slice(0, 8).map((broker) => (
-            <div
-              key={broker}
-              className="flex items-center gap-2 text-sm text-muted-foreground"
-            >
-              <CheckCircle className="h-3.5 w-3.5 text-green-600 dark:text-green-400 shrink-0" />
+        <ul className="mt-4 grid grid-cols-1 gap-x-8 gap-y-2.5 sm:grid-cols-2">
+          {TOP_BROKERS.map((broker) => (
+            <li key={broker} className="flex items-center gap-2.5 text-sm text-foreground/70">
+              <Check className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
               {broker}
-            </div>
+            </li>
           ))}
-        </div>
-        <p className="text-xs text-muted-foreground">
+        </ul>
+        <p className="mt-5 border-t border-border pt-4 text-sm text-foreground/50">
           Plus additional US data brokers, including LexisNexis, Equifax, TransUnion and others.
         </p>
-      </div>
+      </section>
 
-      {/* Cost Comparison */}
+      {/* Cost comparison */}
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-foreground/10 bg-foreground/2 p-6">
-          <p className="text-sm font-semibold text-foreground mb-3">Manual Deletion</p>
-          <div className="space-y-2 text-xs text-muted-foreground">
-            <p>Many hours of research and emailing</p>
-            <p>Each broker has different processes</p>
-            <p>No unified tracking or follow-up</p>
-            <p>High time cost if done manually</p>
-          </div>
+        <div className={`${PANEL} p-6`}>
+          <h3 className="text-[15px] font-semibold text-foreground">Manual deletion</h3>
+          <ul className="mt-3 space-y-2 text-sm text-foreground/55">
+            <li>Many hours of research and emailing</li>
+            <li>Each broker has different processes</li>
+            <li>No unified tracking or follow-up</li>
+            <li>High time cost if done manually</li>
+          </ul>
         </div>
 
-        <div className="rounded-xl border border-foreground/10 bg-foreground/5 p-6">
-          <p className="text-sm font-semibold text-foreground mb-3">With GhostSweep</p>
-          <div className="space-y-2 text-xs text-foreground/75">
-            <p>Typical setup in a few minutes</p>
-            <p>Templates designed to be legally consistent</p>
-            <p>Central place to track responses</p>
-            <p>From {PAID_PLANS.buster.price} one-time, or {PAID_PLANS.pro.price}/month</p>
-          </div>
+        <div className="rounded-xl border border-primary/25 bg-card p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          <h3 className="text-[15px] font-semibold text-primary">With GhostSweep</h3>
+          <ul className="mt-3 space-y-2 text-sm text-foreground/75">
+            <li>Typical setup in a few minutes</li>
+            <li>Templates designed to be legally consistent</li>
+            <li>Central place to track responses</li>
+            <li>
+              From {PAID_PLANS.buster.price} one-time, or {PAID_PLANS.pro.price}/month
+            </li>
+          </ul>
         </div>
       </div>
     </section>

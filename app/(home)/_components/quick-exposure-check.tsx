@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, FormEvent } from "react";
-import { Mail, AlertTriangle, ArrowRight, Loader2, ShieldCheck } from "lucide-react";
+import { Mail, ArrowRight, Loader2, ShieldCheck } from "lucide-react";
 import DOMPurify from "dompurify";
 import { BreachSignupCta } from "./breach-signup-cta";
 
@@ -36,7 +36,7 @@ export function QuickExposureCheck() {
     setStatus("loading");
     setError(null);
     setBreaches([]);
-  setTotalBreaches(0);
+    setTotalBreaches(0);
 
     try {
       const res = await fetch("/api/breach_check", {
@@ -74,68 +74,78 @@ export function QuickExposureCheck() {
   const hiddenCount = Math.max(0, totalBreaches - breaches.length);
 
   return (
-    <section className="space-y-8">
-      <div className="space-y-3 text-center">
-        <div className="inline-flex items-center gap-2 rounded-md border border-foreground/10 bg-foreground/5 px-3 py-1.5 text-[11px] font-medium text-foreground/75">
-          <AlertTriangle className="h-3 w-3 text-muted-foreground" />
+    <section className="space-y-10">
+      <div className="mx-auto max-w-2xl space-y-3 text-center">
+        <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">
           Optional quick exposure check
-        </div>
-        <h2 className="text-2xl sm:text-3xl font-semibold text-foreground">
+        </p>
+        <h2 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
           Check for known breaches
         </h2>
-        <p className="mx-auto max-w-xl text-sm text-muted-foreground">
+        <p className="mx-auto max-w-xl text-base leading-relaxed text-foreground/60">
           Enter an email or domain to see if it appears in the breach data GhostSweep is monitoring.
         </p>
       </div>
 
       <div className="mx-auto max-w-2xl space-y-6">
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="relative">
-            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground">
-              <Mail className="h-5 w-5" />
+        <form
+          onSubmit={handleSubmit}
+          className="rounded-xl border border-border bg-card p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-6"
+        >
+          <label htmlFor="quick-exposure-query" className="text-sm font-medium text-foreground">
+            Email or domain
+          </label>
+          <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+            <div className="relative flex-1">
+              <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/40" aria-hidden />
+              <input
+                id="quick-exposure-query"
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="you@example.com or example.com"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                className="w-full rounded-md border border-border bg-background py-3 pl-10 pr-4 text-[15px] text-foreground placeholder:text-foreground/40 transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/15"
+              />
             </div>
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="you@example.com or example.com"
-              className="w-full rounded-md border border-foreground/10 bg-foreground/5 py-4 pl-12 pr-4 text-foreground placeholder:text-muted-foreground focus:border-foreground/20 focus:bg-foreground/10 focus:outline-none transition"
-            />
-          </div>
 
-          <button
-            type="submit"
-            disabled={status === "loading" || !query.trim()}
-            className="w-full rounded-md bg-foreground py-3 text-sm font-medium text-background hover:bg-foreground/90 disabled:opacity-50 transition flex items-center justify-center gap-2"
-          >
-            {status === "loading" ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Checking…
-              </>
-            ) : (
-              <>
-                Run quick check
-                <ArrowRight className="h-4 w-4" />
-              </>
-            )}
-          </button>
+            <button
+              type="submit"
+              disabled={status === "loading" || !query.trim()}
+              className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-5 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {status === "loading" ? (
+                <>
+                  <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />
+                  Checking…
+                </>
+              ) : (
+                <>
+                  Run quick check
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </>
+              )}
+            </button>
+          </div>
         </form>
 
+        <div aria-live="polite" className="space-y-6">
         {status === "error" && error && (
-          <div className="rounded-lg border border-red-500/20 bg-red-500/5 p-4 text-sm text-red-800 dark:text-red-200">
-            <p className="font-medium">Something went wrong</p>
-            <p className="text-xs mt-1">{error}</p>
+          <div className="rounded-xl border border-red-500/25 bg-card p-5" role="alert">
+            <p className="text-[15px] font-medium text-red-700 dark:text-red-400">Something went wrong</p>
+            <p className="mt-1 text-sm text-foreground/60">{error}</p>
           </div>
         )}
 
         {status === "success" && !hasResults && (
-          <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-4">
-            <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200 font-medium">
-              <ShieldCheck className="h-4 w-4" />
+          <div className="rounded-xl border border-primary/25 bg-card p-5">
+            <div className="flex items-center gap-2 text-[15px] font-medium text-primary">
+              <ShieldCheck className="h-4 w-4" aria-hidden />
               No breaches in this dataset
             </div>
-            <p className="text-xs text-emerald-800/80 dark:text-emerald-100/80 mt-2">
+            <p className="mt-2 text-sm leading-relaxed text-foreground/60">
               This email or domain doesn't appear in the breach records GhostSweep is currently tracking. It doesn't guarantee complete safety, but it's a positive signal.
             </p>
           </div>
@@ -143,83 +153,91 @@ export function QuickExposureCheck() {
 
         {/* Results */}
         {hasResults && (
-          <div className="space-y-4">
+          <div className="space-y-5">
             <BreachSignupCta query={submittedQuery} breachCount={totalBreaches} />
 
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-medium text-foreground">
-                Breaches found ({breaches.length})
-              </h3>
-              <p className="text-xs text-muted-foreground">
-                Known incidents where this email or domain appeared.
-              </p>
-            </div>
+            <section className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+              <header className="flex flex-col gap-0.5 border-b border-border px-5 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:px-6">
+                <h3 className="text-[15px] font-semibold text-foreground">
+                  Breaches found <span className="font-normal tabular-nums text-foreground/45">{breaches.length}</span>
+                </h3>
+                <p className="text-sm text-foreground/55">
+                  Known incidents where this email or domain appeared.
+                </p>
+              </header>
 
-            <div className="space-y-3">
-              {breaches.map((breach) => {
-                const dateLabel = breach.BreachDate
-                  ? new Date(breach.BreachDate).toLocaleDateString()
-                  : "Unknown date";
+              <ul className="divide-y divide-border">
+                {breaches.map((breach) => {
+                  const dateLabel = breach.BreachDate
+                    ? new Date(breach.BreachDate).toLocaleDateString()
+                    : "Unknown date";
 
-                const title =
-                  breach.Title ||
-                  breach.Name ||
-                  breach.Domain ||
-                  "Unknown breach";
+                  const title =
+                    breach.Title ||
+                    breach.Name ||
+                    breach.Domain ||
+                    "Unknown breach";
 
-                const safeHtml = DOMPurify.sanitize(
-                  breach.Description ?? "This service was involved in a known data exposure or incident."
-                );
+                  const safeHtml = DOMPurify.sanitize(
+                    breach.Description ?? "This service was involved in a known data exposure or incident."
+                  );
 
-                const isSensitive = breach.IsSensitive ?? false;
-                const pwnCount = breach.PwnCount;
+                  const isSensitive = breach.IsSensitive ?? false;
+                  const pwnCount = breach.PwnCount;
 
-                return (
-                  <div
-                    key={breach.Id ?? `${breach.Name}-${breach.Domain}-${breach.BreachDate}`}
-                    className="rounded-lg border border-foreground/10 bg-background p-4 space-y-2"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-foreground">
-                          {title}
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                          {breach.Domain || "Unknown domain"} • {dateLabel}
-                        </p>
-                      </div>
-                      <span className="inline-flex items-center rounded-md bg-foreground/5 px-2 py-1 text-[10px] font-medium text-foreground/85 whitespace-nowrap">
-                        {isSensitive ? "Sensitive dataset" : "Breach record"}
-                      </span>
-                    </div>
-
-                    <p
-                      className="text-xs text-muted-foreground leading-relaxed"
-                      dangerouslySetInnerHTML={{ __html: safeHtml }}
-                    />
-
-                    {Array.isArray(breach.DataClasses) && breach.DataClasses.length > 0 && (
-                      <p className="text-[11px] text-muted-foreground">
-                        Data types:{" "}
-                        <span className="font-medium text-foreground/75">
-                          {breach.DataClasses.join(", ")}
+                  return (
+                    <li
+                      key={breach.Id ?? `${breach.Name}-${breach.Domain}-${breach.BreachDate}`}
+                      className="space-y-2 px-5 py-4 sm:px-6"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[15px] font-medium text-foreground">
+                            {title}
+                          </p>
+                          <p className="mt-0.5 text-[13px] text-foreground/50">
+                            {breach.Domain || "Unknown domain"} · {dateLabel}
+                          </p>
+                        </div>
+                        <span
+                          className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${
+                            isSensitive
+                              ? "bg-red-500/10 text-red-700 ring-red-500/20 dark:text-red-400"
+                              : "bg-foreground/[0.04] text-foreground/65 ring-foreground/10"
+                          }`}
+                        >
+                          {isSensitive ? "Sensitive dataset" : "Breach record"}
                         </span>
-                      </p>
-                    )}
+                      </div>
 
-                    {typeof pwnCount === "number" && (
-                      <p className="text-[11px] text-muted-foreground">
-                        Approx.{" "}
-                        <span className="font-semibold text-foreground/85">
-                          {pwnCount.toLocaleString()}
-                        </span>{" "}
-                        accounts included in this incident.
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                      <p
+                        className="text-sm leading-relaxed text-foreground/60 [&_a]:text-primary [&_a]:underline"
+                        dangerouslySetInnerHTML={{ __html: safeHtml }}
+                      />
+
+                      {Array.isArray(breach.DataClasses) && breach.DataClasses.length > 0 && (
+                        <p className="text-[13px] text-foreground/50">
+                          Data types:{" "}
+                          <span className="font-medium text-foreground/75">
+                            {breach.DataClasses.join(", ")}
+                          </span>
+                        </p>
+                      )}
+
+                      {typeof pwnCount === "number" && (
+                        <p className="text-[13px] text-foreground/50">
+                          Approx.{" "}
+                          <span className="font-medium tabular-nums text-foreground/80">
+                            {pwnCount.toLocaleString()}
+                          </span>{" "}
+                          accounts included in this incident.
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
 
             <BreachSignupCta
               query={submittedQuery}
@@ -228,6 +246,7 @@ export function QuickExposureCheck() {
             />
           </div>
         )}
+        </div>
       </div>
     </section>
   );

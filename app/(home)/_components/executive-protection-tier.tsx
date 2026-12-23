@@ -3,75 +3,55 @@
 import { BarChart3, ArrowRight, Lock } from "lucide-react";
 import Link from "next/link";
 
+const FEATURES = [
+  {
+    icon: Lock,
+    title: "Centralized identity monitoring",
+    body: "Monitor your entire leadership team's digital footprint and exposure levels in one dashboard.",
+  },
+  {
+    icon: BarChart3,
+    title: "Executive data wiping",
+    body: "Deletion links and privacy contacts for 100+ data brokers, so sensitive executive information can be removed.",
+  },
+];
+
 export function ExecutiveProtectionTier() {
   return (
-    <section className="space-y-6">
-      <div className="space-y-2 text-center">
-        <div className="inline-flex items-center gap-2 rounded-md border border-foreground/10 bg-foreground/5 px-3 py-1.5 text-[11px] font-medium text-foreground/75">
-          <BarChart3 className="h-3 w-3 text-muted-foreground" />
+    <section className="space-y-10">
+      <div className="mx-auto max-w-2xl space-y-3 text-center">
+        <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">
           For security and admin teams
-        </div>
-        <h2 className="text-2xl sm:text-3xl font-semibold text-foreground">
+        </p>
+        <h2 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
           Executive protection, handled quietly
         </h2>
       </div>
 
-      {/* Professional Dark Card with Blurred Background */}
-      <div className="relative rounded-2xl border border-foreground/10 overflow-hidden">
-        {/* Blurred background */}
-        <div
-          className="absolute inset-0 opacity-20"
-          style={{
-            backgroundImage:
-              "url('data:image/svg+xml,%3Csvg width=%22100%22 height=%22100%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Crect fill=%22%23050509%22 width=%22100%22 height=%22100%22/%3E%3Ccircle cx=%2220%22 cy=%2220%22 r=%2215%22 fill=%22%2310b981%22 opacity=%220.3%22/%3E%3Crect x=%2240%22 y=%2235%22 width=%2230%22 height=%2230%22 fill=%22%233b82f6%22 opacity=%220.3%22/%3E%3C/svg%3E')",
-            filter: "blur(8px)",
-          } as React.CSSProperties}
-        />
+      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+        <ul className="grid gap-px bg-border sm:grid-cols-2">
+          {FEATURES.map((f) => (
+            <li key={f.title} className="space-y-3 bg-card p-6 sm:p-8">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background text-primary">
+                <f.icon className="h-4 w-4" aria-hidden />
+              </span>
+              <h3 className="text-[15px] font-semibold text-foreground">{f.title}</h3>
+              <p className="text-sm leading-relaxed text-foreground/60">{f.body}</p>
+            </li>
+          ))}
+        </ul>
 
-        {/* Card Content */}
-        <div className="relative bg-background p-6 sm:p-8 space-y-6">
-          <div className="space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-400">
-                <Lock className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="font-semibold text-foreground">
-                  Centralized Identity Monitoring
-                </h3>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Monitor your entire leadership team&apos;s digital footprint and exposure levels in one dashboard.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-400">
-                <BarChart3 className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="font-semibold text-foreground">
-                  Executive Data Wiping
-                </h3>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Deletion links and privacy contacts for 100+ data brokers, so sensitive executive information can be removed.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="border-t border-foreground/10 pt-4">
-            <Link
-              href="mailto:support@ghostsweep.com?subject=Inquiry:%20GhostSweep%20Executive%20Admin%20Suite"
-              className="inline-flex items-center gap-2 rounded-md border border-foreground/15 bg-foreground/5 px-5 py-2.5 text-xs font-medium text-foreground hover:bg-foreground/10 transition"
-            >
-              Talk with the founder
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-            <p className="text-xs text-muted-foreground mt-3">
-              Discreet rollout and pricing for leadership and admin teams.
-            </p>
-          </div>
+        <div className="flex flex-col gap-4 border-t border-border px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <p className="text-sm text-foreground/55">
+            Discreet rollout and pricing for leadership and admin teams.
+          </p>
+          <Link
+            href="mailto:support@ghostsweep.com?subject=Inquiry:%20GhostSweep%20Executive%20Admin%20Suite"
+            className="group inline-flex shrink-0 items-center justify-center gap-2 rounded-md border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Talk with the founder
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+          </Link>
         </div>
       </div>
     </section>
