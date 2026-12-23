@@ -4,6 +4,7 @@ import { isPaidPlan } from "@/lib/plans";
 import { resolvePlan } from "@/lib/entitlements";
 import { NextResponse } from "next/server";
 import { protectedReason, PROTECTED_REASON_LABEL } from "@/lib/protected-senders";
+import { pickUnsubscribe } from "@/lib/unsubscribe-link";
 
 export async function POST(request: Request) {
   try {
@@ -48,6 +49,8 @@ export async function POST(request: Request) {
       .select(`
         id,
         service_id,
+        unsubscribe_url,
+        unsubscribe_method,
         services (
           id,
           name,
@@ -112,17 +115,18 @@ export async function POST(request: Request) {
     }
 
     // Return the unsubscribe URLs so frontend can open them
+    // This user's own link first; the shared one only if nothing in it is personal
     const unsubscribeUrls = toUnsubscribe
-      .filter(us => us.services && (us.services as { unsubscribe_url?: string }).unsubscribe_url)
       .map(us => {
-        const serviceArray = us.services as { id: string; name: string; unsubscribe_url: string }[];
+        const serviceArray = us.services as { id: string; name: string; unsubscribe_url: string | null }[];
         const service = Array.isArray(serviceArray) ? serviceArray[0] : serviceArray;
         return {
           id: us.id,
           name: service?.name,
-          url: service?.unsubscribe_url
+          url: pickUnsubscribe(us, service).url
         };
-      });
+      })
+      .filter(u => u.url);
 
     return NextResponse.json({
       success: true,

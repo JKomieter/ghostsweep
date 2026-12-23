@@ -6,6 +6,7 @@ import { pickPreviewIds, upgradeRequired } from "@/lib/free-preview";
 import { NextRequest, NextResponse } from "next/server";
 import { isNewsletterRow } from "@/lib/account-risk";
 import { protectedReason, PROTECTED_REASON_LABEL } from "@/lib/protected-senders";
+import { pickUnsubscribe } from "@/lib/unsubscribe-link";
 
 export async function GET(req: NextRequest) {
   const supabase = await createClient();
@@ -34,6 +35,9 @@ export async function GET(req: NextRequest) {
       is_spam,
       is_account,
       source,
+      unsubscribe_url,
+      unsubscribe_method,
+      unsubscribe_one_click,
       services!inner (
         id,
         name,
@@ -115,12 +119,14 @@ export async function GET(req: NextRequest) {
   // Process newsletter data
   const newsletters = filteredServices.map(us => {
     const service = Array.isArray(us.services) ? us.services[0] : us.services;
+    // This user's own link first; the shared one only if nothing in it is personal
+    const unsub = pickUnsubscribe(us, service);
     return {
       id: us.id,
       service_id: us.service_id,
       name: service?.name,
-      unsubscribe_url: service?.unsubscribe_url,
-      unsubscribe_method: service?.unsubscribe_method,
+      unsubscribe_url: unsub.url,
+      unsubscribe_method: unsub.method,
       status: us.status === "unsubscribed" ? "unsubscribed" : "active",
       email_count: us.email_count || 0,
       is_spam: us.is_spam || false,
