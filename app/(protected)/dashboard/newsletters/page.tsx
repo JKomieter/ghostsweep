@@ -1,17 +1,44 @@
-/* eslint-disable react/no-unescaped-entities */
 "use client";
 import { openExternalUrl } from "@/utils/external-url";
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/ui/dialog";
+import Link from "next/link";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogClose } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ExternalLink, CheckCircle2, Filter, Calendar, Mail, Clock, Info, AlertTriangle, Zap, Loader2, Trash2 } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
+import Input from "@/components/ui/input";
+import ServiceLogo from "@/components/service-logo";
+import { toast } from "sonner";
+import {
+  ExternalLink,
+  CheckCircle2,
+  Check,
+  Mail,
+  Zap,
+  Trash2,
+  Search,
+  X,
+  Inbox,
+  ShieldCheck,
+  ChevronLeft,
+  ChevronRight,
+  AlertCircle,
+} from "lucide-react";
+import { PageShell, PageHeader, Panel, Pill, EmptyState } from "@/components/app/surface";
 import { UpgradeTrigger, usePaywall, UpgradeRequiredError, throwIfUpgradeRequired } from "../_components/upgrade_paywall";
 
 type Newsletter = {
@@ -22,12 +49,14 @@ type Newsletter = {
   unsubscribe_method: "url" | "email" | "manual" | null;
   /** RFC 8058 one-click: the app unsubscribes without opening the sender's page */
   one_click?: boolean;
-  newsletter_frequency: "daily" | "multiple_weekly" | "weekly" | "biweekly" | "monthly" | "unknown" | null;
+  newsletter_frequency?: "daily" | "multiple_weekly" | "weekly" | "biweekly" | "monthly" | "unknown" | null;
   status: "active" | "unsubscribed" | null;
-    email_count: number;
-    first_seen: string;
-    last_seen: string;
-    from_address: string;
+  email_count: number;
+  first_seen?: string;
+  last_seen?: string;
+  /** What the API actually sends for the last email */
+  last_seen_at?: string | null;
+  from_address?: string;
 };
 
 type SkippedSender = { id: string; name: string | null; reason: string };
@@ -40,7 +69,7 @@ function skippedText(skipped?: SkippedSender[]): string {
 
 function reportSkipped(skipped?: SkippedSender[]) {
   const text = skippedText(skipped);
-  if (text) alert(text.trim());
+  if (text) toast.warning("Some senders were left alone", { description: text.trim(), duration: 12000 });
 }
 
 type NewslettersQueryResult = {
@@ -64,13 +93,10 @@ type NewslettersQueryResult = {
   newsletters: Newsletter[];
 };
 
-const TABS = [
-  { key: "active", label: "Active" },
-  { key: "unsubscribed", label: "Unsubscribed" },
-];
+type FrequencyKey = "all" | "daily" | "weekly" | "monthly" | "unknown";
 
-const FREQUENCY_FILTERS = [
-  { key: "all", label: "All" },
+const FREQUENCY_FILTERS: { key: FrequencyKey; label: string }[] = [
+  { key: "all", label: "Any frequency" },
   { key: "daily", label: "Daily" },
   { key: "weekly", label: "Weekly" },
   { key: "monthly", label: "Monthly" },
@@ -78,36 +104,51 @@ const FREQUENCY_FILTERS = [
 ];
 
 const SORTS = [
-  { key: "frequency", label: "Most Frequent" },
-  { key: "emails", label: "Most Emails" },
-  { key: "recent", label: "Recently Received" },
-  { key: "alphabetical", label: "Alphabetical" },
+  { key: "frequency", label: "Most frequent" },
+  { key: "emails", label: "Most emails" },
+  { key: "recent", label: "Recently received" },
+  { key: "alphabetical", label: "A to Z" },
 ];
 
-function getFrequencyColor(frequency: string | null) {
-  switch (frequency) {
-    case "daily": return "bg-red-500/10 border-red-500/20 text-red-600 dark:text-red-400";
-    case "multiple_weekly": return "bg-orange-500/10 border-orange-500/20 text-orange-700 dark:text-orange-400";
-    case "weekly": return "bg-blue-500/10 border-blue-500/20 text-blue-600 dark:text-blue-400";
-    case "biweekly": return "bg-cyan-500/10 border-cyan-500/20 text-cyan-600 dark:text-cyan-400";
-    case "monthly": return "bg-green-500/10 border-green-500/20 text-green-600 dark:text-green-400";
-    default: return "bg-foreground/10 border-foreground/20 text-muted-foreground";
+const PAGE_SIZE = 25;
+
+/**
+ * Which frequency bucket a sender falls in. Uses the stored frequency when there is one,
+ * otherwise the same 90-day thresholds the API uses for its frequency breakdown.
+ */
+function frequencyOf(n: Newsletter): Exclude<FrequencyKey, "all"> {
+  switch (n.newsletter_frequency) {
+    case "daily":
+      return "daily";
+    case "multiple_weekly":
+    case "weekly":
+    case "biweekly":
+      return "weekly";
+    case "monthly":
+      return "monthly";
   }
+  const count = n.email_count || 0;
+  if (count >= 60) return "daily";
+  if (count >= 10) return "weekly";
+  if (count > 0) return "monthly";
+  return "unknown";
 }
 
-function formatFrequency(frequency: string | null) {
-  if (!frequency || frequency === "unknown") return "Unknown";
-  return frequency.charAt(0).toUpperCase() + frequency.slice(1).replace("_", " ");
-}
+const FREQUENCY_LABEL: Record<Exclude<FrequencyKey, "all">, string> = {
+  daily: "Daily",
+  weekly: "Weekly",
+  monthly: "Monthly",
+  unknown: "Unknown",
+};
 
 function getTimeSince(dateString: string) {
   const date = new Date(dateString);
   const now = new Date();
   const diffInMs = now.getTime() - date.getTime();
   const diffInDays = Math.floor(diffInMs / (1000 * 60 * 60 * 24));
-  
-  if (diffInDays === 0) return "Today";
-  if (diffInDays === 1) return "Yesterday";
+
+  if (diffInDays === 0) return "today";
+  if (diffInDays === 1) return "yesterday";
   if (diffInDays < 7) return `${diffInDays} days ago`;
   if (diffInDays < 30) return `${Math.floor(diffInDays / 7)} weeks ago`;
   return `${Math.floor(diffInDays / 30)} months ago`;
@@ -116,18 +157,31 @@ function getTimeSince(dateString: string) {
 export default function NewslettersPage() {
   const { openPaywall } = usePaywall();
   const [tab, setTab] = useState("active");
-  const [frequencyFilter, setFrequencyFilter] = useState("all");
+  const [frequencyFilter, setFrequencyFilter] = useState<FrequencyKey>("all");
   const [sort, setSort] = useState("frequency");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<string[]>([]);
   const [modalNewsletter, setModalNewsletter] = useState<Newsletter | null>(null);
   const [batchUnsubscribing, setBatchUnsubscribing] = useState(false);
+  const [confirmBatchOpen, setConfirmBatchOpen] = useState(false);
   const [showNukeModal, setShowNukeModal] = useState(false);
   const [nukeInProgress, setNukeInProgress] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  
+
+  // A new view starts on page 1 with nothing selected, so bulk actions only act on what's in view
+  const viewKey = `${tab}|${frequencyFilter}|${sort}|${search.trim().toLowerCase()}`;
+  const [lastViewKey, setLastViewKey] = useState(viewKey);
+  if (viewKey !== lastViewKey) {
+    setLastViewKey(viewKey);
+    setPage(1);
+    setSelected([]);
+  }
+
   const queryClient = useQueryClient();
 
   // Fetch plan for trial eligibility
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { data: planData } = useQuery<{ current_plan: string }>({
     queryKey: ["plan"],
     queryFn: async () => {
@@ -141,6 +195,7 @@ export default function NewslettersPage() {
   const {
     data,
     isLoading: loading,
+    isFetching,
     error,
   } = useQuery<NewslettersQueryResult, Error>({
     queryKey: ["newsletters", tab, frequencyFilter, sort],
@@ -155,26 +210,50 @@ export default function NewslettersPage() {
     },
   });
 
+  // The API returns every row for the tab, so frequency, search and paging happen here
+  const query = search.trim().toLowerCase();
+  const allRows = data?.newsletters || [];
+  const visibleRows = allRows.filter(
+    (n) =>
+      (frequencyFilter === "all" || frequencyOf(n) === frequencyFilter) &&
+      (!query || (n.name || "").toLowerCase().includes(query))
+  );
+  const pageCount = Math.max(1, Math.ceil(visibleRows.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const pageRows = visibleRows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const firstShown = visibleRows.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const lastShown = (currentPage - 1) * PAGE_SIZE + pageRows.length;
+
   // Bulk select
-  const toggleSelect = (id: string) => setSelected(sel => sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]);
-  const selectAll = () => setSelected(data?.newsletters?.map((n: Newsletter) => n.id) || []);
+  const toggleSelect = (id: string) => setSelected((sel) => (sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]));
+  const pageSelectedCount = pageRows.filter((n) => selected.includes(n.id)).length;
+  const allOnPage = pageRows.length > 0 && pageSelectedCount === pageRows.length;
+  const toggleAllOnPage = (on: boolean) =>
+    setSelected((sel) => {
+      const ids = new Set(sel);
+      for (const n of pageRows) {
+        if (on) ids.add(n.id);
+        else ids.delete(n.id);
+      }
+      return [...ids];
+    });
+  const selectAll = () => setSelected(visibleRows.map((n) => n.id));
   const clearSelected = () => setSelected([]);
-  const allSelected = selected.length === (data?.newsletters?.length || 0) && selected.length > 0;
 
   // Update newsletter status mutation
   const updateStatusMutation = useMutation({
-    mutationFn: async ({ ids, status }: { ids: string[], status: string }) => {
-      const res = await fetch('/api/dashboard/newsletters', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ids, status })
+    mutationFn: async ({ ids, status }: { ids: string[]; status: string }) => {
+      const res = await fetch("/api/dashboard/newsletters", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids, status }),
       });
-      
+
       if (!res.ok) {
         const error = await res.json();
-        throw new Error(error.message || 'Failed to update newsletters');
+        throw new Error(error.message || "Failed to update newsletters");
       }
-      
+
       return res.json();
     },
     onSuccess: (result) => {
@@ -184,9 +263,9 @@ export default function NewslettersPage() {
       reportSkipped(result?.skipped);
     },
     onError: (error: Error) => {
-      console.error('Error updating newsletters:', error);
-      alert('Failed to update newsletters. Please try again.');
-    }
+      console.error("Error updating newsletters:", error);
+      toast.error("Couldn't update that newsletter. Please try again.");
+    },
   });
 
   const markAsUnsubscribed = (id: string) => {
@@ -210,7 +289,7 @@ export default function NewslettersPage() {
     onError: (err: Error) => {
       setConfirmDeleteId(null);
       if (err instanceof UpgradeRequiredError) return openPaywall("generic");
-      alert(err.message);
+      toast.error(err.message);
     },
   });
 
@@ -218,15 +297,15 @@ export default function NewslettersPage() {
   // its page is opened instead.
   const oneClickMutation = useMutation({
     mutationFn: async (ids: string[]) => {
-      const res = await fetch('/api/dashboard/newsletters/nuke', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ids })
+      const res = await fetch("/api/dashboard/newsletters/nuke", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids }),
       });
       throwIfUpgradeRequired(res);
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.error || 'Failed to unsubscribe');
+        throw new Error(err.error || "Failed to unsubscribe");
       }
       return res.json() as Promise<{ urlsToOpen?: { url: string }[]; oneClickUnsubscribed?: { id: string }[]; skipped?: SkippedSender[] }>;
     },
@@ -238,31 +317,31 @@ export default function NewslettersPage() {
     },
     onError: (err: Error) => {
       if (err instanceof UpgradeRequiredError) return openPaywall("generic");
-      alert(err.message);
+      toast.error(err.message);
     },
   });
 
-  // Bulk Nuke mutation - unsubscribe AND delete all emails from selected senders
+  // Bulk Nuke mutation - unsubscribe from every selected sender at once
   const bulkNukeMutation = useMutation({
     mutationFn: async (ids: string[]) => {
-      const res = await fetch('/api/dashboard/newsletters/nuke', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ids })
+      const res = await fetch("/api/dashboard/newsletters/nuke", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids }),
       });
-      
+
       if (!res.ok) {
         const error = await res.json();
-        throw new Error(error.message || 'Failed to nuke newsletters');
+        throw new Error(error.message || "Failed to nuke newsletters");
       }
-      
+
       return res.json();
     },
     onSuccess: async (result) => {
       queryClient.invalidateQueries({ queryKey: ["newsletters"] });
       setSelected([]);
       setShowNukeModal(false);
-      
+
       // Open unsubscribe URLs in batches
       const urlsToOpen = result.urlsToOpen || [];
       if (urlsToOpen.length > 0) {
@@ -274,20 +353,25 @@ export default function NewslettersPage() {
           });
           // Wait 1.5 seconds before next batch to avoid popup blockers
           if (i + batchSize < urlsToOpen.length) {
-            await new Promise(resolve => setTimeout(resolve, 1500));
+            await new Promise((resolve) => setTimeout(resolve, 1500));
           }
         }
       }
-      
+
       setNukeInProgress(false);
       const oneClick = result.oneClickUnsubscribed?.length || 0;
-      alert(`Nuked ${result.unsubscribedCount || 0} senders!${oneClick ? ` ${oneClick} unsubscribed for you in one click.` : ""} ${urlsToOpen.length} unsubscribe pages opened. Click unsubscribe on each tab.${skippedText(result.skipped)}`);
+      const count = result.unsubscribedCount || 0;
+      toast.success(`Unsubscribed from ${count} sender${count === 1 ? "" : "s"}`, {
+        description: `${oneClick ? `${oneClick} done for you in one click. ` : ""}${urlsToOpen.length} unsubscribe page${urlsToOpen.length === 1 ? "" : "s"} opened. Click unsubscribe on each tab.`,
+        duration: 10000,
+      });
+      reportSkipped(result.skipped);
     },
     onError: (error: Error) => {
-      console.error('Error nuking newsletters:', error);
+      console.error("Error nuking newsletters:", error);
       setNukeInProgress(false);
-      alert('Failed to nuke newsletters. Please try again.');
-    }
+      toast.error("Couldn't nuke those newsletters. Please try again.");
+    },
   });
 
   const executeNuke = async () => {
@@ -296,26 +380,33 @@ export default function NewslettersPage() {
     bulkNukeMutation.mutate(selected);
   };
 
+  // UI helpers
+  const isPro = data?.plan === "pro";
+  const blurred = data?.blurred;
+  const previewOnly = data?.previewOnly;
+  const previewCount = data?.previewCount || 0;
+  const activeCount = data?.activeCount || 0;
+  const unsubscribedCount = data?.unsubscribedCount || 0;
+  const emailsPerMonth = data?.emailsPerMonth || 0;
+  const frequencyBreakdown = data?.frequencyBreakdown || { daily: 0, weekly: 0, monthly: 0, unknown: 0 };
+  const importantHiddenCount = data?.importantHiddenCount ?? 0;
+
+  const timeSavings = Math.round(emailsPerMonth / 170); // Assume 170 emails = 1 hour
+
+  // Stats for the selected newsletters (bulk actions)
+  const selectedNewsletters = allRows.filter((n) => selected.includes(n.id));
+  const selectedMonthlyEmails = selectedNewsletters.reduce((sum, n) => sum + Math.round((n.email_count || 0) / 3), 0); // Estimate monthly based on 90-day count
+  const selectedOneClick = selectedNewsletters.filter((n) => n.one_click && n.unsubscribe_url && !data?.blurred).length;
+  const selectedWithPage = selectedNewsletters.filter((n) => n.unsubscribe_url).length;
+
   const batchUnsubscribe = async () => {
     if (!selected.length) return;
-    
-    const selectedNewsletters = data?.newsletters?.filter(n => selected.includes(n.id)) || [];
-    const estimatedEmails = selectedNewsletters.reduce((sum, newsletter) => {
-      const emailCount = newsletter.email_count || 0;
-      return sum + Math.round(emailCount / 3); // Estimate monthly based on 90-day count
-    }, 0);
-    
-    const confirmed = confirm(
-      `Open ${selected.length} unsubscribe pages?\n\nThis will save you ~${estimatedEmails} emails/month`
-    );
-    
-    if (!confirmed) return;
-    
+    setConfirmBatchOpen(false);
     setBatchUnsubscribing(true);
 
     // One-click senders are unsubscribed by the server; it returns any it couldn't do
     // (paid plans; the server opens nothing, so pages it couldn't do come back to open)
-    const oneClickIds = new Set(selectedNewsletters.filter(n => n.one_click && n.unsubscribe_url && !data?.blurred).map(n => n.id));
+    const oneClickIds = new Set(selectedNewsletters.filter((n) => n.one_click && n.unsubscribe_url && !data?.blurred).map((n) => n.id));
     let oneClickDone = 0;
     if (oneClickIds.size > 0) {
       try {
@@ -327,564 +418,670 @@ export default function NewslettersPage() {
     }
 
     // Open tabs in batches of 10 with 2-second delays
-    const newsletters = selectedNewsletters.filter(n => n.unsubscribe_url && !oneClickIds.has(n.id));
+    const newsletters = selectedNewsletters.filter((n) => n.unsubscribe_url && !oneClickIds.has(n.id));
     const batchSize = 10;
-    
+
     for (let i = 0; i < newsletters.length; i += batchSize) {
       const batch = newsletters.slice(i, i + batchSize);
-      batch.forEach(newsletter => {
+      batch.forEach((newsletter) => {
         if (newsletter.unsubscribe_url) {
           openExternalUrl(newsletter.unsubscribe_url);
         }
       });
-      
+
       // Wait 2 seconds before next batch
       if (i + batchSize < newsletters.length) {
-        await new Promise(resolve => setTimeout(resolve, 2000));
+        await new Promise((resolve) => setTimeout(resolve, 2000));
       }
     }
-    
+
     setBatchUnsubscribing(false);
-    
-    // Show toast-like alert
-    alert(`${oneClickDone ? `Unsubscribed from ${oneClickDone} for you. ` : ""}Opened ${newsletters.length} unsubscribe pages. Click 'Unsubscribe' on each tab, then come back here.`);
+
+    toast.success(`Opened ${newsletters.length} unsubscribe page${newsletters.length === 1 ? "" : "s"}`, {
+      description: `${oneClickDone ? `Unsubscribed from ${oneClickDone} for you. ` : ""}Click "Unsubscribe" on each tab, then come back here.`,
+      duration: 10000,
+    });
   };
 
-  // UI helpers
-  const isPro = data?.plan === "pro";
-  const blurred = data?.blurred;
-  const previewOnly = data?.previewOnly;
-  const previewCount = data?.previewCount || 0;
-  const activeCount = data?.activeCount || 0;
-  // totalCount is the count of items in the current filtered list
-  const unsubscribedCount = data?.unsubscribedCount || 0;
-  const emailsPerMonth = data?.emailsPerMonth || 0;
-  const frequencyBreakdown = data?.frequencyBreakdown || { daily: 0, weekly: 0, monthly: 0, unknown: 0 };
-  
-  const getTabCount = (tabKey: string) => {
-    switch (tabKey) {
-      case "active": return activeCount;
-      case "unsubscribed": return unsubscribedCount;
-      default: return 0;
-    }
-  };
+  const summary = loading
+    ? "Every newsletter and promo sender in your inbox, in one place."
+    : activeCount === 0
+      ? "No active newsletters. Your inbox is clear."
+      : `${activeCount} active ${activeCount === 1 ? "subscription" : "subscriptions"}, sending about ${emailsPerMonth} emails a month.`;
 
-  const timeSavings = Math.round(emailsPerMonth / 170); // Assume 170 emails = 1 hour
+  const filtering = frequencyFilter !== "all" || query.length > 0;
+  const locked = !!(blurred && !isPro);
 
-  // Calculate stats for selected newsletters (for Nuke feature)
-  const selectedNewsletters = data?.newsletters?.filter(n => selected.includes(n.id)) || [];
-  const selectedMonthlyEmails = selectedNewsletters.reduce((sum, n) => sum + Math.round((n.email_count || 0) / 3), 0);
+  const stats = [
+    { label: "Subscriptions", value: activeCount, hint: "Active senders" },
+    { label: "Monthly volume", value: `~${emailsPerMonth}`, hint: "Emails a month" },
+    { label: "Time to win back", value: `${timeSavings}h`, hint: "Of reading a month" },
+  ];
+
+  const frequencyTiles: { key: Exclude<FrequencyKey, "all">; value: number }[] = [
+    { key: "daily", value: frequencyBreakdown.daily },
+    { key: "weekly", value: frequencyBreakdown.weekly },
+    { key: "monthly", value: frequencyBreakdown.monthly },
+    { key: "unknown", value: frequencyBreakdown.unknown },
+  ];
+
+  const empty = filtering
+    ? { title: "No matches", body: "Try another name or frequency." }
+    : tab === "active"
+      ? { title: "No newsletters found", body: "Your inbox is clean." }
+      : { title: "No unsubscribed newsletters yet", body: "Senders you unsubscribe from show up here." };
 
   return (
-    <main className="min-h-screen bg-background p-4 md:p-10">
-      <div className="container mx-auto max-w-6xl">
-        
-        {/* Important senders we never list here, so nobody unsubscribes from their bank by accident */}
-        {!loading && (data?.importantHiddenCount ?? 0) > 0 && (
-          <div className="mb-6 rounded-lg border border-foreground/10 bg-card px-4 py-3 text-xs text-foreground/65">
-            {data!.importantHiddenCount} important sender{data!.importantHiddenCount === 1 ? "" : "s"} (banks, government, healthcare,
-            shipping, utilities, schools and email providers) {data!.importantHiddenCount === 1 ? "isn't" : "aren't"} listed here and
-            {data!.importantHiddenCount === 1 ? " is" : " are"} never batch-unsubscribed. {data!.importantHiddenCount === 1 ? "It's" : "They're"} on your Accounts page.
+    <PageShell>
+      <PageHeader title="Newsletters" description={summary} />
+
+      {/* Overview: totals, then frequency counts that double as the frequency filter */}
+      <section className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+        <div className="grid grid-cols-1 gap-px bg-border sm:grid-cols-3">
+          {stats.map((s) => (
+            <div key={s.label} className="flex flex-col gap-5 bg-card p-5 sm:p-6">
+              <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">{s.label}</span>
+              <span className="space-y-1">
+                {loading ? (
+                  <Skeleton className="h-9 w-20" />
+                ) : (
+                  <span className="block text-3xl font-semibold tracking-tight tabular-nums text-foreground">{s.value}</span>
+                )}
+                <span className="block text-xs text-foreground/50">{s.hint}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="border-t border-border">
+          <p className="px-5 pt-4 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50 sm:px-6">By frequency</p>
+          <div className="mt-3 grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-4">
+            {frequencyTiles.map((f) => {
+              const isActive = frequencyFilter === f.key;
+              return (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => setFrequencyFilter(isActive ? "all" : f.key)}
+                  aria-pressed={isActive}
+                  className={[
+                    "relative flex items-baseline justify-between gap-3 px-5 py-4 text-left transition-colors sm:px-6",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                    isActive ? "bg-muted/60" : "bg-card hover:bg-muted/30",
+                  ].join(" ")}
+                >
+                  {isActive && <span className="absolute inset-x-5 top-0 h-0.5 bg-foreground sm:inset-x-6" aria-hidden />}
+                  <span className="text-sm text-foreground/65">{FREQUENCY_LABEL[f.key]}</span>
+                  {loading ? (
+                    <Skeleton className="h-6 w-8" />
+                  ) : (
+                    <span className="text-xl font-semibold tracking-tight tabular-nums text-foreground">{f.value}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Important senders we never list here, so nobody unsubscribes from their bank by accident */}
+      {!loading && importantHiddenCount > 0 && (
+        <div className="flex gap-3 rounded-xl border border-border bg-card px-5 py-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:px-6">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+          <div className="min-w-0 space-y-1 text-sm">
+            <p className="font-medium text-foreground">
+              {importantHiddenCount} important sender{importantHiddenCount === 1 ? " is" : "s are"} protected
+            </p>
+            <p className="text-foreground/60">
+              Banks, government, healthcare, shipping, utilities, schools and email providers {importantHiddenCount === 1 ? "isn't" : "aren't"} listed here
+              and {importantHiddenCount === 1 ? "is" : "are"} never batch-unsubscribed. {importantHiddenCount === 1 ? "It's" : "They're"} on your{" "}
+              <Link href="/dashboard/accounts" className="font-medium text-foreground underline-offset-4 hover:underline">
+                Accounts page
+              </Link>
+              .
+            </p>
             {(data?.importantHidden?.length ?? 0) > 0 && (
-              <span className="block mt-1 text-foreground/50">
+              <p className="text-[13px] text-foreground/50">
                 {data!.importantHidden!.slice(0, 8).map((s) => `${s.name ?? "Unknown"} (${s.reason})`).join(", ")}
                 {data!.importantHidden!.length > 8 ? `, and ${data!.importantHidden!.length - 8} more` : ""}
-              </span>
+              </p>
             )}
           </div>
-        )}
-
-        {/* Header Stats */}
-        <div className="rounded-lg border border-foreground/10 bg-card mb-10">
-          <div className="p-6 sm:p-8">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div>
-                <div className="text-xs text-foreground/50 mb-4 font-medium">Newsletter Subscriptions</div>
-                <div className="text-3xl font-mono font-medium tabular-nums text-foreground mb-2">
-                  {loading ? <Skeleton className="h-10 w-20" /> : activeCount}
-                </div>
-                <div className="text-sm text-foreground/55">active subscriptions</div>
-              </div>
-              
-              <div>
-                <div className="text-xs text-foreground/50 mb-4 font-medium">Monthly Volume</div>
-                <div className="text-3xl font-mono font-medium tabular-nums text-blue-600 dark:text-blue-400 mb-2">
-                  ~{emailsPerMonth}
-                </div>
-                <div className="text-sm text-foreground/55">emails per month</div>
-              </div>
-              
-              <div>
-                <div className="text-xs text-foreground/50 mb-4 font-medium">Time Savings</div>
-                <div className="text-3xl font-mono font-medium tabular-nums text-emerald-600 dark:text-emerald-400 mb-2">
-                  {timeSavings}h
-                </div>
-                <div className="text-sm text-foreground/55">saved per month</div>
-              </div>
-            </div>
-          </div>
         </div>
+      )}
 
-        {/* Info Alert */}
-        <Alert className="mb-8 bg-blue-900/20 border-blue-900/50 text-blue-800 dark:text-blue-200">
-          <Info className="h-4 w-4" />
-          <AlertTitle>How batch unsubscribe works</AlertTitle>
-          <AlertDescription>
-            We'll open each unsubscribe page in a new tab. You'll need to click the final "Unsubscribe" button on each one. 
-            This takes 10-20 minutes instead of hours searching emails.
-          </AlertDescription>
-        </Alert>
+      <div className="space-y-5">
+        {/* Tabs */}
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList className="rounded-none border-b border-foreground/10 bg-transparent">
+            {[
+              { key: "active", label: "Active", count: activeCount },
+              { key: "unsubscribed", label: "Unsubscribed", count: unsubscribedCount },
+            ].map((t) => (
+              <TabsTrigger
+                key={t.key}
+                value={t.key}
+                className="gap-2 rounded-none text-foreground/60 data-[state=active]:border-b-2 data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:text-foreground"
+              >
+                {t.label}
+                <span className="tabular-nums text-foreground/45">{t.count}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
 
-        {/* Frequency Breakdown */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          <div className="text-center p-4 rounded-lg bg-foreground/5 border border-foreground/10">
-            <div className="text-2xl font-mono font-medium tabular-nums text-foreground mb-1">{frequencyBreakdown.daily}</div>
-            <div className="text-xs text-red-600 dark:text-red-400">Daily</div>
+        {/* Toolbar */}
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="relative w-full lg:max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/40" />
+            <Input id="newsletter-search" placeholder="Search senders" className="h-10 bg-card pl-9" value={search} onChange={setSearch} />
           </div>
-          <div className="text-center p-4 rounded-lg bg-foreground/5 border border-foreground/10">
-            <div className="text-2xl font-mono font-medium tabular-nums text-foreground mb-1">{frequencyBreakdown.weekly}</div>
-            <div className="text-xs text-blue-600 dark:text-blue-400">Weekly</div>
-          </div>
-          <div className="text-center p-4 rounded-lg bg-foreground/5 border border-foreground/10">
-            <div className="text-2xl font-mono font-medium tabular-nums text-foreground mb-1">{frequencyBreakdown.monthly}</div>
-            <div className="text-xs text-green-600 dark:text-green-400">Monthly</div>
-          </div>
-          <div className="text-center p-4 rounded-lg bg-foreground/5 border border-foreground/10">
-            <div className="text-2xl font-mono font-medium tabular-nums text-foreground mb-1">{frequencyBreakdown.unknown}</div>
-            <div className="text-xs text-muted-foreground">Unknown</div>
-          </div>
-        </div>
-
-        {/* Tabs and Controls */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
-          <Tabs value={tab} onValueChange={setTab}>
-            <TabsList className="bg-background/40 border border-foreground/10">
-              {TABS.map(t => (
-                <TabsTrigger key={t.key} value={t.key} className="data-[state=active]:bg-blue-500/20 data-[state=active]:text-blue-700 dark:data-[state=active]:text-blue-300">
-                  {t.label} ({getTabCount(t.key)})
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-          
-          <div className="flex items-center gap-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="h-8 text-foreground/70 hover:text-foreground hover:bg-foreground/10">
-                  <Filter className="mr-2 h-3.5 w-3.5" />{FREQUENCY_FILTERS.find(f => f.key === frequencyFilter)?.label}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="bg-card border-foreground/10 text-foreground">
-                {FREQUENCY_FILTERS.map(f => (
-                  <DropdownMenuItem key={f.key} onClick={() => setFrequencyFilter(f.key)} className="focus:bg-foreground/10 cursor-pointer">
+          <div className="flex flex-wrap items-center gap-2">
+            <Select value={frequencyFilter} onValueChange={(v) => setFrequencyFilter(v as FrequencyKey)}>
+              <SelectTrigger className="h-10 w-auto min-w-[150px] bg-card text-sm" aria-label="Frequency">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {FREQUENCY_FILTERS.map((f) => (
+                  <SelectItem key={f.key} value={f.key}>
                     {f.label}
-                  </DropdownMenuItem>
+                  </SelectItem>
                 ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="h-8 text-foreground/70 hover:text-foreground hover:bg-foreground/10">
-                  <Calendar className="mr-2 h-3.5 w-3.5" />{SORTS.find(s => s.key === sort)?.label}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="bg-card border-foreground/10 text-foreground">
-                {SORTS.map(s => (
-                  <DropdownMenuItem key={s.key} onClick={() => setSort(s.key)} className="focus:bg-foreground/10 cursor-pointer">
+              </SelectContent>
+            </Select>
+            <Select value={sort} onValueChange={setSort}>
+              <SelectTrigger className="h-10 w-auto min-w-[170px] bg-card text-sm" aria-label="Sort">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SORTS.map((s) => (
+                  <SelectItem key={s.key} value={s.key}>
                     {s.label}
-                  </DropdownMenuItem>
+                  </SelectItem>
                 ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
-        {/* Bulk Actions */}
-        {tab === "active" && (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 px-6 py-4 rounded-lg bg-card border border-foreground/10">
-            <div className="flex flex-wrap items-center gap-4">
-              <Button variant="ghost" size="sm" className="h-8 text-foreground/70 hover:text-foreground hover:bg-foreground/10" onClick={allSelected ? clearSelected : selectAll}>
-                <Checkbox checked={allSelected} className="mr-2 border-foreground/30 data-[state=checked]:bg-primary data-[state=checked]:border-primary" /> 
-                {allSelected ? "Deselect All" : "Select All"}
-              </Button>
-              
-              {selected.length > 0 && (
-                <div className="text-sm text-foreground/60">
-                  {selected.length} newsletter{selected.length > 1 ? 's' : ''} selected
-                </div>
+        {/* List */}
+        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          <header className="flex items-center gap-4 border-b border-border px-4 py-3 sm:px-5">
+            {tab === "active" && (
+              <Checkbox
+                checked={allOnPage ? true : pageSelectedCount > 0 ? "indeterminate" : false}
+                onCheckedChange={(v) => toggleAllOnPage(!!v)}
+                aria-label="Select all on this page"
+                disabled={pageRows.length === 0 || locked}
+              />
+            )}
+            <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1">
+              <h2 className="truncate text-sm font-semibold text-foreground">{tab === "active" ? "Active newsletters" : "Unsubscribed"}</h2>
+              {!loading && <span className="text-sm tabular-nums text-foreground/45">{visibleRows.length}</span>}
+              {filtering && (
+                <button
+                  type="button"
+                  className="ml-1 inline-flex items-center gap-1 text-xs text-foreground/50 hover:text-foreground"
+                  onClick={() => {
+                    setFrequencyFilter("all");
+                    setSearch("");
+                  }}
+                >
+                  <X className="h-3 w-3" />
+                  Clear filters
+                </button>
+              )}
+              {tab === "active" && allOnPage && pageCount > 1 && selected.length < visibleRows.length && (
+                <button type="button" className="ml-1 text-xs font-medium text-primary hover:underline" onClick={selectAll}>
+                  Select all {visibleRows.length}
+                </button>
               )}
             </div>
-            
-            {selected.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="h-8 border-blue-500/30 text-blue-700 dark:text-blue-300 hover:bg-blue-500/10 hover:text-blue-800 dark:hover:text-blue-200" 
-                  onClick={batchUnsubscribe}
-                  disabled={batchUnsubscribing || updateStatusMutation.isPending || (blurred && !isPro)}
-                >
-                  {batchUnsubscribing ? "Opening pages..." : `Batch Unsubscribe (${selected.length})`}
-                </Button>
-                
-                {/* NUKE THE NOISE - Pro Only */}
-                <Button 
-                  size="sm" 
-                  className="h-8 bg-red-600 hover:bg-red-700 text-white font-semibold gap-1.5"
-                  onClick={() => isPro ? setShowNukeModal(true) : openPaywall("generic")}
-                  disabled={batchUnsubscribing || nukeInProgress}
-                >
-                  <Zap className="h-3.5 w-3.5" />
-                  Nuke the Noise ({selected.length})
-                  {!isPro && <span className="ml-1 text-[9px] bg-foreground/20 px-1.5 py-0.5 rounded-md">PRO</span>}
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
+            {isFetching && !loading && <Spinner className="h-4 w-4 text-foreground/40" />}
+          </header>
 
-        {/* Error */}
-        {error && (
-          <Alert variant="destructive" className="mb-4 bg-red-900/20 border-red-900/50 text-red-800 dark:text-red-200">
-            <AlertTitle>Error</AlertTitle>
-            <AlertDescription>{typeof error === 'string' ? error : error?.message}</AlertDescription>
-          </Alert>
-        )}
+          {/* How bulk unsubscribe works */}
+          {tab === "active" && !loading && pageRows.length > 0 && (
+            <p className="border-b border-border bg-muted/30 px-4 py-2.5 text-[13px] text-foreground/55 sm:px-5">
+              Senders with One-click unsubscribe are unsubscribed for you, right here. For the rest we open the unsubscribe page in a new tab, and you click the final
+              &ldquo;Unsubscribe&rdquo; button there.
+            </p>
+          )}
 
-        {/* Newsletter Cards */}
-        <div className="grid grid-cols-1 gap-4">
-          {loading ? (
-            Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-40 md:h-24 w-full rounded-lg bg-foreground/5" />)
-          ) : data?.newsletters && data.newsletters.length > 0 ? (
-            data.newsletters.map((newsletter: Newsletter) => (
-              <div key={newsletter.id} className="animate-content-in group relative rounded-lg border border-foreground/10 bg-card p-6 transition duration-300 hover:bg-foreground/5 hover:border-foreground/20">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                  <div className="flex items-start gap-4 flex-1 min-w-0">
+          {error ? (
+            <EmptyState
+              icon={<AlertCircle className="h-5 w-5" />}
+              title="Couldn't load your newsletters"
+              body={typeof error === "string" ? error : error?.message}
+            />
+          ) : loading ? (
+            <ul className="divide-y divide-border" aria-label="Loading newsletters">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <li key={i} className="flex items-center gap-4 px-4 py-4 sm:px-5">
+                  <Skeleton className="h-4 w-4" />
+                  <Skeleton className="h-10 w-10 rounded-lg" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-4 w-40" />
+                    <Skeleton className="h-3 w-64 max-w-full" />
+                  </div>
+                  <Skeleton className="hidden h-8 w-28 sm:block" />
+                </li>
+              ))}
+            </ul>
+          ) : pageRows.length === 0 ? (
+            <EmptyState icon={filtering ? <Search className="h-5 w-5" /> : <Inbox className="h-5 w-5" />} title={empty.title} body={empty.body} />
+          ) : (
+            <ul className={`divide-y divide-border transition-opacity ${isFetching ? "opacity-60" : ""}`}>
+              {pageRows.map((newsletter) => {
+                const isSelected = selected.includes(newsletter.id);
+                const frequency = frequencyOf(newsletter);
+                const lastSeen = newsletter.last_seen ?? newsletter.last_seen_at;
+                const oneClick = !!(newsletter.unsubscribe_url && newsletter.one_click && !data?.blurred);
+                const markingThis = updateStatusMutation.isPending && updateStatusMutation.variables?.ids.includes(newsletter.id);
+                return (
+                  <li
+                    key={newsletter.id}
+                    className={`group flex items-start gap-4 px-4 py-4 transition-colors sm:items-center sm:px-5 ${
+                      isSelected ? "bg-primary/[0.04]" : "hover:bg-foreground/[0.02]"
+                    }`}
+                  >
                     {tab === "active" && (
-                      <Checkbox 
-                        checked={selected.includes(newsletter.id)} 
-                        onCheckedChange={() => toggleSelect(newsletter.id)} 
-                        className="mt-1 h-5 w-5 border-foreground/20 data-[state=checked]:bg-primary data-[state=checked]:border-primary rounded-md" 
-                        disabled={blurred && !isPro}
+                      <Checkbox
+                        checked={isSelected}
+                        onCheckedChange={() => toggleSelect(newsletter.id)}
+                        aria-label={`Select ${newsletter.name}`}
+                        className="mt-3 sm:mt-0"
+                        disabled={locked}
                       />
                     )}
-                    
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-3 mb-2">
-                        <h3 className="font-semibold text-foreground text-lg truncate max-w-[200px] sm:max-w-md">
-                          {/* {blurred && !isPro ? "████████" : newsletter.name} */}
-                          {newsletter?.name}
-                        </h3>
-                        
-                        <Badge variant="outline" className={`text-xs ${getFrequencyColor(newsletter.newsletter_frequency)}`}>
-                          {formatFrequency(newsletter.newsletter_frequency)}
-                        </Badge>
-                      </div>
-                      
-                      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-foreground/60">
-                        <div className="flex items-center gap-1">
-                          <Mail className="h-4 w-4" />
-                          {newsletter.email_count || 0} emails in last 90 days
-                        </div>
-                        
-                        {newsletter.last_seen && (
-                          <div className="flex items-center gap-1">
-                            <Clock className="h-4 w-4" />
-                            Last: {getTimeSince(newsletter.last_seen)}
-                          </div>
-                        )}
-                      </div>
-                      
-                      {/* Special cases */}
-                      {!newsletter.unsubscribe_url && newsletter.unsubscribe_method === "manual" && (
-                        <div className="flex items-center gap-1 text-xs text-yellow-700 dark:text-yellow-400 mt-2">
-                          <AlertTriangle className="h-3 w-3" />
-                          No unsubscribe link found
-                        </div>
-                      )}
-                      
-                      {newsletter.unsubscribe_method === "email" && (
-                        <div className="flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 mt-2">
-                          <Mail className="h-3 w-3" />
-                          Email to unsubscribe
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  
-                  {/* Actions */}
-                  {tab === "active" && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      {newsletter.unsubscribe_url && newsletter.one_click && !data?.blurred ? (
-                        <Button
-                          size="sm"
-                          className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs whitespace-nowrap"
-                          onClick={() => oneClickMutation.mutate([newsletter.id])}
-                          disabled={oneClickMutation.isPending}
-                          title="Unsubscribes right here, no page to open"
-                        >
-                          <Zap className="h-3 w-3 mr-1" />
-                          One-click unsubscribe
-                        </Button>
-                      ) : newsletter.unsubscribe_url ? (
-                        <Button 
-                          size="sm" 
-                          className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs whitespace-nowrap"
-                          onClick={() => openExternalUrl(newsletter.unsubscribe_url)}
-                          // disabled={blurred && !isPro}
-                        >
-                          <ExternalLink className="h-3 w-3 mr-1" />
-                          Unsubscribe
-                        </Button>
-                      ) : newsletter.unsubscribe_method === "email" ? (
-                        <Button 
-                          size="sm" 
-                          className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs whitespace-nowrap"
-                          onClick={() => window.open(`mailto:unsubscribe@${newsletter?.from_address?.split('@')[1] || 'newsletter.com'}?subject=Unsubscribe`, '_blank')}
-                          // disabled={blurred && !isPro}
-                        >
-                          <Mail className="h-3 w-3 mr-1" />
-                          Email to Unsubscribe
-                        </Button>
-                      ) : (
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className="border-foreground/20 text-foreground/70 hover:bg-foreground/10 text-xs whitespace-nowrap"
-                          onClick={() => setModalNewsletter(newsletter)}
-                          // disabled={blurred && !isPro}
-                        >
-                          Manual Instructions
-                        </Button>
-                      )}
-                      
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        className="text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 text-xs whitespace-nowrap"
-                        onClick={() => markAsUnsubscribed(newsletter.id)}
-                        disabled={updateStatusMutation.isPending || (blurred && !isPro)}
-                      >
-                        <CheckCircle2 className="h-3 w-3 mr-1" />
-                        {updateStatusMutation.isPending ? "Updating..." : "Mark Unsubscribed"}
-                      </Button>
 
-                      {confirmDeleteId === newsletter.id ? (
-                        <Button
-                          size="sm"
-                          className="border border-red-500/50 text-red-600 dark:text-red-400 bg-red-500/10 hover:bg-red-500/20 text-xs gap-1"
-                          onClick={() => hardDeleteMutation.mutate(newsletter.id)}
-                          disabled={hardDeleteMutation.isPending}
-                        >
-                          <AlertTriangle className="h-3 w-3" />
-                          Confirm delete
-                        </Button>
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background">
+                      <ServiceLogo name={newsletter.name} initials={1} fallbackClassName="text-sm font-semibold text-foreground/55" />
+                    </div>
+
+                    <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="truncate text-[15px] font-medium text-foreground">{newsletter.name}</span>
+                          {frequency !== "unknown" && (
+                            <Pill tone={frequency === "daily" ? "warning" : "neutral"} className="px-2 text-[11px]">
+                              {FREQUENCY_LABEL[frequency]}
+                            </Pill>
+                          )}
+                        </div>
+                        <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[13px] text-foreground/50">
+                          <span className="tabular-nums">{newsletter.email_count || 0} emails in the last 90 days</span>
+                          {lastSeen && (
+                            <>
+                              <span aria-hidden>·</span>
+                              <span>Last {getTimeSince(lastSeen)}</span>
+                            </>
+                          )}
+                          {tab === "active" && !newsletter.unsubscribe_url && newsletter.unsubscribe_method === "manual" && (
+                            <>
+                              <span aria-hidden>·</span>
+                              <span className="text-amber-700 dark:text-amber-400">No unsubscribe link found</span>
+                            </>
+                          )}
+                          {tab === "active" && newsletter.unsubscribe_method === "email" && (
+                            <>
+                              <span aria-hidden>·</span>
+                              <span>Email to unsubscribe</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Actions */}
+                      {tab === "active" ? (
+                        <div className="flex shrink-0 flex-wrap items-center gap-1">
+                          {oneClick ? (
+                            <Button
+                              size="sm"
+                              className="h-8 gap-1.5 whitespace-nowrap"
+                              onClick={() => oneClickMutation.mutate([newsletter.id])}
+                              disabled={oneClickMutation.isPending}
+                              title="Unsubscribes right here, no page to open"
+                            >
+                              {oneClickMutation.isPending && oneClickMutation.variables?.includes(newsletter.id) ? (
+                                <Spinner className="h-3.5 w-3.5" />
+                              ) : (
+                                <Zap className="h-3.5 w-3.5" />
+                              )}
+                              One-click unsubscribe
+                            </Button>
+                          ) : newsletter.unsubscribe_url ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-8 gap-1.5 whitespace-nowrap bg-card"
+                              onClick={() => openExternalUrl(newsletter.unsubscribe_url)}
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" />
+                              Unsubscribe
+                            </Button>
+                          ) : newsletter.unsubscribe_method === "email" ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-8 gap-1.5 whitespace-nowrap bg-card"
+                              onClick={() =>
+                                window.open(`mailto:unsubscribe@${newsletter?.from_address?.split("@")[1] || "newsletter.com"}?subject=Unsubscribe`, "_blank")
+                              }
+                            >
+                              <Mail className="h-3.5 w-3.5" />
+                              Email to unsubscribe
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-8 whitespace-nowrap bg-card"
+                              onClick={() => setModalNewsletter(newsletter)}
+                            >
+                              How to unsubscribe
+                            </Button>
+                          )}
+
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 gap-1.5 whitespace-nowrap px-2 text-foreground/60 hover:text-foreground"
+                            onClick={() => markAsUnsubscribed(newsletter.id)}
+                            disabled={updateStatusMutation.isPending || locked}
+                            title="Mark as unsubscribed"
+                            aria-label="Mark as unsubscribed"
+                          >
+                            {markingThis ? <Spinner className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+                            <span className="xl:inline sm:hidden">{markingThis ? "Updating..." : "Mark unsubscribed"}</span>
+                          </Button>
+
+                          {confirmDeleteId === newsletter.id ? (
+                            <Button
+                              size="sm"
+                              className="h-8 gap-1 border border-red-500/40 bg-red-500/10 px-2 text-xs text-red-700 hover:bg-red-500/20 dark:text-red-400"
+                              onClick={() => hardDeleteMutation.mutate(newsletter.id)}
+                              disabled={hardDeleteMutation.isPending}
+                              onBlur={() => !hardDeleteMutation.isPending && setConfirmDeleteId(null)}
+                              autoFocus
+                            >
+                              {hardDeleteMutation.isPending ? <Spinner className="h-3.5 w-3.5" /> : "Delete?"}
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-foreground/35 hover:bg-red-500/5 hover:text-red-600 dark:hover:text-red-400"
+                              onClick={() => setConfirmDeleteId(newsletter.id)}
+                              title="Permanently remove this newsletter"
+                              aria-label="Permanently remove this newsletter"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
                       ) : (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-foreground/20 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/5 text-xs"
-                          onClick={() => setConfirmDeleteId(newsletter.id)}
-                          title="Permanently remove this newsletter"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
+                        <Pill tone="success" icon={<Check className="h-3 w-3" />} className="self-start sm:self-auto">
+                          Unsubscribed
+                        </Pill>
                       )}
                     </div>
-                  )}
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="col-span-full text-center text-foreground/60 py-12">
-              {tab === "active" ? (
-                <>🎉 No newsletters found!<br />Your inbox is clean.</>
-              ) : (
-                "No unsubscribed newsletters yet"
-              )}
-            </div>
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </div>
-        
+
+          {/* Pagination */}
+          {!loading && !error && visibleRows.length > 0 && (
+            <footer className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 sm:px-5">
+              <p className="text-sm tabular-nums text-foreground/55">
+                {firstShown}–{lastShown} <span className="text-foreground/40">of</span> {visibleRows.length}
+              </p>
+              {pageCount > 1 && (
+                <nav className="flex items-center gap-1" aria-label="Pages">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 gap-1 px-2"
+                    onClick={() => {
+                      setPage(currentPage - 1);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    disabled={currentPage <= 1}
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    <span className="hidden sm:inline">Previous</span>
+                  </Button>
+                  <span className="px-2 text-sm tabular-nums text-foreground/60">
+                    {currentPage} / {pageCount}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 gap-1 px-2"
+                    onClick={() => {
+                      setPage(currentPage + 1);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    disabled={currentPage >= pageCount}
+                  >
+                    <span className="hidden sm:inline">Next</span>
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </nav>
+              )}
+            </footer>
+          )}
+        </section>
+
         {/* Free tier teaser */}
         {previewOnly && data?.newsletters && data.newsletters.length > 0 && data.activeCount > previewCount && (
-          <div className="mt-8 rounded-lg border border-blue-500/30 bg-blue-500/5 p-8 text-center">
-            <div className="text-5xl mb-4">📧</div>
-            <h3 className="text-xl text-foreground font-semibold mb-3">Your Inbox Is Overflowing</h3>
-            <p className="text-foreground/60 mb-2 max-w-md mx-auto">
-              You have <span className="text-blue-600 dark:text-blue-400 font-bold">{data.activeCount} newsletters</span> sending ~{emailsPerMonth} emails/month.
-              We're only showing {previewCount} of them.
-            </p>
-            <p className="text-foreground/55 text-sm mb-6">
-              Upgrade to unsubscribe in bulk and reclaim your inbox.
-            </p>
-            <UpgradeTrigger reason="generic" className="inline-flex items-center justify-center rounded-lg bg-primary hover:bg-primary/90 px-6 py-3 text-sm font-medium text-primary-foreground transition">
-              Upgrade to Pro →
-            </UpgradeTrigger>
-          </div>
+          <Panel className="text-center">
+            <div className="px-2 py-4">
+              <h3 className="text-xl font-semibold tracking-tight text-foreground">There&apos;s more in your inbox</h3>
+              <p className="mx-auto mt-2 max-w-md text-foreground/60">
+                You have <span className="font-semibold text-foreground tabular-nums">{data.activeCount} newsletters</span> sending about{" "}
+                <span className="tabular-nums">{emailsPerMonth}</span> emails a month. We&apos;re showing {previewCount} of them.
+              </p>
+              <p className="mt-1 text-sm text-foreground/55">Upgrade to unsubscribe in bulk and reclaim your inbox.</p>
+              <UpgradeTrigger
+                reason="generic"
+                className="mt-6 inline-flex items-center justify-center rounded-md bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
+              >
+                Upgrade to Pro
+              </UpgradeTrigger>
+            </div>
+          </Panel>
         )}
+      </div>
 
-        {/* Manual Instructions Modal */}
-        <Dialog open={!!modalNewsletter} onOpenChange={open => !open && setModalNewsletter(null)}>
-          <DialogContent className="max-w-lg p-0 bg-card border border-foreground/10 rounded-lg overflow-hidden">
-            {modalNewsletter && (
-              <>
-                <div className="p-6">
-                  <DialogHeader>
-                    <DialogTitle className="text-xl font-semibold text-foreground mb-4">
-                      Unsubscribe from {modalNewsletter.name}
-                    </DialogTitle>
-                  </DialogHeader>
-                  
-                  <div className="space-y-4 text-foreground/80">
-                    <div>
-                      <h4 className="font-semibold mb-2">Manual Unsubscribe Steps:</h4>
-                      <ol className="list-decimal list-inside space-y-1 text-sm text-foreground/60">
-                        <li>Open any email from {modalNewsletter.name}</li>
-                        <li>Scroll to the bottom of the email</li>
-                        <li>Look for an "Unsubscribe" link</li>
-                        <li>Click the link and follow instructions</li>
-                      </ol>
-                    </div>
-                    
-                    <div className="text-sm text-foreground/50 bg-foreground/5 p-3 rounded-lg">
-                      <strong>Alternative:</strong> Reply to their email with "UNSUBSCRIBE" in the subject line.
-                    </div>
-                  </div>
-                </div>
-                
-                <div className="p-6 bg-card border-t border-foreground/10 flex justify-between gap-3">
-                  <DialogClose asChild>
-                    <Button variant="ghost" className="text-foreground/60 hover:text-foreground hover:bg-foreground/10">
-                      Close
-                    </Button>
-                  </DialogClose>
-                  
-                  <Button 
-                    className="bg-primary hover:bg-primary/90 text-primary-foreground"
-                    onClick={() => markAsUnsubscribed(modalNewsletter.id)}
-                    disabled={updateStatusMutation.isPending}
-                  >
-                    <CheckCircle2 className="h-4 w-4 mr-1" />
-                    {updateStatusMutation.isPending ? "Updating..." : "Mark as Unsubscribed"}
-                  </Button>
-                </div>
-              </>
-            )}
-          </DialogContent>
-        </Dialog>
+      {/* Bulk actions: floats at the bottom while anything is selected */}
+      {tab === "active" && selected.length > 0 && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
+          <div
+            role="toolbar"
+            aria-label="Selected newsletters"
+            className="pointer-events-auto flex max-w-full items-center gap-2 overflow-x-auto rounded-xl border border-border bg-popover/95 p-2 pl-4 shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur supports-[backdrop-filter]:bg-popover/80"
+          >
+            <span className="whitespace-nowrap text-sm font-medium tabular-nums text-foreground">{selected.length} selected</span>
+            <span className="mx-1 h-5 w-px shrink-0 bg-border" aria-hidden />
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-1.5 whitespace-nowrap"
+              onClick={() => setConfirmBatchOpen(true)}
+              disabled={batchUnsubscribing || updateStatusMutation.isPending || locked}
+            >
+              {batchUnsubscribing ? (
+                <>
+                  <Spinner className="h-4 w-4" />
+                  Opening pages...
+                </>
+              ) : (
+                <>
+                  <ExternalLink className="h-4 w-4" />
+                  Unsubscribe
+                </>
+              )}
+            </Button>
+            {/* NUKE THE NOISE - Pro Only */}
+            <Button
+              size="sm"
+              className="gap-1.5 whitespace-nowrap"
+              onClick={() => (isPro ? setShowNukeModal(true) : openPaywall("generic"))}
+              disabled={batchUnsubscribing || nukeInProgress}
+            >
+              <Zap className="h-4 w-4" />
+              Nuke the Noise
+              {!isPro && <span className="rounded bg-primary-foreground/20 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide">PRO</span>}
+            </Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-foreground/50" onClick={clearSelected} aria-label="Clear selection">
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
 
-        {/* NUKE THE NOISE Modal */}
-        <Dialog open={showNukeModal} onOpenChange={setShowNukeModal}>
-          <DialogContent className="max-w-lg p-0 bg-card border border-red-500/30 rounded-lg overflow-hidden">
-            <div className="p-6">
-              <DialogHeader>
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="h-12 w-12 rounded-lg bg-red-500/5 border border-red-500/30 flex items-center justify-center">
-                    <Zap className="h-6 w-6 text-red-600 dark:text-red-400" />
-                  </div>
-                  <div>
-                    <DialogTitle className="text-xl font-semibold text-foreground">
-                      Nuke the Noise
-                    </DialogTitle>
-                    <p className="text-sm text-foreground/50">Unsubscribe + delete all emails</p>
-                  </div>
-                </div>
-              </DialogHeader>
-              
-              <div className="space-y-4">
-                {/* Impact Stats */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-lg bg-red-500/10 border border-red-500/20 p-4 text-center">
-                    <div className="text-3xl font-mono font-medium tabular-nums text-foreground mb-1">{selected.length}</div>
-                    <div className="text-xs text-red-600 dark:text-red-400">Senders to Nuke</div>
-                  </div>
-                  <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 p-4 text-center">
-                    <div className="text-3xl font-mono font-medium tabular-nums text-foreground mb-1">~{selectedMonthlyEmails}</div>
-                    <div className="text-xs text-emerald-600 dark:text-emerald-400">Emails/Mo Saved</div>
-                  </div>
-                </div>
+      {/* Batch unsubscribe confirmation */}
+      <AlertDialog open={confirmBatchOpen} onOpenChange={setConfirmBatchOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Unsubscribe from {selected.length} sender{selected.length === 1 ? "" : "s"}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {selectedOneClick > 0 ? `${selectedOneClick} will be unsubscribed for you in one click. ` : ""}
+              We&apos;ll open the unsubscribe page for the rest in new tabs. This will save you about {selectedMonthlyEmails} emails a month.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={batchUnsubscribe}>Open unsubscribe pages</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
-                {/* What will happen */}
-                <div className="rounded-lg bg-foreground/5 border border-foreground/10 p-4">
-                  <h4 className="font-semibold text-foreground mb-3 flex items-center gap-2">
-                    <Zap className="h-4 w-4 text-red-600 dark:text-red-400" />
-                    This will:
-                  </h4>
-                  <ul className="space-y-2 text-sm text-foreground/70">
-                    <li className="flex items-center gap-2">
-                      <span className="text-red-600 dark:text-red-400">✓</span>
-                      Open {selectedNewsletters.filter(n => n.unsubscribe_url).length} unsubscribe pages
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <span className="text-red-600 dark:text-red-400">✓</span>
-                      Mark all {selected.length} as unsubscribed
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <span className="text-emerald-600 dark:text-emerald-400">✓</span>
-                      Save ~{selectedMonthlyEmails} emails per month
-                    </li>
-                  </ul>
-                </div>
+      {/* Manual Instructions Modal */}
+      <Dialog open={!!modalNewsletter} onOpenChange={(open) => !open && setModalNewsletter(null)}>
+        <DialogContent className="max-w-lg gap-0 overflow-hidden p-0">
+          {modalNewsletter && (
+            <>
+              <div className="space-y-5 p-6">
+                <DialogHeader>
+                  <DialogTitle className="text-xl font-semibold tracking-tight">Unsubscribe from {modalNewsletter.name}</DialogTitle>
+                  <DialogDescription>We couldn&apos;t find an unsubscribe link, so this one takes a minute by hand.</DialogDescription>
+                </DialogHeader>
 
-                {/* Selected senders preview */}
-                <div className="rounded-lg bg-foreground/5 border border-foreground/10 p-4 max-h-32 overflow-y-auto">
-                  <h4 className="font-semibold text-foreground mb-2 text-sm">Senders to nuke:</h4>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedNewsletters.slice(0, 8).map(n => (
-                      <span key={n.id} className="text-xs bg-red-500/10 text-red-700 dark:text-red-300 px-2 py-1 rounded-md border border-red-500/20">
-                        {n.name}
+                <ol className="divide-y divide-border rounded-lg border border-border">
+                  {[
+                    `Open any email from ${modalNewsletter.name}`,
+                    "Scroll to the bottom of the email",
+                    "Look for an \u201cUnsubscribe\u201d link",
+                    "Click the link and follow the instructions",
+                  ].map((step, i) => (
+                    <li key={i} className="flex items-center gap-3 px-4 py-3 text-sm text-foreground/75">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-foreground/[0.05] text-xs font-medium tabular-nums text-foreground/60">
+                        {i + 1}
                       </span>
-                    ))}
-                    {selectedNewsletters.length > 8 && (
-                      <span className="text-xs text-foreground/55">+{selectedNewsletters.length - 8} more</span>
-                    )}
-                  </div>
-                </div>
+                      {step}
+                    </li>
+                  ))}
+                </ol>
 
-                {/* Info note */}
-                <Alert className="bg-blue-900/20 border-blue-500/30 text-blue-800 dark:text-blue-200">
-                  <Info className="h-4 w-4" />
-                  <AlertTitle>How it works</AlertTitle>
-                  <AlertDescription className="text-blue-800/70 dark:text-blue-200/70">
-                    We&apos;ll open each unsubscribe page in a new tab. Just click &quot;Unsubscribe&quot; on each one.
-                  </AlertDescription>
-                </Alert>
+                <p className="text-sm text-foreground/55">
+                  <span className="font-medium text-foreground/75">Alternatively,</span> reply to their email with &ldquo;UNSUBSCRIBE&rdquo; in the subject line.
+                </p>
+              </div>
+
+              <div className="flex justify-end gap-2 border-t border-border bg-muted/30 px-6 py-4">
+                <DialogClose asChild>
+                  <Button variant="ghost">Close</Button>
+                </DialogClose>
+                <Button className="gap-1.5" onClick={() => markAsUnsubscribed(modalNewsletter.id)} disabled={updateStatusMutation.isPending}>
+                  {updateStatusMutation.isPending ? <Spinner className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
+                  {updateStatusMutation.isPending ? "Updating..." : "Mark as unsubscribed"}
+                </Button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* NUKE THE NOISE Modal */}
+      <Dialog open={showNukeModal} onOpenChange={(open) => !nukeInProgress && setShowNukeModal(open)}>
+        <DialogContent className="max-w-lg gap-0 overflow-hidden p-0">
+          <div className="space-y-5 p-6">
+            <DialogHeader>
+              <DialogTitle className="text-xl font-semibold tracking-tight">Nuke the Noise</DialogTitle>
+              <DialogDescription>Unsubscribe from every selected sender at once.</DialogDescription>
+            </DialogHeader>
+
+            {/* Impact */}
+            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border">
+              <div className="bg-card p-4">
+                <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Senders</p>
+                <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums text-foreground">{selected.length}</p>
+              </div>
+              <div className="bg-card p-4">
+                <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Emails a month</p>
+                <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums text-primary">~{selectedMonthlyEmails}</p>
               </div>
             </div>
-            
-            <div className="p-6 bg-red-500/5 border-t border-foreground/10 flex justify-between gap-3">
-              <Button 
-                variant="ghost" 
-                className="text-foreground/60 hover:text-foreground hover:bg-foreground/10"
-                onClick={() => setShowNukeModal(false)}
-                disabled={nukeInProgress}
-              >
-                Cancel
-              </Button>
-              
-              <Button 
-                className="bg-red-600 hover:bg-red-700 text-white font-semibold gap-2"
-                onClick={executeNuke}
-                disabled={nukeInProgress}
-              >
-                {nukeInProgress ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Nuking...
-                  </>
-                ) : (
-                  <>
-                    <Zap className="h-4 w-4" />
-                    Nuke {selected.length} Sender{selected.length > 1 ? 's' : ''}
-                  </>
-                )}
-              </Button>
+
+            {/* What will happen */}
+            <div className="space-y-2.5">
+              <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">This will</p>
+              <ul className="space-y-2 text-sm text-foreground/75">
+                {[
+                  selectedOneClick > 0 ? `Unsubscribe from ${selectedOneClick} one-click sender${selectedOneClick === 1 ? "" : "s"} for you` : null,
+                  `Open ${Math.max(0, selectedWithPage - selectedOneClick)} unsubscribe page${selectedWithPage - selectedOneClick === 1 ? "" : "s"} for you to confirm`,
+                  `Mark all ${selected.length} as unsubscribed`,
+                  `Save about ${selectedMonthlyEmails} emails a month`,
+                ]
+                  .filter(Boolean)
+                  .map((line) => (
+                    <li key={line} className="flex items-start gap-2.5">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+                      {line}
+                    </li>
+                  ))}
+              </ul>
             </div>
-          </DialogContent>
-        </Dialog>
-      </div>
-    </main>
+
+            {/* Selected senders preview */}
+            <div className="space-y-2.5">
+              <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Senders</p>
+              <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
+                {selectedNewsletters.slice(0, 8).map((n) => (
+                  <Pill key={n.id}>{n.name}</Pill>
+                ))}
+                {selectedNewsletters.length > 8 && <span className="self-center text-xs text-foreground/55">+{selectedNewsletters.length - 8} more</span>}
+              </div>
+            </div>
+
+            <p className="text-sm text-foreground/55">Unsubscribe pages open in new tabs. Click &ldquo;Unsubscribe&rdquo; on each one.</p>
+          </div>
+
+          <div className="flex justify-end gap-2 border-t border-border bg-muted/30 px-6 py-4">
+            <Button variant="ghost" onClick={() => setShowNukeModal(false)} disabled={nukeInProgress}>
+              Cancel
+            </Button>
+            <Button className="gap-1.5" onClick={executeNuke} disabled={nukeInProgress}>
+              {nukeInProgress ? (
+                <>
+                  <Spinner className="h-4 w-4" />
+                  Nuking...
+                </>
+              ) : (
+                <>
+                  <Zap className="h-4 w-4" />
+                  Nuke {selected.length} sender{selected.length > 1 ? "s" : ""}
+                </>
+              )}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </PageShell>
   );
 }
