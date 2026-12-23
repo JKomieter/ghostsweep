@@ -8,7 +8,6 @@ import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import Input from "@/components/ui/input";
 import {
@@ -23,13 +22,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
     Mail,
-    Shield,
     ShieldCheck,
-    Trash2,
     RefreshCw,
     Unplug,
     Loader2,
-    Crown,
     AlertTriangle,
     Database,
     Lock,
@@ -38,14 +34,16 @@ import {
     Eye,
     FileText,
     Zap,
-    Settings,
     Download,
+    Plus,
 } from "lucide-react";
 import Link from "next/link";
 import EmailPreferencesSection from "./_components/email-preferences-section";
 import HiddenSitesSection from "./_components/hidden-sites-section";
 import { fetchCurrentUser } from "@/hooks/use-get-user";
-import ConnectAccountModal from "./_components/connect-account-modal";
+import ConnectAccountModal, { GoogleIcon, MicrosoftIcon } from "./_components/connect-account-modal";
+import { PanelFooter, RowGroup, SettingsRow } from "./_components/settings-rows";
+import { PageShell, PageHeader, Panel, Pill, DetailList, EmptyState, SectionLabel } from "@/components/app/surface";
 import ChangePassword from "./_components/change-password";
 import { usePrivacyReport } from "@/hooks/use-privacy-report";
 import { BUSTER_SCAN_CREDITS, PAID_PLANS, isPaidPlan, planDisplayName, scanCreditsLabel, type PlanResponse } from "@/lib/plans";
@@ -85,50 +83,6 @@ type LatestSweepData = {
     lastCompletedAt?: string | null;
     hasCompletedScan?: boolean;
 };
-
-// Settings Section Component
-function SettingsSection({ 
-    title, 
-    description, 
-    icon: Icon, 
-    children,
-    danger = false,
-}: { 
-    title: string; 
-    description?: string; 
-    icon: React.ElementType;
-    children: React.ReactNode;
-    danger?: boolean;
-}) {
-    return (
-        <div className={`rounded-xl border p-6 ${
-            danger 
-                ? "border-red-500/30 bg-red-500/5" 
-                : "border-foreground/10 bg-card"
-        }`}>
-            <div className="flex items-start gap-3 mb-4">
-                <div className={`p-2 rounded-lg ${
-                    danger ? "bg-red-500/10" : "bg-foreground/5"
-                }`}>
-                    <Icon className={`h-5 w-5 ${
-                        danger ? "text-red-600 dark:text-red-400" : "text-cyan-600 dark:text-cyan-400"
-                    }`} />
-                </div>
-                <div>
-                    <h2 className={`text-lg font-semibold ${
-                        danger ? "text-red-600 dark:text-red-400" : "text-foreground"
-                    }`}>{title}</h2>
-                    {description && (
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                            {description}
-                        </p>
-                    )}
-                </div>
-            </div>
-            {children}
-        </div>
-    );
-}
 
 export default function SettingsPage() {
     const queryClient = useQueryClient();
@@ -354,509 +308,419 @@ export default function SettingsPage() {
         onUpgradeRequired: () => openPaywall("report"),
     });
 
-    return (
-        <main className="min-h-screen p-4 md:p-8 max-w-4xl mx-auto">
-            <div className="mb-8">
-                <div className="flex items-center gap-3 mb-2">
-                    <Settings className="h-6 w-6 text-cyan-600 dark:text-cyan-400" />
-                    <h1 className="text-2xl font-bold text-foreground">Settings</h1>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                    Manage your account, connected emails, scan preferences, and privacy settings.
-                </p>
-            </div>
+    const scanRunning = sweepData?.status === "processing" || sweepData?.status === "pending";
+    const lastScanDate = sweepData?.lastCompletedAt ? new Date(sweepData.lastCompletedAt).toLocaleDateString() : null;
+    const valueSkeleton = (w = "w-16") => <Skeleton className={`inline-block h-4 ${w} align-middle bg-foreground/10`} />;
 
-            <div className="space-y-6">
-                {/* Connected Accounts Section */}
-                <SettingsSection
-                    title="Connected Accounts"
-                    description="Manage email accounts linked to GhostSweep for scanning"
-                    icon={Mail}
-                >
-                    <div className="space-y-4">
-                        {/* Security badges */}
-                        <div className="flex flex-wrap gap-2 mb-4">
-                            <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                                <Eye className="h-3 w-3 mr-1" />
-                                Never changes your inbox
-                            </Badge>
-                            <Badge className="bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30">
-                                <ShieldCheck className="h-3 w-3 mr-1" />
-                                CASA Tier 2 Certified
-                            </Badge>
-                        </div>
-
-                        {emailAccountsLoading ? (
-                            <div className="space-y-2">
-                                <Skeleton className="h-14 w-full bg-foreground/10" />
-                            </div>
-                        ) : totalAccounts === 0 ? (
-                            <div className="text-center py-6 border border-dashed border-foreground/20 rounded-lg">
-                                <Mail className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-                                <p className="text-sm text-muted-foreground mb-3">
-                                    No email accounts connected
-                                </p>
-                                <Button 
-                                    size="sm" 
-                                    className="bg-primary hover:bg-primary/90"
-                                    onClick={() => setConnectAccountModalOpen(true)}
-                                >
-                                    Connect Email
-                                </Button>
-                            </div>
-                        ) : (
-                            <div className="space-y-2">
-                                {gmailAccounts.map((account) => (
-                                    <div 
-                                        key={account.id}
-                                        className="flex items-center justify-between rounded-lg border border-foreground/10 bg-background/40 px-4 py-3"
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <div className="p-2 rounded-md bg-red-500/10">
-                                                <Mail className="h-4 w-4 text-red-600 dark:text-red-400" />
-                                            </div>
-                                            <div>
-                                                <p className="text-sm font-medium text-foreground">
-                                                    {account.gmail_address}
-                                                </p>
-                                                <p className="text-xs text-muted-foreground">
-                                                    <CheckCircle className="h-3 w-3 inline mr-1 text-emerald-600 dark:text-emerald-400" />
-                                                    Connected
-                                                    {sweepData?.lastCompletedAt && (
-                                                        <span className="ml-2">
-                                                            • Last scan: {new Date(sweepData.lastCompletedAt).toLocaleDateString()}
-                                                        </span>
-                                                    )}
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
-                                                className="text-muted-foreground hover:text-foreground"
-                                                onClick={() => window.location.href = "/api/google/oauth/start"}
-                                            >
-                                                <RefreshCw className="h-4 w-4" />
-                                            </Button>
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
-                                                className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-500/10"
-                                                onClick={() => {
-                                                    setAccountToDisconnect({
-                                                        id: account.id,
-                                                        email: account.gmail_address || "",
-                                                        type: "gmail",
-                                                    });
-                                                    setDisconnectDialogOpen(true);
-                                                }}
-                                            >
-                                                <Unplug className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                    </div>
-                                ))}
-
-                                {microsoftAccounts.map((account) => (
-                                    <div 
-                                        key={account.id}
-                                        className="flex items-center justify-between rounded-lg border border-foreground/10 bg-background/40 px-4 py-3"
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <div className="p-2 rounded-md bg-blue-500/10">
-                                                <Mail className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                                            </div>
-                                            <div>
-                                                <p className="text-sm font-medium text-foreground">
-                                                    {account.outlook_address}
-                                                </p>
-                                                <p className="text-xs text-muted-foreground">
-                                                    <CheckCircle className="h-3 w-3 inline mr-1 text-emerald-600 dark:text-emerald-400" />
-                                                    Connected
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
-                                                className="text-muted-foreground hover:text-foreground"
-                                                onClick={() => window.location.href = "/api/microsoft/authorize"}
-                                            >
-                                                <RefreshCw className="h-4 w-4" />
-                                            </Button>
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
-                                                className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-500/10"
-                                                onClick={() => {
-                                                    setAccountToDisconnect({
-                                                        id: account.id,
-                                                        email: account.outlook_address || "",
-                                                        type: "microsoft",
-                                                    });
-                                                    setDisconnectDialogOpen(true);
-                                                }}
-                                            >
-                                                <Unplug className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                    </div>
-                                ))}
-
-                                <Button 
-                                    variant="outline" 
-                                    size="sm" 
-                                    className="w-full mt-3"
-                                    onClick={() => setConnectAccountModalOpen(true)}
-                                >
-                                    + Add another account
-                                </Button>
-                            </div>
+    const inboxRow = (account: EmailAccount, type: "gmail" | "microsoft") => {
+        const address = (type === "gmail" ? account.gmail_address : account.outlook_address) || "";
+        const ProviderIcon = type === "gmail" ? GoogleIcon : MicrosoftIcon;
+        return (
+            <SettingsRow
+                key={`${type}-${account.id}`}
+                inline
+                icon={
+                    <span className="-mt-0.5 flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background">
+                        <ProviderIcon className="h-[18px] w-[18px]" />
+                    </span>
+                }
+                title={<span className="block truncate">{address}</span>}
+                description={
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span className="inline-flex items-center gap-1.5">
+                            <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />
+                            Connected
+                        </span>
+                        {type === "gmail" && lastScanDate && (
+                            <span className="text-foreground/45">Last scan {lastScanDate}</span>
                         )}
-                    </div>
-                </SettingsSection>
-
-                {/* Scan Settings Section */}
-                <SettingsSection
-                    title="Scan Settings"
-                    description="Control how and when GhostSweep scans your email"
-                    icon={RefreshCw}
-                >
-                    <div className="space-y-4">
-                        {/* Scan info */}
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                            <div className="p-3 rounded-lg bg-background/40 border border-foreground/10">
-                                <p className="text-xs text-muted-foreground">Last scan</p>
-                                {sweepLoading ? (
-                                    <Skeleton className="h-5 w-20 mt-1 bg-foreground/10" />
-                                ) : (
-                                    <p className="text-sm font-medium text-foreground">
-                                        {sweepError || !sweepData
-                                            ? "Couldn't load"
-                                            : sweepData.lastCompletedAt
-                                                ? new Date(sweepData.lastCompletedAt).toLocaleDateString()
-                                                : "Never"}
-                                    </p>
-                                )}
-                            </div>
-                            <div className="p-3 rounded-lg bg-background/40 border border-foreground/10">
-                                <p className="text-xs text-muted-foreground">Status</p>
-                                {sweepLoading ? (
-                                    <Skeleton className="h-5 w-16 mt-1 bg-foreground/10" />
-                                ) : (
-                                    <p className="text-sm font-medium text-foreground capitalize">
-                                        {sweepError || !sweepData ? "Couldn't load" : sweepData.status || "Idle"}
-                                    </p>
-                                )}
-                            </div>
-                            <div className="p-3 rounded-lg bg-background/40 border border-foreground/10">
-                                {/* Same count as the dashboard and Accounts (lib/user-counts.ts), not the scan's raw service total */}
-                                <p className="text-xs text-muted-foreground">Accounts</p>
-                                {overviewLoading ? (
-                                    <Skeleton className="h-5 w-12 mt-1 bg-foreground/10" />
-                                ) : (
-                                    <p className="text-sm font-medium text-foreground">
-                                        {overviewError || !overviewData ? "Couldn't load" : overviewData.accounts}
-                                    </p>
-                                )}
-                            </div>
-                            <div className="p-3 rounded-lg bg-background/40 border border-foreground/10">
-                                <p className="text-xs text-muted-foreground">Breaches found</p>
-                                {breachLoading ? (
-                                    <Skeleton className="h-5 w-12 mt-1 bg-foreground/10" />
-                                ) : (
-                                    <p className="text-sm font-medium text-foreground">
-                                        {breachError || !breachData
-                                            ? "Couldn't load"
-                                            : breachCountLabel(breachData.total, breachData.check)}
-                                    </p>
-                                )}
-                            </div>
-                        </div>
-
-                        {/* Run scan now button */}
-                        <Button 
-                            onClick={handleRunScan}
-                            className="w-full bg-primary hover:bg-primary/90"
-                            disabled={sweepData?.status === "processing" || sweepData?.status === "pending"}
-                        >
-                            {sweepData?.status === "processing" || sweepData?.status === "pending" ? (
-                                <>
-                                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                    Scan in progress...
-                                </>
-                            ) : (
-                                <>
-                                    <Zap className="h-4 w-4 mr-2" />
-                                    Run Scan Now
-                                </>
-                            )}
-                        </Button>
-                    </div>
-                </SettingsSection>
-
-                <EmailPreferencesSection />
-
-                <HiddenSitesSection />
-
-                {/* Privacy & Data Section */}
-                <SettingsSection
-                    title="Privacy & Data"
-                    description="Control your data and understand our privacy practices"
-                    icon={Shield}
-                >
-                    <div className="space-y-4">
-                        {/* Data summary */}
-                        <div className="p-4 rounded-lg bg-background/40 border border-foreground/10">
-                            <div className="flex items-center gap-2 mb-3">
-                                <Database className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
-                                <p className="text-sm font-medium text-foreground">Your Data</p>
-                            </div>
-                            {overviewLoading ? (
-                                <div className="space-y-2">
-                                    <Skeleton className="h-4 w-40 bg-foreground/10" />
-                                    <Skeleton className="h-4 w-32 bg-foreground/10" />
-                                </div>
-                            ) : overviewError || !overviewData ? (
-                                <p className="text-xs text-muted-foreground">Couldn&apos;t load your data summary.</p>
-                            ) : (
-                                <ul className="text-xs text-muted-foreground space-y-1">
-                                    <li>• Found values: {formatCents(overviewData.valueCents)}</li>
-                                    <li>• Subscriptions: {overviewData.subscriptionsCount} tracked ({formatCents(overviewData.subscriptionsMonthlyCents)}/mo)</li>
-                                    <li>• Newsletters: {overviewData.newsletters}</li>
-                                    <li>• Accounts: {overviewData.accounts}</li>
-                                    <li>• Last scan: {sweepData?.lastCompletedAt ? new Date(sweepData.lastCompletedAt).toLocaleString() : "Never"}</li>
-                                </ul>
-                            )}
-                        </div>
-
-                        {/* Security info */}
-                        <div className="p-4 rounded-lg bg-background/40 border border-foreground/10">
-                            <div className="flex items-center gap-2 mb-3">
-                                <Lock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                                <p className="text-sm font-medium text-foreground">Your Security</p>
-                            </div>
-                            <ul className="text-xs text-muted-foreground space-y-1">
-                                <li>• OAuth 2.0 (Google and Microsoft sign-in)</li>
-                                <li>• We never move or delete your email</li>
-                                <li>• We only send deletion requests you approve</li>
-                                <li>• CASA Tier 2 Certified</li>
-                                <li>• We never keep full emails</li>
-                                <li>• Delete your stored sweep data anytime</li>
-                            </ul>
-                        </div>
-
-                        {/* Privacy Report — paid plans only */}
-                        {!planLoading && !isPaid && (
-                            <Button
-                                variant="outline"
-                                onClick={() => openPaywall("report")}
-                                className="w-full border-cyan-500/30 text-cyan-600 dark:text-cyan-400 hover:bg-cyan-500/10"
-                            >
-                                <Lock className="h-4 w-4 mr-2" />
-                                Download Privacy Report
-                                <span className="ml-auto rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
-                                    Buster &amp; Pro
-                                </span>
-                            </Button>
-                        )}
-                        {isPaid && latestReport && (
-                            <Button
-                                variant="outline"
-                                onClick={downloadLatestReport}
-                                className="w-full border-cyan-500/50 bg-cyan-500/5 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/15"
-                            >
-                                <Download className="h-4 w-4 mr-2" />
-                                Download Last Report
-                                {latestReport.generatedAt && (
-                                    <span className="ml-auto text-xs text-cyan-500/70">
-                                        {new Date(latestReport.generatedAt).toLocaleDateString()}
-                                    </span>
-                                )}
-                            </Button>
-                        )}
-                        {isPaid && (
-                            <Button
-                                variant="outline"
-                                onClick={requestReport}
-                                disabled={isReportGenerating || isReportLatestLoading}
-                                className="w-full border-cyan-500/30 text-cyan-600 dark:text-cyan-400 hover:bg-cyan-500/10"
-                            >
-                                {isReportGenerating ? (
-                                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                ) : (
-                                    <Download className="h-4 w-4 mr-2" />
-                                )}
-                                {isReportGenerating ? "Generating report…" : latestReport ? "Regenerate Report" : "Generate Privacy Report"}
-                            </Button>
-                        )}
-
-                        {/* Action button */}
+                    </span>
+                }
+                trailing={
+                    <>
                         <Button
-                            variant="outline"
-                            onClick={() => setDeleteDataDialogOpen(true)}
-                            className="w-full border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-500/10"
+                            size="sm"
+                            variant="ghost"
+                            className="text-foreground/60 hover:text-foreground"
+                            aria-label={`Reconnect ${address}`}
+                            title="Reconnect"
+                            onClick={() =>
+                                (window.location.href = type === "gmail" ? "/api/google/oauth/start" : "/api/microsoft/authorize")
+                            }
                         >
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Delete All Scanned Data
+                            <RefreshCw className="h-4 w-4" />
+                            <span className="hidden sm:inline">Reconnect</span>
                         </Button>
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-red-600 hover:bg-red-500/10 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
+                            aria-label={`Disconnect ${address}`}
+                            title="Disconnect"
+                            onClick={() => {
+                                setAccountToDisconnect({ id: account.id, email: address, type });
+                                setDisconnectDialogOpen(true);
+                            }}
+                        >
+                            <Unplug className="h-4 w-4" />
+                            <span className="hidden sm:inline">Disconnect</span>
+                        </Button>
+                    </>
+                }
+            />
+        );
+    };
 
-                        {/* Policy links */}
-                        <div className="flex items-center gap-4 pt-2 border-t border-foreground/10">
-                            <Link 
-                                href="/privacy" 
-                                className="text-xs text-muted-foreground hover:text-foreground transition flex items-center gap-1"
-                            >
-                                <FileText className="h-3 w-3" />
-                                Privacy Policy
-                                <ExternalLink className="h-3 w-3" />
-                            </Link>
-                            <Link 
-                                href="/terms" 
-                                className="text-xs text-muted-foreground hover:text-foreground transition flex items-center gap-1"
-                            >
-                                <FileText className="h-3 w-3" />
-                                Terms of Service
-                                <ExternalLink className="h-3 w-3" />
-                            </Link>
+    return (
+        <PageShell narrow>
+            <PageHeader
+                title="Settings"
+                description="Manage your account, connected emails, scan preferences, and privacy settings."
+            />
+
+            {/* Inboxes */}
+            <section className="space-y-3">
+                <SectionLabel>Inboxes</SectionLabel>
+                <Panel title="Connected inboxes" description="Email accounts linked to GhostSweep for scanning." flush>
+                    {emailAccountsLoading ? (
+                        <div className="px-5 py-4 sm:px-6">
+                            <Skeleton className="h-10 w-full bg-foreground/10" />
                         </div>
-                    </div>
-                </SettingsSection>
+                    ) : totalAccounts === 0 ? (
+                        <EmptyState
+                            icon={<Mail className="h-5 w-5" />}
+                            title="No email accounts connected"
+                            body="Connect Gmail or Outlook so GhostSweep can find the accounts in your inbox."
+                            action={<Button onClick={() => setConnectAccountModalOpen(true)}>Connect email</Button>}
+                        />
+                    ) : (
+                        <>
+                            <RowGroup>
+                                {gmailAccounts.map((account) => inboxRow(account, "gmail"))}
+                                {microsoftAccounts.map((account) => inboxRow(account, "microsoft"))}
+                            </RowGroup>
+                            <button
+                                type="button"
+                                onClick={() => setConnectAccountModalOpen(true)}
+                                className="flex w-full items-center gap-3 border-t border-border px-5 py-3.5 text-left text-sm font-medium text-primary transition-colors hover:bg-foreground/[0.02] sm:px-6"
+                            >
+                                <Plus className="h-4 w-4" />
+                                Add another account
+                            </button>
+                        </>
+                    )}
+                </Panel>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1 px-1 text-xs text-foreground/55">
+                    <span className="inline-flex items-center gap-1.5">
+                        <Eye className="h-3.5 w-3.5 text-primary" />
+                        Never changes your inbox
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                        <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                        CASA Tier 2 Certified
+                    </span>
+                </div>
+            </section>
 
-                {/* Account & Billing Section */}
-                <SettingsSection
-                    title="Account & Billing"
-                    description="Manage your subscription and payment settings"
-                    icon={Crown}
-                >
-                    <div className="space-y-4">
-                        {/* Plan info */}
-                        <div className="flex items-center justify-between p-4 rounded-lg bg-background/40 border border-foreground/10">
-                            <div>
-                                <p className="text-xs text-muted-foreground mb-1">Current plan</p>
-                                {planLoading ? (
-                                    <Skeleton className="h-6 w-24 bg-foreground/10" />
+            {/* Scanning */}
+            <section className="space-y-3">
+                <SectionLabel>Scanning</SectionLabel>
+                <Panel title="Scans" description="Control how and when GhostSweep scans your email." flush>
+                    <DetailList
+                        items={[
+                            {
+                                label: "Last scan",
+                                value: sweepLoading
+                                    ? valueSkeleton("w-20")
+                                    : sweepError || !sweepData
+                                        ? "Couldn't load"
+                                        : sweepData.lastCompletedAt
+                                            ? new Date(sweepData.lastCompletedAt).toLocaleDateString()
+                                            : "Never",
+                            },
+                            {
+                                label: "Status",
+                                value: sweepLoading ? (
+                                    valueSkeleton()
                                 ) : (
-                                    <div className="flex items-center gap-2">
-                                        <Badge className={
-                                            isPaid
-                                                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40"
-                                                : "bg-foreground/10 text-foreground border border-foreground/40"
-                                        }>
-                                            {planDisplayName(currentPlan, planData?.scan_credits_remaining)}
-                                        </Badge>
+                                    <span className="capitalize">
+                                        {sweepError || !sweepData ? "Couldn't load" : sweepData.status || "Idle"}
+                                    </span>
+                                ),
+                            },
+                            {
+                                // Same count as the dashboard and Accounts (lib/user-counts.ts), not the scan's raw service total
+                                label: "Accounts",
+                                value: overviewLoading
+                                    ? valueSkeleton("w-12")
+                                    : overviewError || !overviewData
+                                        ? "Couldn't load"
+                                        : overviewData.accounts,
+                            },
+                            {
+                                label: "Breaches found",
+                                value: breachLoading
+                                    ? valueSkeleton("w-12")
+                                    : breachError || !breachData
+                                        ? "Couldn't load"
+                                        : breachCountLabel(breachData.total, breachData.check),
+                            },
+                        ]}
+                    />
+                    <PanelFooter className="flex justify-end">
+                        <Button onClick={handleRunScan} className="w-full sm:w-auto" disabled={scanRunning}>
+                            {scanRunning ? (
+                                <>
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                    Scan in progress…
+                                </>
+                            ) : (
+                                <>
+                                    <Zap className="h-4 w-4" />
+                                    Run scan now
+                                </>
+                            )}
+                        </Button>
+                    </PanelFooter>
+                </Panel>
+                <HiddenSitesSection />
+            </section>
+
+            {/* Notifications */}
+            <section className="space-y-3">
+                <SectionLabel>Notifications</SectionLabel>
+                <EmailPreferencesSection />
+            </section>
+
+            {/* Privacy & data */}
+            <section className="space-y-3">
+                <SectionLabel>Privacy &amp; data</SectionLabel>
+                <Panel title="Your data" description="What GhostSweep has found in your inbox so far." flush>
+                    {overviewLoading ? (
+                        <div className="space-y-3 px-5 py-4 sm:px-6">
+                            <Skeleton className="h-4 w-40 bg-foreground/10" />
+                            <Skeleton className="h-4 w-32 bg-foreground/10" />
+                        </div>
+                    ) : overviewError || !overviewData ? (
+                        <p className="px-5 py-4 text-sm text-foreground/55 sm:px-6">Couldn&apos;t load your data summary.</p>
+                    ) : (
+                        <DetailList
+                            items={[
+                                { label: "Found values", value: formatCents(overviewData.valueCents) },
+                                {
+                                    label: "Subscriptions",
+                                    value: `${overviewData.subscriptionsCount} tracked (${formatCents(overviewData.subscriptionsMonthlyCents)}/mo)`,
+                                },
+                                { label: "Newsletters", value: overviewData.newsletters },
+                                { label: "Accounts", value: overviewData.accounts },
+                                {
+                                    label: "Last scan",
+                                    value: sweepData?.lastCompletedAt ? new Date(sweepData.lastCompletedAt).toLocaleString() : "Never",
+                                },
+                            ]}
+                        />
+                    )}
+
+                    {/* Privacy Report — paid plans only */}
+                    {!planLoading && (
+                        <div className="border-t border-border">
+                            <SettingsRow
+                                icon={<FileText className="h-4 w-4" />}
+                                title={
+                                    <span className="inline-flex flex-wrap items-center gap-2">
+                                        Privacy report
+                                        {!isPaid && <Pill tone="success">Buster &amp; Pro</Pill>}
+                                    </span>
+                                }
+                                description={
+                                    isPaid && latestReport?.generatedAt
+                                        ? `Last generated ${new Date(latestReport.generatedAt).toLocaleDateString()}`
+                                        : undefined
+                                }
+                                trailing={
+                                    !isPaid ? (
+                                        <Button variant="outline" size="sm" onClick={() => openPaywall("report")}>
+                                            <Lock className="h-4 w-4" />
+                                            Download Privacy Report
+                                        </Button>
+                                    ) : (
+                                        <div className="flex flex-wrap gap-2">
+                                            {latestReport && (
+                                                <Button variant="outline" size="sm" onClick={downloadLatestReport}>
+                                                    <Download className="h-4 w-4" />
+                                                    Download last report
+                                                </Button>
+                                            )}
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={requestReport}
+                                                disabled={isReportGenerating || isReportLatestLoading}
+                                            >
+                                                {isReportGenerating ? (
+                                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                                ) : latestReport ? (
+                                                    <RefreshCw className="h-4 w-4" />
+                                                ) : (
+                                                    <Download className="h-4 w-4" />
+                                                )}
+                                                {isReportGenerating ? "Generating report…" : latestReport ? "Regenerate report" : "Generate privacy report"}
+                                            </Button>
+                                        </div>
+                                    )
+                                }
+                            />
+                        </div>
+                    )}
+                </Panel>
+
+                <Panel title="How we protect you" flush>
+                    <ul className="grid gap-x-6 gap-y-3 px-5 py-5 text-sm text-foreground/70 sm:grid-cols-2 sm:px-6">
+                        {[
+                            "OAuth 2.0 (Google and Microsoft sign-in)",
+                            "We never move or delete your email",
+                            "We only send deletion requests you approve",
+                            "CASA Tier 2 Certified",
+                            "We never keep full emails",
+                            "Delete your stored sweep data anytime",
+                        ].map((item) => (
+                            <li key={item} className="flex items-start gap-2.5">
+                                <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                                {item}
+                            </li>
+                        ))}
+                    </ul>
+                    <PanelFooter className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                        <Link href="/privacy" className="inline-flex items-center gap-1 text-sm text-foreground/55 transition-colors hover:text-foreground">
+                            Privacy Policy
+                            <ExternalLink className="h-3.5 w-3.5" />
+                        </Link>
+                        <Link href="/terms" className="inline-flex items-center gap-1 text-sm text-foreground/55 transition-colors hover:text-foreground">
+                            Terms of Service
+                            <ExternalLink className="h-3.5 w-3.5" />
+                        </Link>
+                    </PanelFooter>
+                </Panel>
+            </section>
+
+            {/* Plan & billing */}
+            <section className="space-y-3">
+                <SectionLabel>Plan &amp; billing</SectionLabel>
+                <Panel flush>
+                    <DetailList
+                        items={[
+                            {
+                                label: "Current plan",
+                                value: planLoading ? (
+                                    valueSkeleton("w-24")
+                                ) : (
+                                    <span className="inline-flex items-center gap-2">
                                         {currentPlan !== "free" && (
-                                            <span className="text-xs text-muted-foreground">
+                                            <span className="text-sm font-normal text-foreground/55">
                                                 {PAID_PLANS[currentPlan].price} {PAID_PLANS[currentPlan].period}
                                             </span>
                                         )}
-                                    </div>
-                                )}
-                            </div>
-                            {isSubscriber && planData?.renews_at && (
-                                <div className="text-right">
-                                    <p className="text-xs text-muted-foreground">Next renewal</p>
-                                    <p className="text-sm font-medium text-foreground">
-                                        {new Date(planData.renews_at).toLocaleDateString()}
-                                    </p>
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Action buttons */}
+                                        <Pill tone={isPaid ? "success" : "neutral"}>
+                                            {planDisplayName(currentPlan, planData?.scan_credits_remaining)}
+                                        </Pill>
+                                    </span>
+                                ),
+                            },
+                            ...(isSubscriber && planData?.renews_at
+                                ? [{ label: "Next renewal", value: new Date(planData.renews_at).toLocaleDateString() }]
+                                : []),
+                        ]}
+                    />
+                    <PanelFooter>
                         {isSubscriber ? (
-                            <div className="flex flex-wrap gap-3">
+                            <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
                                 <Button
-                                    variant="outline"
-                                    onClick={handleManageBilling}
-                                    className="flex-1"
-                                >
-                                    Manage Billing
-                                    <ExternalLink className="h-4 w-4 ml-2" />
-                                </Button>
-                                <Button
-                                    variant="outline"
+                                    variant="ghost"
                                     onClick={() => setCancelFlowOpen(true)}
-                                    className="flex-1 border-amber-500/30 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10"
+                                    className="text-foreground/60 hover:text-foreground"
                                 >
-                                    Cancel Subscription
+                                    Cancel subscription
+                                </Button>
+                                <Button variant="outline" onClick={handleManageBilling}>
+                                    Manage billing
+                                    <ExternalLink className="h-4 w-4" />
                                 </Button>
                                 <CancelFlowDialog open={cancelFlowOpen} onOpenChange={setCancelFlowOpen} />
                             </div>
+                        ) : currentPlan === "buster" ? (
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                                <p className="text-sm text-foreground/55">
+                                    Your Buster Pass includes {scanCreditsLabel(BUSTER_SCAN_CREDITS)} and never expires. Go Pro for unlimited scans and always-on monitoring.
+                                </p>
+                                <Button asChild className="shrink-0">
+                                    <Link href="/dashboard/billing?plan=pro">Upgrade to Pro</Link>
+                                </Button>
+                            </div>
                         ) : (
-                            currentPlan === "buster" ? (
-                                <div className="space-y-2">
-                                    <p className="text-xs text-muted-foreground">
-                                        Your Buster Pass includes {scanCreditsLabel(BUSTER_SCAN_CREDITS)} and never expires. Go Pro for unlimited scans and always-on monitoring.
-                                    </p>
-                                    <Link href="/dashboard/billing?plan=pro" className="block">
-                                        <Button className="w-full bg-primary hover:bg-primary/90">
-                                            <Crown className="h-4 w-4 mr-2" />
-                                            Upgrade to Pro
-                                        </Button>
-                                    </Link>
-                                </div>
-                            ) : (
-                                <Button
-                                    onClick={() => openPaywall("generic")}
-                                    className="w-full bg-primary hover:bg-primary/90"
-                                >
-                                    <Crown className="h-4 w-4 mr-2" />
+                            <div className="flex justify-end">
+                                <Button onClick={() => openPaywall("generic")} className="w-full sm:w-auto">
                                     Upgrade to Buster or Pro
                                 </Button>
-                            )
-                        )}
-                    </div>
-                </SettingsSection>
-
-                {/* Password Section */}
-                <SettingsSection
-                    title="Password"
-                    description="Set or change the password you use to sign in"
-                    icon={Lock}
-                >
-                    <ChangePassword />
-                </SettingsSection>
-
-                {/* Danger Zone Section */}
-                <SettingsSection
-                    title="Danger Zone"
-                    description="Irreversible actions that affect your account"
-                    icon={AlertTriangle}
-                    danger
-                >
-                    <div className="space-y-4">
-                        <div className="flex items-center justify-between p-4 rounded-lg border border-red-500/20 bg-red-500/5">
-                            <div>
-                                <p className="text-sm font-medium text-foreground">Delete Account Permanently</p>
-                                <p className="text-xs text-muted-foreground">
-                                    This will delete all your data, cancel your subscription, and remove your account forever.
-                                </p>
                             </div>
-                            <Button
-                                variant="destructive"
-                                onClick={() => setDeleteAccountDialogOpen(true)}
-                                className="shrink-0"
-                            >
-                                <Trash2 className="h-4 w-4 mr-2" />
-                                Delete Account
-                            </Button>
-                        </div>
-                    </div>
-                </SettingsSection>
-            </div>
+                        )}
+                    </PanelFooter>
+                </Panel>
+            </section>
+
+            {/* Security */}
+            <section className="space-y-3">
+                <SectionLabel>Security</SectionLabel>
+                <Panel title="Password" description="Set or change the password you use to sign in.">
+                    <ChangePassword />
+                </Panel>
+            </section>
+
+            {/* Destructive actions, kept apart at the bottom */}
+            <section className="space-y-3">
+                <SectionLabel>Danger zone</SectionLabel>
+                <Panel tone="danger" flush>
+                    <RowGroup>
+                        <SettingsRow
+                            icon={<Database className="h-4 w-4" />}
+                            title="Delete all scanned data"
+                            description="Permanently deletes everything GhostSweep found in your inbox. Your account stays open."
+                            trailing={
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setDeleteDataDialogOpen(true)}
+                                    className="w-full border-red-500/30 text-red-600 hover:bg-red-500/10 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 sm:w-auto"
+                                >
+                                    Delete data
+                                </Button>
+                            }
+                        />
+                        <SettingsRow
+                            tone="danger"
+                            icon={<AlertTriangle className="h-4 w-4" />}
+                            title="Delete account permanently"
+                            description="This will delete all your data, cancel your subscription, and remove your account forever."
+                            trailing={
+                                <Button
+                                    variant="destructive"
+                                    onClick={() => setDeleteAccountDialogOpen(true)}
+                                    className="w-full sm:w-auto"
+                                >
+                                    Delete account
+                                </Button>
+                            }
+                        />
+                    </RowGroup>
+                </Panel>
+            </section>
 
             {/* Disconnect Email Dialog */}
             <AlertDialog open={disconnectDialogOpen} onOpenChange={setDisconnectDialogOpen}>
-                <AlertDialogContent className="bg-card border border-foreground/10">
+                <AlertDialogContent className="border border-border bg-card">
                     <AlertDialogHeader>
-                        <AlertDialogTitle className="flex items-center gap-2">
-                            <Unplug className="h-5 w-5 text-amber-700 dark:text-amber-400" />
+                        <AlertDialogTitle className="break-words">
                             Disconnect {accountToDisconnect?.email}?
                         </AlertDialogTitle>
-                        <AlertDialogDescription className="text-muted-foreground">
+                        <AlertDialogDescription className="text-foreground/60">
                             This will stop scanning this email account. Your existing data will be kept. 
                             You can reconnect anytime.
                         </AlertDialogDescription>
@@ -872,7 +736,6 @@ export default function SettingsPage() {
                                     });
                                 }
                             }}
-                            className="bg-amber-500 hover:bg-amber-600"
                             disabled={disconnectMutation.isPending}
                         >
                             {disconnectMutation.isPending ? (
@@ -887,13 +750,12 @@ export default function SettingsPage() {
 
             {/* Delete All Data Dialog */}
             <AlertDialog open={deleteDataDialogOpen} onOpenChange={setDeleteDataDialogOpen}>
-                <AlertDialogContent className="bg-card border border-foreground/10">
+                <AlertDialogContent className="border border-border bg-card">
                     <AlertDialogHeader>
-                        <AlertDialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
-                            <Trash2 className="h-5 w-5" />
-                            Delete All Scanned Data?
+                        <AlertDialogTitle>
+                            Delete all scanned data?
                         </AlertDialogTitle>
-                        <AlertDialogDescription className="text-muted-foreground">
+                        <AlertDialogDescription className="text-foreground/60">
                             Everything GhostSweep found in your inbox is permanently deleted.{" "}
                             <span className="text-red-600 dark:text-red-400 font-medium">This can&apos;t be undone.</span>
                         </AlertDialogDescription>
@@ -928,7 +790,7 @@ export default function SettingsPage() {
                             value={deleteConfirmText}
                             onChange={setDeleteConfirmText}
                             placeholder="DELETE"
-                            className="bg-background/40 border-foreground/10"
+                            className="border-border bg-background"
                         />
                     </div>
                     <AlertDialogFooter>
@@ -937,7 +799,7 @@ export default function SettingsPage() {
                         </AlertDialogCancel>
                         <AlertDialogAction
                             onClick={() => deleteDataMutation.mutate()}
-                            className="bg-red-500 hover:bg-red-600"
+                            className="bg-red-600 text-white hover:bg-red-700"
                             disabled={deleteConfirmText !== "DELETE" || deleteDataMutation.isPending}
                         >
                             {deleteDataMutation.isPending ? (
@@ -958,14 +820,13 @@ export default function SettingsPage() {
                     if (!open) resetDeleteAccountForm();
                 }}
             >
-                <AlertDialogContent className="bg-card border border-red-500/30">
+                <AlertDialogContent className="max-h-[90vh] overflow-y-auto border border-border bg-card">
                     <AlertDialogHeader>
-                        <AlertDialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
-                            <AlertTriangle className="h-5 w-5" />
-                            Delete Account Permanently?
+                        <AlertDialogTitle>
+                            Delete your account permanently?
                         </AlertDialogTitle>
                         <AlertDialogDescription asChild>
-                            <div className="text-muted-foreground space-y-3">
+                            <div className="space-y-3 text-foreground/60">
                                 <p>This will:</p>
                                 <ul className="list-disc list-inside space-y-1 text-sm">
                                     <li>Delete all your scanned data</li>
@@ -990,7 +851,7 @@ export default function SettingsPage() {
                                     className={`flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-sm transition-colors ${
                                         deleteReason === r.id
                                             ? "border-red-500/50 bg-red-500/5 text-foreground"
-                                            : "border-foreground/10 text-foreground/80 hover:bg-foreground/5"
+                                            : "border-border text-foreground/80 hover:bg-foreground/[0.03]"
                                     }`}
                                 >
                                     <input
@@ -1012,7 +873,7 @@ export default function SettingsPage() {
                                 onChange={(e) => setDeleteReasonDetails(e.target.value)}
                                 maxLength={DELETE_REASON_DETAILS_MAX}
                                 placeholder="Tell us what we could have done better"
-                                className="bg-background/40 border-foreground/10"
+                                className="border-border bg-background"
                                 autoFocus
                             />
                         )}
@@ -1022,11 +883,11 @@ export default function SettingsPage() {
                             Type your email <span className="font-mono text-foreground">{userEmail}</span> to confirm:
                         </label>
                         <Input
-                        id="delete-email-confirm"
+                            id="delete-email-confirm"
                             value={deleteEmailConfirm}
                             onChange={setDeleteEmailConfirm}
                             placeholder={userEmail}
-                            className="bg-background/40 border-foreground/10"
+                            className="border-border bg-background"
                         />
                     </div>
                     <AlertDialogFooter>
@@ -1035,7 +896,7 @@ export default function SettingsPage() {
                         </AlertDialogCancel>
                         <AlertDialogAction
                             onClick={() => deleteAccountMutation.mutate()}
-                            className="bg-red-500 hover:bg-red-600"
+                            className="bg-red-600 text-white hover:bg-red-700"
                             disabled={deleteEmailConfirm !== userEmail || !deleteReasonValid || deleteAccountMutation.isPending}
                         >
                             {deleteAccountMutation.isPending ? (
@@ -1053,6 +914,6 @@ export default function SettingsPage() {
                 open={connectAccountModalOpen} 
                 onOpenChangeAction={setConnectAccountModalOpen} 
             />
-        </main>
+        </PageShell>
     );
 }

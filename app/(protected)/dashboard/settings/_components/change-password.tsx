@@ -59,7 +59,7 @@ export default function ChangePassword() {
     };
 
     return (
-        <div className="space-y-3">
+        <div className="space-y-4">
             <div className="grid gap-2 sm:grid-cols-2">
                 <Input
                     type="password"
@@ -76,13 +76,13 @@ export default function ChangePassword() {
                     id="confirm-new-password"
                 />
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs leading-relaxed text-foreground/55">
                 At least 12 characters, with upper and lower case letters, a number and a symbol.
                 Changing your password signs you out on all other devices.
             </p>
             {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
             {reauthRequired && (
-                <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 space-y-2">
+                <div className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] p-3">
                     <p className="text-xs text-amber-800 dark:text-amber-300">
                         For your security, changing your password needs a recent sign-in.
                         Sign in again, then come back to make this change.
@@ -92,7 +92,7 @@ export default function ChangePassword() {
                     </Button>
                 </div>
             )}
-            <Button onClick={handleSubmit} disabled={loading}>
+            <Button onClick={handleSubmit} disabled={loading} className="w-full sm:w-auto">
                 {loading ? "Updating…" : "Update password"}
             </Button>
         </div>

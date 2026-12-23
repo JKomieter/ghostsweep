@@ -8,12 +8,11 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Mail, ShieldCheck, Eye, ArrowRight, Loader2 } from "lucide-react";
+import { ShieldCheck, Eye, ChevronRight, Loader2 } from "lucide-react";
 import { useState } from "react";
 
 // Google and Microsoft brand icons
-function GoogleIcon({ className }: { className?: string }) {
+export function GoogleIcon({ className }: { className?: string }) {
     return (
         <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -24,7 +23,7 @@ function GoogleIcon({ className }: { className?: string }) {
     );
 }
 
-function MicrosoftIcon({ className }: { className?: string }) {
+export function MicrosoftIcon({ className }: { className?: string }) {
     return (
         <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M1 1h10v10H1V1z" fill="#F25022"/>
@@ -54,119 +53,102 @@ export default function ConnectAccountModal({
         window.location.href = "/api/microsoft/oauth";
     };
 
+    const providers = [
+        {
+            id: "google" as const,
+            title: "Connect with Google",
+            sub: "Gmail, Google Workspace",
+            Icon: GoogleIcon,
+            onClick: handleConnectGoogle,
+        },
+        {
+            id: "microsoft" as const,
+            title: "Connect with Microsoft",
+            sub: "Outlook, Hotmail, Office 365",
+            Icon: MicrosoftIcon,
+            onClick: handleConnectMicrosoft,
+        },
+    ];
+
     return (
         <Dialog open={open} onOpenChange={onOpenChangeAction}>
-            <DialogContent className="sm:max-w-lg bg-card border border-foreground/10">
-                <DialogHeader>
-                    <DialogTitle className="text-xl flex items-center gap-2">
-                        <Mail className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
-                        Connect Email Account
-                    </DialogTitle>
-                    <DialogDescription className="text-sm text-muted-foreground">
-                        Link your Gmail or Outlook account so GhostSweep can scan for services, 
+            <DialogContent className="max-h-[90vh] overflow-y-auto border border-border bg-card sm:max-w-lg">
+                <DialogHeader className="space-y-2">
+                    <DialogTitle className="text-xl font-semibold tracking-tight">Connect an inbox</DialogTitle>
+                    <DialogDescription className="text-sm leading-relaxed text-foreground/60">
+                        Link your Gmail or Outlook account so GhostSweep can scan for services,
                         subscriptions, and data breaches. We look for sign-up, receipt, and security
                         emails.
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="mt-6 space-y-4">
-                    {/* Security badges */}
-                    <div className="flex flex-wrap gap-2">
-                        <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                            <Eye className="h-3 w-3 mr-1" />
-                            Never changes your inbox
-                        </Badge>
-                        <Badge className="bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30">
-                            <ShieldCheck className="h-3 w-3 mr-1" />
-                            CASA Tier 2 Certified
-                        </Badge>
-                    </div>
-
+                <div className="mt-2 space-y-5">
                     {/* Provider buttons */}
-                    <div className="space-y-3">
-                        {/* Google */}
-                        <button
-                            onClick={handleConnectGoogle}
-                            disabled={connecting !== null}
-                            className="w-full flex items-center justify-between p-4 rounded-lg border border-foreground/10 bg-foreground/5 hover:bg-foreground/10 hover:border-foreground/20 transition-all group disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            <div className="flex items-center gap-4">
-                                <div className="p-3 rounded-lg bg-foreground/10">
-                                    <GoogleIcon className="h-6 w-6" />
-                                </div>
-                                <div className="text-left">
-                                    <p className="text-sm font-semibold text-foreground">
-                                        Connect with Google
-                                    </p>
-                                    <p className="text-xs text-muted-foreground">
-                                        Gmail, Google Workspace
-                                    </p>
-                                </div>
-                            </div>
-                            {connecting === "google" ? (
-                                <Loader2 className="h-5 w-5 text-muted-foreground animate-spin" />
-                            ) : (
-                                <ArrowRight className="h-5 w-5 text-muted-foreground group-hover:text-foreground group-hover:translate-x-1 transition-all" />
-                            )}
-                        </button>
-
-                        {/* Microsoft */}
-                        <button
-                            onClick={handleConnectMicrosoft}
-                            disabled={connecting !== null}
-                            className="w-full flex items-center justify-between p-4 rounded-lg border border-foreground/10 bg-foreground/5 hover:bg-foreground/10 hover:border-foreground/20 transition-all group disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            <div className="flex items-center gap-4">
-                                <div className="p-3 rounded-lg bg-foreground/10">
-                                    <MicrosoftIcon className="h-6 w-6" />
-                                </div>
-                                <div className="text-left">
-                                    <p className="text-sm font-semibold text-foreground">
-                                        Connect with Microsoft
-                                    </p>
-                                    <p className="text-xs text-muted-foreground">
-                                        Outlook, Hotmail, Office 365
-                                    </p>
-                                </div>
-                            </div>
-                            {connecting === "microsoft" ? (
-                                <Loader2 className="h-5 w-5 text-muted-foreground animate-spin" />
-                            ) : (
-                                <ArrowRight className="h-5 w-5 text-muted-foreground group-hover:text-foreground group-hover:translate-x-1 transition-all" />
-                            )}
-                        </button>
+                    <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+                        {providers.map(({ id, title, sub, Icon, onClick }) => (
+                            <button
+                                key={id}
+                                type="button"
+                                onClick={onClick}
+                                disabled={connecting !== null}
+                                className="group flex w-full items-center gap-4 px-4 py-3.5 text-left transition-colors hover:bg-foreground/[0.03] disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-background">
+                                    <Icon className="h-5 w-5" />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-sm font-medium text-foreground">{title}</span>
+                                    <span className="block text-xs text-foreground/55">{sub}</span>
+                                </span>
+                                {connecting === id ? (
+                                    <Loader2 className="h-4 w-4 animate-spin text-foreground/45" />
+                                ) : (
+                                    <ChevronRight className="h-4 w-4 text-foreground/35 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground/60" />
+                                )}
+                            </button>
+                        ))}
                     </div>
 
                     {/* What each permission on Google's or Microsoft's screen is for, in plain words */}
-                    <div className="p-4 rounded-lg bg-background/40 border border-foreground/10 space-y-2.5">
-                        <p className="text-xs font-medium text-foreground">What you&apos;re allowing, and why</p>
-                        <ul className="space-y-2 text-xs text-muted-foreground leading-relaxed">
+                    <div className="space-y-3">
+                        <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">What you&apos;re allowing, and why</p>
+                        <ul className="space-y-2.5 text-[13px] leading-relaxed text-foreground/60">
                             <li>
-                                <span className="text-foreground font-medium">Read your email.</span>{" "}
+                                <span className="font-medium text-foreground">Read your email.</span>{" "}
                                 To find the accounts, subscriptions, gift cards and security alerts in your inbox. We keep only
                                 what we find (like a service&apos;s name, a date or an amount), never full messages.
                             </li>
                             <li>
-                                <span className="text-foreground font-medium">See your email address.</span>{" "}
+                                <span className="font-medium text-foreground">See your email address.</span>{" "}
                                 To know which inbox you connected and check that address against known data breaches.
                             </li>
                             <li>
-                                <span className="text-foreground font-medium">Stay connected.</span>{" "}
+                                <span className="font-medium text-foreground">Stay connected.</span>{" "}
                                 So a scan keeps running after you close the tab. Disconnect any time in Settings and we lose access.
                             </li>
                             <li>
-                                <span className="text-foreground font-medium">Not asked now: sending email.</span>{" "}
+                                <span className="font-medium text-foreground">Not asked now: sending email.</span>{" "}
                                 Only if you choose to send a deletion request do we ask, at that moment. Then we send only the
                                 requests you approve, from your own address.
                             </li>
                         </ul>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-[13px] leading-relaxed text-foreground/60">
                             We never delete, move, label or change your email. Sign-in uses Google&apos;s and Microsoft&apos;s official OAuth.
                         </p>
                     </div>
 
-                    {/* Cancel button */}
-                    <div className="flex justify-end pt-2">
+                    {/* Trust marks and cancel */}
+                    <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground/55">
+                            <span className="inline-flex items-center gap-1.5">
+                                <Eye className="h-3.5 w-3.5 text-primary" />
+                                Never changes your inbox
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                                <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                                CASA Tier 2 Certified
+                            </span>
+                        </div>
                         <Button
                             variant="ghost"
                             onClick={() => onOpenChangeAction(false)}
