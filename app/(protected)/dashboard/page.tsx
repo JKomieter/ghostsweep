@@ -8,25 +8,26 @@ import NextStepPlan from "./_components/next_step_plan";
 import ShareResultsCard from "./_components/share_results_card";
 import ReferralShareCta from "./_components/referral_share_cta";
 import TeaserHandoffBanner from "./_components/teaser_handoff_banner";
+import { PageShell } from "@/components/app/surface";
 
 // The plan comes before any offer: show people what to do next, then (one at a time) what an
 // upgrade adds. The plan and the teaser decide between them which offer shows (lib/next-steps).
 export default function DashboardPage() {
     return (
-        <div className="p-4 md:p-8 min-h-[calc(100vh-3.5rem)]">
-            <div className="max-w-6xl mx-auto space-y-8">
-                <DashboardPageTitle />
-                <TeaserHandoffBanner />
-                <SummaryCards />
-                <NextStepPlan />
-                <FreemiumUpgradeTeaser />
-                <ShareResultsCard />
-                <ReferralShareCta />
-                <div className="grid sm:grid-cols-3 gap-6 grid-cols-1">
+        <PageShell>
+            <DashboardPageTitle />
+            <TeaserHandoffBanner />
+            <SummaryCards />
+            <NextStepPlan />
+            <FreemiumUpgradeTeaser />
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                <div className="min-w-0 lg:col-span-2">
                     <Breaches />
-                    <News />
                 </div>
+                <News />
             </div>
-        </div>
+            <ShareResultsCard />
+            <ReferralShareCta />
+        </PageShell>
     )
 }

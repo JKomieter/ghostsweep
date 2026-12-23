@@ -78,42 +78,43 @@ export default function ShareResultsCard() {
     return (
         <section
             ref={ref}
-            className="rounded-lg border border-foreground/10 bg-card p-6 transition-colors data-[highlight=true]:border-emerald-500/50 data-[highlight=true]:bg-emerald-500/5"
+            className="overflow-hidden rounded-xl border border-border bg-card p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors data-[highlight=true]:border-primary/40 data-[highlight=true]:ring-4 data-[highlight=true]:ring-primary/10 sm:p-8"
         >
-            <div className="grid gap-6 md:grid-cols-[1fr_1.1fr] md:items-center">
+            <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:items-center">
                 <div className="space-y-3">
-                    <div className="text-sm font-medium text-foreground">Share your ghost-account count</div>
-                    <p className="text-sm text-foreground/60">
+                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Share your results</p>
+                    <h2 className="text-xl font-semibold tracking-tight text-foreground">Share your ghost-account count</h2>
+                    <p className="text-foreground/60">
                         Friends who sign up with your link get <span className="font-medium text-foreground">50% off</span>, and you get{" "}
                         <span className="font-medium text-foreground">a free month</span> for each one who upgrades.
                     </p>
-                    <div className="flex flex-wrap gap-2 pt-1">
+                    <div className="flex flex-wrap gap-2 pt-2">
                         {canNativeShare && (
-                            <Button size="sm" onClick={nativeShare} className="bg-primary text-primary-foreground hover:bg-primary/90">
-                                <Share2 className="mr-1.5 h-3.5 w-3.5" /> Share
+                            <Button size="sm" onClick={nativeShare} className="gap-1.5">
+                                <Share2 className="h-3.5 w-3.5" /> Share
                             </Button>
                         )}
-                        <Button size="sm" variant="outline" asChild>
+                        <Button size="sm" variant="outline" className="bg-card" asChild>
                             <a href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer">
                                 Post on X
                             </a>
                         </Button>
-                        <Button size="sm" variant="outline" asChild>
+                        <Button size="sm" variant="outline" className="bg-card" asChild>
                             <a href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer">
                                 LinkedIn
                             </a>
                         </Button>
-                        <Button size="sm" variant="outline" onClick={copy}>
-                            {copied ? <Check className="mr-1.5 h-3.5 w-3.5" /> : <Link2 className="mr-1.5 h-3.5 w-3.5" />}
+                        <Button size="sm" variant="outline" className="gap-1.5 bg-card" onClick={copy}>
+                            {copied ? <Check className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />}
                             {copied ? "Copied" : "Copy link"}
                         </Button>
-                        <Button size="sm" variant="ghost" onClick={download} className="text-foreground/60">
-                            <Download className="mr-1.5 h-3.5 w-3.5" /> Image
+                        <Button size="sm" variant="ghost" onClick={download} className="gap-1.5 text-foreground/60">
+                            <Download className="h-3.5 w-3.5" /> Image
                         </Button>
                     </div>
                 </div>
                 {/* eslint-disable-next-line @next/next/no-img-element -- generated on demand, nothing to optimise */}
-                <img src={image} alt={shareHeadline(count)} className="w-full rounded-lg border border-foreground/10" />
+                <img src={image} alt={shareHeadline(count)} className="w-full rounded-lg border border-border" />
             </div>
         </section>
     );

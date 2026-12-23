@@ -134,31 +134,31 @@ export default function FreemiumUpgradeTeaser() {
     const valueCents = overviewData?.valueCents || 0;
     const headline = scanHeadline({ accounts: overviewData?.accounts ?? 0, breaches: breachData?.total ?? null, valueCents });
     return (
-        <section className="relative rounded-lg border border-foreground/10 bg-card">
+        <section className="relative overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
             <button
                 onClick={handleDismiss}
-                className="absolute top-3 right-3 p-1.5 rounded-md text-foreground/55 hover:bg-foreground/[0.05] hover:text-foreground/70 transition-colors"
+                className="absolute right-3 top-3 rounded-md p-2 text-foreground/45 transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
                 aria-label="Dismiss"
             >
                 <X className="h-4 w-4" />
             </button>
 
-            <div className="grid gap-8 p-6 md:p-7 lg:grid-cols-[1.2fr_1fr]">
-                <div>
-                    <p className="font-mono text-xs text-foreground/55">Free scan complete</p>
+            <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-12">
+                <div className="min-w-0 pr-8 lg:pr-0">
+                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Free scan complete</p>
                     {headline && (
-                        <p className="mt-2 text-sm font-medium text-foreground/80">{headline}</p>
+                        <p className="mt-3 text-sm font-medium text-foreground/70">{headline}</p>
                     )}
                     {/* Money first: recovering cash converts better than privacy */}
                     {valueCents > 0 ? (
                         <>
-                            <h2 className="mt-2 text-xl md:text-2xl font-medium text-foreground">
-                                We found <span className="font-mono tabular-nums">{formatCents(valueCents)}</span> in gift cards and credits. Unlock to see where.
+                            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
+                                We found <span className="tabular-nums text-primary">{formatCents(valueCents)}</span> in gift cards and credits. Unlock to see where.
                             </h2>
                             {topFinds.length > 0 && (
-                                <ul className="mt-4 max-w-md divide-y divide-foreground/10 rounded-lg border border-foreground/10" aria-label="Your biggest finds">
+                                <ul className="mt-5 max-w-md divide-y divide-border rounded-lg border border-border" aria-label="Your biggest finds">
                                     {topFinds.map((v) => (
-                                        <li key={v.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                                        <li key={v.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                                             {v.locked || !v.service_name ? (
                                                 <span className="select-none blur-sm text-foreground/70" aria-label="Hidden until you upgrade">
                                                     Hidden merchant name
@@ -166,21 +166,21 @@ export default function FreemiumUpgradeTeaser() {
                                             ) : (
                                                 <span className="truncate text-foreground">{v.service_name}</span>
                                             )}
-                                            <span className="font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
+                                            <span className="font-medium tabular-nums text-primary">
                                                 ${v.amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                                             </span>
                                         </li>
                                     ))}
                                 </ul>
                             )}
-                            <p className="mt-3 text-sm text-foreground/65 max-w-xl">
+                            <p className="mt-4 max-w-xl text-foreground/60">
                                 Upgrade to see where each one is and get every code. The Deep Audit also searches 5 years of email for more.
                             </p>
                         </>
                     ) : (
                         <>
-                            <h2 className="mt-2 text-xl md:text-2xl font-medium text-foreground">Want the full picture?</h2>
-                            <p className="mt-2 text-sm text-foreground/65 max-w-xl">
+                            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">Want the full picture?</h2>
+                            <p className="mt-2 max-w-xl text-foreground/60">
                                 Your free scan checked the last 2 years of email for gift cards and rewards. The Deep Audit covers 5 years.
                             </p>
                         </>
@@ -189,21 +189,21 @@ export default function FreemiumUpgradeTeaser() {
 
                 <table className="w-full self-start text-sm">
                     <thead>
-                        <tr className="text-left text-xs text-foreground/55">
-                            <th className="pb-2 font-normal" />
-                            <th className="pb-2 font-normal">Quick Scan</th>
-                            <th className="pb-2 font-medium text-foreground">Deep Audit</th>
+                        <tr className="text-left">
+                            <th className="pb-3 font-normal" />
+                            <th className="pb-3 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Quick Scan</th>
+                            <th className="pb-3 text-xs font-medium uppercase tracking-[0.12em] text-primary">Deep Audit</th>
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-foreground/10 border-t border-foreground/10">
+                    <tbody className="divide-y divide-border border-t border-border">
                         {[
                             ["History", "2 years", "5 years"],
                             ["Results", "Preview", "Everything unlocked"],
                         ].map(([label, free, pro]) => (
                             <tr key={label}>
-                                <td className="py-2 pr-3 text-foreground/55">{label}</td>
-                                <td className="py-2 pr-3 text-foreground/60">{free}</td>
-                                <td className="py-2 text-foreground">{pro}</td>
+                                <td className="py-3 pr-3 text-foreground/55">{label}</td>
+                                <td className="py-3 pr-3 text-foreground/60">{free}</td>
+                                <td className="py-3 font-medium text-foreground">{pro}</td>
                             </tr>
                         ))}
                     </tbody>
@@ -211,20 +211,20 @@ export default function FreemiumUpgradeTeaser() {
             </div>
 
             {/* One recommended plan, straight to Stripe checkout; the rest are in the upgrade dialog */}
-            <div className="flex flex-col gap-3 border-t border-foreground/10 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-4 border-t border-border bg-muted/30 px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
                 <button
                     type="button"
                     onClick={() => startCheckout(RECOMMENDED.id)}
                     disabled={pendingPlan !== null}
-                    className="group inline-flex items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
+                    className="group inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
                 >
                     {pendingPlan === RECOMMENDED.id ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                     {RECOMMENDED.cta} · {ANNUAL_MONTHLY_EQUIVALENT}
                     {pendingPlan !== RECOMMENDED.id && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />}
                 </button>
-                <div className="text-xs text-foreground/55 sm:text-right">
-                    <div>{RECOMMENDED.price} billed yearly. Unlimited deletion requests, follow-ups and breach alerts.</div>
-                    <UpgradeTrigger reason="generic" className="text-foreground/70 underline underline-offset-2 hover:text-foreground">
+                <div className="space-y-1 text-sm text-foreground/55 sm:text-right">
+                    <p>{RECOMMENDED.price} billed yearly. Unlimited deletion requests, follow-ups and breach alerts.</p>
+                    <UpgradeTrigger reason="generic" className="font-medium text-foreground/70 underline decoration-foreground/25 underline-offset-4 hover:text-foreground">
                         Compare plans: monthly or a one-time pass
                     </UpgradeTrigger>
                 </div>

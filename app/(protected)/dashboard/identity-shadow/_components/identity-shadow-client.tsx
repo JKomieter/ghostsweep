@@ -13,6 +13,8 @@ import RemediationQueue from "./remediation-queue";
 import ScanButton, { type ScanStatus } from "./scan-button";
 import ShadowOnboardingModal from "./shadow-onboarding-modal";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { PageShell, PageHeader, Panel, EmptyState, SectionLabel } from "@/components/app/surface";
 import { UpgradeTrigger, usePaywall, UpgradeRequiredError, throwIfUpgradeRequired } from "../../_components/upgrade_paywall";
 
 type ShadowData = {
@@ -222,260 +224,233 @@ export default function IdentityShadowClient() {
       return res.json();
     },
   });
+  const scoreTone = !score
+    ? "text-foreground/45"
+    : score.score >= 70
+    ? "text-primary"
+    : score.score >= 40
+    ? "text-amber-700 dark:text-amber-400"
+    : "text-red-600 dark:text-red-400";
+
   return (
-    <div className="p-4 md:p-8 min-h-[calc(100vh-3.5rem)]">
+    <PageShell>
       {/* Onboarding guidance modal for first-time visitors */}
       <ShadowOnboardingModal open={guideOpen} onOpenChange={setGuideOpen} />
 
-      {/* Scanline overlay when scanning */}
-      {isScanning && (
-        <div className="fixed inset-0 z-50 pointer-events-none">
-          <div className="absolute inset-x-0 h-0.5 bg-linear-to-r from-transparent via-emerald-500/60 to-transparent animate-[scanline_1.5s_linear_infinite]" />
-        </div>
-      )}
-
-      <div className="max-w-7xl mx-auto">
-        {/* Page Header */}
-        <div className="flex items-center justify-between gap-3 mb-8">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-foreground/5">
-              <Fingerprint className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-            </div>
-            <div>
-              <h1 className="text-lg font-medium text-foreground">
-                Identity Shadow
-              </h1>
-              <p className="text-xs text-foreground/30">
-                Ghost accounts & exposure map
-              </p>
-            </div>
-            <button
-              type="button"
+      <PageHeader
+        title="Identity Shadow"
+        description="Public profiles and accounts tied to the usernames, emails and phone numbers you use."
+        actions={
+          <>
+            <Button
+              variant="outline"
+              className="gap-2 bg-card"
               onClick={() => setGuideOpen(true)}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground/30 hover:text-foreground/70 hover:bg-foreground/5 transition"
               aria-label="How Identity Shadow works"
-              title="How Identity Shadow works"
             >
               <CircleHelp className="h-4 w-4" />
-            </button>
+              How it works
+            </Button>
+            <ScanButton
+              isScanning={isScanning}
+              progress={scanProgress}
+              status={scanStatus}
+              foundCount={scanFoundCount}
+              message={scanMessage}
+              onScan={() => scanMutation.mutate()}
+            />
+          </>
+        }
+      />
+
+      {/* Overview: footprint and score */}
+      <section className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+        <div className="grid grid-cols-1 gap-px bg-border sm:grid-cols-2">
+          <div className="bg-card p-5 sm:p-6">
+            {isLoading ? (
+              <div className="space-y-4">
+                <Skeleton className="h-3 w-28" />
+                <Skeleton className="h-9 w-16" />
+              </div>
+            ) : (
+              <RiskRadar
+                totalCount={totalCount}
+                criticalCount={criticalCount}
+                isScanning={isScanning}
+              />
+            )}
           </div>
-          <ScanButton
-            isScanning={isScanning}
-            progress={scanProgress}
-            status={scanStatus}
-            foundCount={scanFoundCount}
-            message={scanMessage}
-            onScan={() => scanMutation.mutate()}
-          />
+
+          {/* Security Score */}
+          <div className="flex flex-col justify-between gap-6 bg-card p-5 sm:p-6">
+            <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">
+              Security Score
+            </span>
+            {isLoading ? (
+              <Skeleton className="h-9 w-20" />
+            ) : (
+              <span className="space-y-1">
+                {score ? (
+                  <span className={`block text-3xl font-semibold tracking-tight tabular-nums ${scoreTone}`}>
+                    {score.score}
+                    <span className="text-base font-medium text-foreground/40"> / 100</span>
+                  </span>
+                ) : (
+                  <span className="block text-base font-medium text-foreground/55">Not yet calculated</span>
+                )}
+                {score?.vulnerability_score != null && (
+                  <span className="flex items-center gap-1.5 text-xs text-foreground/50">
+                    <ShieldAlert className="h-3.5 w-3.5" />
+                    Vulnerability: <span className="tabular-nums">{score.vulnerability_score}</span>
+                  </span>
+                )}
+              </span>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        {/* Shadow Map */}
+        <div className="min-w-0 space-y-3">
+          <SectionLabel>
+            Profiles found · <span className="tabular-nums">{totalCount}</span>
+          </SectionLabel>
+
+          {isLoading ? (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Skeleton key={i} className="h-52 rounded-xl" />
+              ))}
+            </div>
+          ) : profiles.length === 0 ? (
+            <Panel>
+              <EmptyState
+                icon={<Fingerprint className="h-5 w-5" />}
+                title="No shadow profiles found yet"
+                body="Add a username, email or phone number, then run a scan to find accounts tied to you."
+              />
+            </Panel>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {profiles.map((profile) => (
+                <ShadowCard
+                  key={profile.id}
+                  profile={profile}
+                  onStatusChange={handleStatusChange}
+                  onDelete={handleDelete}
+                />
+              ))}
+
+              {/* Blurred teaser cards for hidden profiles */}
+              {hiddenCount > 0 &&
+                Array.from({ length: Math.min(hiddenCount, 4) }).map(
+                  (_, i) => (
+                    <div
+                      key={`hidden-${i}`}
+                      aria-hidden
+                      className="relative overflow-hidden rounded-xl border border-border bg-card p-5"
+                    >
+                      <div className="pointer-events-none select-none space-y-4 blur-[6px]">
+                        <div className="flex items-center gap-3">
+                          <div className="h-10 w-10 rounded-lg bg-foreground/[0.06]" />
+                          <div className="space-y-1.5">
+                            <div className="h-3 w-24 rounded bg-foreground/[0.08]" />
+                            <div className="h-2 w-32 rounded bg-foreground/[0.05]" />
+                          </div>
+                        </div>
+                        <div className="space-y-2">
+                          <div className="h-2.5 w-full rounded bg-foreground/[0.05]" />
+                          <div className="h-2.5 w-3/4 rounded bg-foreground/[0.05]" />
+                          <div className="h-2.5 w-1/2 rounded bg-foreground/[0.05]" />
+                        </div>
+                      </div>
+                    </div>
+                  )
+                )}
+
+              {/* Upgrade banner — only for free users */}
+              {hiddenCount > 0 && planData?.current_plan === "free" && (
+                <div className="flex flex-col gap-4 rounded-xl border border-primary/25 bg-card p-5 sm:flex-row sm:items-center sm:justify-between md:col-span-2">
+                  <div className="space-y-0.5">
+                    <p className="font-medium text-foreground">
+                      +{hiddenCount} more shadow profile{hiddenCount !== 1 ? "s" : ""} hidden
+                    </p>
+                    <p className="text-sm text-foreground/55">
+                      Upgrade to see all discovered accounts and take action.
+                    </p>
+                  </div>
+                  <UpgradeTrigger
+                    reason="generic"
+                    className="inline-flex h-9 shrink-0 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                  >
+                    Upgrade
+                  </UpgradeTrigger>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* 3-Column Layout */}
-        <div className="flex flex-col lg:flex-row gap-6">
-          {/* Left Sidebar */}
-          <div className="lg:w-60 shrink-0 space-y-6">
-            {/* Risk Radar */}
-            <div className="rounded-lg border border-foreground/10 bg-card p-4">
-              {isLoading ? (
-                <div className="flex flex-col items-center gap-3 py-8">
-                  <Skeleton className="h-40 w-40 rounded-full" />
-                  <Skeleton className="h-4 w-24" />
-                </div>
-              ) : (
-                <RiskRadar
-                  totalCount={totalCount}
-                  criticalCount={criticalCount}
-                  isScanning={isScanning}
-                />
-              )}
-            </div>
+        {/* Side column */}
+        <div className="space-y-6">
+          <Panel title="What we search for" description="Usernames, emails and phone numbers.">
+            {isLoading ? (
+              <div className="space-y-2">
+                <Skeleton className="h-8 w-full" />
+                <Skeleton className="h-8 w-full" />
+              </div>
+            ) : (
+              <SelectorManager selectors={selectors} />
+            )}
+          </Panel>
 
-            {/* Security Score */}
-            <div className="rounded-lg border border-foreground/10 bg-card p-4">
-              <span className="text-xs font-medium text-foreground/55">
-                Security Score
-              </span>
-              {isLoading ? (
-                <Skeleton className="h-10 w-20 mt-2" />
-              ) : score ? (
-                <div className="mt-2 flex items-end gap-2">
-                  <span
-                    className={`text-3xl font-mono font-medium tabular-nums ${
-                      score.score >= 70
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : score.score >= 40
-                        ? "text-amber-700 dark:text-amber-400"
-                        : "text-red-600 dark:text-red-400"
-                    }`}
-                  >
-                    {score.score}
-                  </span>
-                  <span className="text-xs text-foreground/20 mb-1">/100</span>
-                </div>
-              ) : (
-                <p className="text-sm text-foreground/20 mt-2">Not yet calculated</p>
-              )}
-              {score?.vulnerability_score != null && (
-                <div className="mt-3 flex items-center gap-2">
-                  <ShieldAlert className="h-3 w-3 text-foreground/20" />
-                  <span className="text-[11px] text-foreground/30">
-                    Vulnerability: {score.vulnerability_score}
-                  </span>
-                </div>
-              )}
-            </div>
+          <Panel title="Remediation queue" description="Profiles found in a breach.">
+            {isLoading ? (
+              <div className="space-y-2">
+                <Skeleton className="h-14 w-full" />
+                <Skeleton className="h-14 w-full" />
+              </div>
+            ) : (
+              <RemediationQueue
+                profiles={profiles.map((p) => ({
+                  shadow_profile_id: p.id,
+                  site_name: p.site_name,
+                  has_breach: p.has_breach,
+                  profile_url: p.profile_url,
+                }))}
+                isPremium={isPremium}
+              />
+            )}
+          </Panel>
 
-            {/* Selectors */}
-            <div className="rounded-lg border border-foreground/10 bg-card p-4">
-              {isLoading ? (
-                <div className="space-y-2">
-                  <Skeleton className="h-3 w-16" />
-                  <Skeleton className="h-8 w-full" />
-                  <Skeleton className="h-8 w-full" />
-                </div>
-              ) : (
-                <SelectorManager selectors={selectors} />
-              )}
-            </div>
-
-            {/* Quick Nav */}
-            <div className="rounded-lg border border-foreground/10 bg-card p-3">
-              <span className="text-xs font-medium text-foreground/55 px-1 mb-2 block">
-                Quick Links
-              </span>
+          {/* Quick Nav */}
+          <Panel flush>
+            <p className="px-5 pb-1 pt-4 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50 sm:px-6">
+              Quick links
+            </p>
+            <ul className="divide-y divide-border">
               {[
                 { label: "Breaches", href: "/dashboard/breaches", icon: ShieldAlert },
                 { label: "Accounts", href: "/dashboard/accounts", icon: Activity },
               ].map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="flex items-center justify-between px-2 py-2 rounded-md text-xs text-foreground/50 hover:text-foreground/80 hover:bg-foreground/[0.03] transition-colors"
-                >
-                  <div className="flex items-center gap-2">
-                    <item.icon className="h-3 w-3" />
-                    {item.label}
-                  </div>
-                  <ChevronRight className="h-3 w-3 opacity-40" />
-                </Link>
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className="group flex items-center justify-between px-5 py-3 text-sm text-foreground/75 transition-colors hover:bg-muted/30 hover:text-foreground sm:px-6"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <item.icon className="h-4 w-4 text-foreground/40" />
+                      {item.label}
+                    </span>
+                    <ChevronRight className="h-4 w-4 text-foreground/30 transition-transform group-hover:translate-x-0.5" />
+                  </Link>
+                </li>
               ))}
-            </div>
-          </div>
-
-          {/* Center Panel - Shadow Map */}
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-xs font-medium text-foreground/55">
-                Shadow Map — {totalCount} account{totalCount !== 1 ? "s" : ""}{" "}
-                discovered
-              </span>
-            </div>
-
-            {isLoading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <Skeleton key={i} className="h-48 rounded-lg" />
-                ))}
-              </div>
-            ) : profiles.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-lg border border-foreground/10 bg-card py-20">
-                <Fingerprint className="h-10 w-10 text-foreground/10 mb-4" />
-                <p className="text-sm text-foreground/30 mb-1">
-                  No shadow profiles found yet
-                </p>
-                <p className="text-xs text-foreground/15">
-                  Add a selector and trigger a scan to discover ghost accounts
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {profiles.map((profile) => (
-                  <ShadowCard
-                    key={profile.id}
-                    profile={profile}
-                    onStatusChange={handleStatusChange}
-                    onDelete={handleDelete}
-                  />
-                ))}
-
-                {/* Blurred teaser cards for hidden profiles */}
-                {hiddenCount > 0 &&
-                  Array.from({ length: Math.min(hiddenCount, 4) }).map(
-                    (_, i) => (
-                      <div
-                        key={`hidden-${i}`}
-                        className="relative rounded-lg border border-foreground/10 bg-card p-5 overflow-hidden"
-                      >
-                        <div className="blur-[6px] pointer-events-none select-none space-y-3">
-                          <div className="flex items-center gap-3">
-                            <div className="h-9 w-9 rounded-md bg-foreground/5" />
-                            <div className="space-y-1.5">
-                              <div className="h-3 w-24 rounded bg-foreground/8" />
-                              <div className="h-2 w-32 rounded bg-foreground/5" />
-                            </div>
-                          </div>
-                          <div className="space-y-2">
-                            <div className="h-2.5 w-full rounded bg-foreground/5" />
-                            <div className="h-2.5 w-3/4 rounded bg-foreground/5" />
-                            <div className="h-2.5 w-1/2 rounded bg-foreground/5" />
-                          </div>
-                        </div>
-                      </div>
-                    )
-                  )}
-
-                {/* Upgrade banner — only for free users */}
-                {hiddenCount > 0 && planData?.current_plan === "free" && (
-                  <div className="md:col-span-2 flex items-center justify-between rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-5 py-4">
-                    <div>
-                      <p className="text-sm font-medium text-foreground">
-                        +{hiddenCount} more shadow profile{hiddenCount !== 1 ? "s" : ""} hidden
-                      </p>
-                      <p className="text-xs text-foreground/55 mt-0.5">
-                        Upgrade to see all discovered accounts and take action
-                      </p>
-                    </div>
-                    <UpgradeTrigger
- reason="generic"
-                      className="shrink-0 rounded-md bg-emerald-500/15 border border-emerald-500/30 px-4 py-2 text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-colors"
-                    >
-                      Upgrade
-                    </UpgradeTrigger>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Right Sidebar - Remediation Queue */}
-          <div className="lg:w-[260px] shrink-0">
-            <div className="rounded-lg border border-foreground/10 bg-card p-4">
-              <div className="flex items-center gap-2 mb-4">
-                <ShieldAlert className="h-3.5 w-3.5 text-red-600/60 dark:text-red-400/60" />
-                <span className="text-xs font-medium text-foreground/55">
-                  Remediation Queue
-                </span>
-              </div>
-              {isLoading ? (
-                <div className="space-y-2">
-                  <Skeleton className="h-16 w-full" />
-                  <Skeleton className="h-16 w-full" />
-                  <Skeleton className="h-16 w-full" />
-                </div>
-              ) : (
-                <RemediationQueue
-                  profiles={profiles.map((p) => ({
-                    shadow_profile_id: p.id,
-                    site_name: p.site_name,
-                    has_breach: p.has_breach,
-                    profile_url: p.profile_url,
-                  }))}
-                  isPremium={isPremium}
-                />
-              )}
-            </div>
-          </div>
+            </ul>
+          </Panel>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

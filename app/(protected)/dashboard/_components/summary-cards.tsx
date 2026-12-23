@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { formatCents } from "@/lib/subscriptions";
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import type { PlanResponse } from "@/lib/plans";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -10,29 +11,26 @@ const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD",
 
 type RecentFind = { id: string; type: string; amount: number; service_name: string | null; email_date: string | null };
 
-// One ledger strip rather than five floating cards: hairline-divided cells, plain labels,
-// monospaced figures. Colour only marks meaning (a small status dot), never decoration.
-function StatCell({ label, value, accent = "default", href, hint }: { label: string; value: React.ReactNode; accent?: "default" | "danger" | "warning" | "success"; href?: string; hint?: string }) {
-    const dot = {
-        default: null,
-        danger: "bg-red-500",
-        warning: "bg-amber-500",
-        success: "bg-primary",
-    }[accent];
-    const content = (
-        <div className="flex h-full flex-col justify-between gap-3 bg-card p-5 transition-colors group-hover:bg-background">
-            <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 text-xs text-foreground/60">
-                    {dot && <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${dot}`} />}
-                    {label}
+// One panel, hairline-divided cells, quiet labels, big figures. Each cell opens its page.
+// Colour only marks meaning, never decoration.
+function StatCell({ label, value, sub, href, tone = "default" }: { label: string; value: React.ReactNode; sub?: React.ReactNode; href: string; tone?: "default" | "success" }) {
+    return (
+        <Link
+            href={href}
+            className="group flex h-full flex-col justify-between gap-6 bg-card p-5 transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:p-6"
+        >
+            <span className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">{label}</span>
+                <ChevronRight className="h-4 w-4 text-foreground/25 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground/50" aria-hidden />
+            </span>
+            <span className="space-y-1">
+                <span className={`block text-3xl font-semibold tracking-tight tabular-nums ${tone === "success" ? "text-primary" : "text-foreground"}`}>
+                    {value}
                 </span>
-                {hint && <span className="text-xs font-medium text-primary">{hint}</span>}
-            </div>
-            <span className="font-mono text-2xl font-medium tabular-nums text-foreground">{value}</span>
-        </div>
+                {sub && <span className="block text-xs text-foreground/50">{sub}</span>}
+            </span>
+        </Link>
     );
-    if (href) return <Link href={href} className="group block h-full">{content}</Link>;
-    return content;
 }
 
 export default function SummaryCards() {
@@ -64,53 +62,65 @@ export default function SummaryCards() {
     const newsletters = data?.newsletters ?? 0;
     const accounts = data?.accounts ?? 0;
     const show = (v: React.ReactNode) =>
-        isLoading ? <Skeleton className="inline-block align-middle h-7 w-20" /> : failed ? <span className="text-sm text-foreground/55">Couldn&apos;t load</span> : v;
+        isLoading ? <Skeleton className="inline-block h-8 w-24 align-middle" /> : failed ? <span className="text-base font-medium text-foreground/55">Couldn&apos;t load</span> : v;
     const recent = data?.recent ?? [];
 
     return (
-        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-foreground/10 bg-foreground/10 sm:grid-cols-2 xl:grid-cols-5">
-            <StatCell
-                label="Total Value Found"
-                value={show(formatCents(valueCents))}
-                accent="success"
-                href="/dashboard/value-recovery"
-                hint={planData?.current_plan === "free" && valueCents > 0 ? "Unlock to claim →" : undefined}
-            />
-            <StatCell
-                label="Active Subscriptions"
-                value={show(<>{formatCents(subsMonthlyCents)}/mo <span className="text-sm text-foreground/55">· {subsCount}</span></>)}
-                accent="warning"
-                href="/dashboard/subscriptions"
-            />
-            <StatCell label="Newsletters" value={show(newsletters)} href="/dashboard/newsletters" />
-            <StatCell label="Accounts" value={show(accounts)} href="/dashboard/accounts" />
-            <div className="flex h-full flex-col gap-3 bg-card p-5 sm:col-span-2 xl:col-span-1">
-                <span className="text-xs text-foreground/60">Recent finds</span>
-                <div>
-                        {isLoading ? (
-                            <div className="space-y-2">
-                                <Skeleton className="h-3 w-full" />
-                                <Skeleton className="h-3 w-4/5" />
-                                <Skeleton className="h-3 w-3/5" />
-                            </div>
-                        ) : recent.length === 0 ? (
-                            <span className="text-foreground/50 text-sm">No recent finds</span>
-                        ) : (
-                            recent.map((item: RecentFind) => (
-                                <div key={item.id} className="text-xs text-foreground/80 truncate">
-                                    {usd.format(item.amount / 100)} {item.service_name ? `${item.service_name} ` : ""}
-                                    {item.type.replace("_", " ")}
+        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            {/* gap-px over the border colour draws the hairlines between cells */}
+            <div className="grid grid-cols-1 gap-px bg-border min-[420px]:grid-cols-2 lg:grid-cols-4">
+                <StatCell
+                    label="Value found"
+                    value={show(formatCents(valueCents))}
+                    tone={valueCents > 0 ? "success" : "default"}
+                    href="/dashboard/value-recovery"
+                    sub={
+                        planData?.current_plan === "free" && valueCents > 0 && !isLoading && !failed ? (
+                            <span className="font-medium text-primary">Unlock to claim</span>
+                        ) : undefined
+                    }
+                />
+                <StatCell
+                    label="Subscriptions"
+                    value={show(<>{formatCents(subsMonthlyCents)}<span className="text-base font-medium text-foreground/45">/mo</span></>)}
+                    sub={!isLoading && !failed ? `${subsCount.toLocaleString()} active` : undefined}
+                    href="/dashboard/subscriptions"
+                />
+                <StatCell label="Newsletters" value={show(newsletters.toLocaleString())} href="/dashboard/newsletters" />
+                <StatCell label="Accounts" value={show(accounts.toLocaleString())} href="/dashboard/accounts" />
+            </div>
+
+            {/* Recent finds */}
+            <div className="border-t border-border px-5 py-5 sm:px-6">
+                <p className="mb-3 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Recent finds</p>
+                {isLoading ? (
+                    <div className="space-y-2.5">
+                        <Skeleton className="h-3.5 w-full max-w-md" />
+                        <Skeleton className="h-3.5 w-4/5 max-w-sm" />
+                        <Skeleton className="h-3.5 w-3/5 max-w-xs" />
+                    </div>
+                ) : recent.length === 0 ? (
+                    <p className="text-sm text-foreground/50">No recent finds</p>
+                ) : (
+                    <ul className="divide-y divide-border">
+                        {recent.map((item: RecentFind) => (
+                            <li key={item.id} className="flex items-baseline justify-between gap-4 py-2 text-sm first:pt-0 last:pb-0">
+                                <span className="min-w-0 truncate text-foreground/80">
+                                    {item.service_name ? <span className="font-medium text-foreground">{item.service_name} </span> : null}
+                                    <span className="capitalize">{item.type.replace("_", " ")}</span>
                                     {item.email_date && (
                                         <span className="text-foreground/45">
                                             {" · received "}
                                             {new Date(item.email_date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
                                         </span>
                                     )}
-                                </div>
-                            ))
-                        )}
-                </div>
+                                </span>
+                                <span className="shrink-0 font-medium tabular-nums text-foreground">{usd.format(item.amount / 100)}</span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
             </div>
-        </div>
+        </section>
     );
 }

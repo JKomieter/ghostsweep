@@ -1,10 +1,15 @@
-// Breach Alerts Page
+import { PageHeader, PageShell } from "@/components/app/surface";
+import Breaches from "../_components/breaches_table";
+
+// Breach Alerts Page: the same breach list as the Overview, on its own page
 export default function BreachesPage() {
   return (
-    <main className="min-h-screen p-8">
-      <h1 className="text-2xl font-bold mb-6">Breach Alerts</h1>
-      {/* TODO: HIBP breach monitoring, affected accounts, severity indicators, action recommendations */}
-      <div className="text-foreground/60">Coming soon...</div>
-    </main>
+    <PageShell>
+      <PageHeader
+        title="Breaches"
+        description="Public data breaches that include your accounts, what was exposed, and what to do about each one."
+      />
+      <Breaches />
+    </PageShell>
   );
 }

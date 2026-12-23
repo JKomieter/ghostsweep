@@ -7,6 +7,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { toast } from "sonner";
 import { Loader2, AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageHeader, Panel, Pill } from "@/components/app/surface";
 import SweepDialog from "./sweep_dialog";
 import ScanFeedbackPrompt from "./scan_feedback_prompt";
 import { useState } from "react";
@@ -501,244 +502,228 @@ export default function DashboardTitle() {
     return (
         <>
             {/* HEADER */}
-            <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                <div className="space-y-1">
-                    <h1 className="text-lg font-semibold text-foreground md:text-xl">
-                        GhostSweep Dashboard
-                    </h1>
-                    <p className="text-xs text-foreground/60 md:text-sm">
-                        Map your accounts, breaches, and deletion requests in one place.
-                    </p>
-                </div>
-
-                <div className="flex w-full flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end">
-                    {/* Email status pill */}
-                    <div className={`inline-flex items-center justify-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
-                        connectedEmail 
-                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-100" 
-                            : "border-yellow-500/30 bg-yellow-500/10 text-yellow-800 dark:text-yellow-200"
-                    }`}>
+            <PageHeader
+                title="Overview"
+                description="Your accounts, breaches and deletion requests, in one place."
+                actions={
+                    <>
+                        {/* Which inbox is connected */}
                         {connectedEmail ? (
-                            <div className="flex items-center gap-1.5">
+                            <span className="inline-flex h-9 min-w-0 max-w-full items-center gap-2 rounded-md border border-border bg-card px-3 text-sm text-foreground/70">
                                 <EmailIcon type={gmailAddress ? "gmail" : "outlook"} />
-                                <span className="text-emerald-800 dark:text-emerald-200 max-w-[150px] sm:max-w-none truncate">
-                                    {connectedEmail}
-                                </span>
+                                <span className="max-w-[160px] truncate sm:max-w-[240px]">{connectedEmail}</span>
                                 {totalAccountsCount > 1 && (
-                                    <span className="ml-0.5 rounded-md bg-emerald-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:text-emerald-100 whitespace-nowrap">
+                                    <span className="whitespace-nowrap text-xs text-foreground/50 tabular-nums">
                                         +{totalAccountsCount - 1} more
                                     </span>
                                 )}
-                            </div>
-                        ) : (
-                            <span>
-                                Connect email
                             </span>
+                        ) : (
+                            <Pill tone="warning">No inbox connected</Pill>
                         )}
-                    </div>
 
-                    {/* Run Sweep button */}
-                    <Button
-                        size="sm"
-                        className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground font-medium transition-colors"
-                        onClick={() => setSweepDialogOpen(true)}
-                        disabled={isInProgress}
-                    >
-                        {isInProgress ? (
-                            <span className="flex items-center gap-2">
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                                {getButtonText()}
-                            </span>
-                        ) : !connectedEmail ? (
-                            "Connect Account"
-                        ) : (
-                            getButtonText()
-                        )}
-                    </Button>
-                </div>
-            </div>
+                        {/* Run Sweep button */}
+                        <Button
+                            className="gap-2"
+                            onClick={() => setSweepDialogOpen(true)}
+                            disabled={isInProgress}
+                        >
+                            {isInProgress ? (
+                                <>
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                    {getButtonText()}
+                                </>
+                            ) : !connectedEmail ? (
+                                "Connect inbox"
+                            ) : (
+                                getButtonText()
+                            )}
+                        </Button>
+                    </>
+                }
+            />
 
             {/* First-run guidance: stays until the first scan, unlike the one-time onboarding popup */}
             {accountsLoaded && !connectedEmail && (
-                <div className="mb-4 rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-5 sm:p-6">
-                    <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                        <div className="space-y-1.5">
-                            <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                                Step 2 of 3
-                            </p>
-                            <h2 className="text-base font-semibold text-foreground md:text-lg">
+                <Panel tone="success">
+                    <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+                        <div className="space-y-2">
+                            <p className="text-xs font-medium uppercase tracking-[0.12em] text-primary">Step 2 of 3</p>
+                            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
                                 Connect your inbox to find your forgotten accounts
                             </h2>
-                            <p className="text-xs text-foreground/60 md:text-sm max-w-xl">
+                            <p className="max-w-xl text-foreground/60">
                                 We scan for sign-ups, receipts and gift cards. We never change your email or keep full messages, and you can disconnect anytime.
                             </p>
                         </div>
-                        <div className="flex flex-col gap-2 sm:flex-row shrink-0">
+                        <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
                             <a href="/api/google/oauth/start" onClick={() => setIsConnecting(true)}>
-                                <Button disabled={isConnecting} className="w-full gap-2 bg-foreground text-background hover:bg-foreground/90">
+                                <Button disabled={isConnecting} className="w-full gap-2">
                                     <GmailLogo className="h-4 w-4" />
                                     Connect Gmail
                                 </Button>
                             </a>
                             <a href="/api/microsoft/oauth" onClick={() => setIsConnecting(true)}>
-                                <Button disabled={isConnecting} variant="outline" className="w-full gap-2 border-foreground/15">
+                                <Button disabled={isConnecting} variant="outline" className="w-full gap-2 bg-card">
                                     <OutLookLogo className="h-4 w-4" />
                                     Connect Outlook
                                 </Button>
                             </a>
                         </div>
                     </div>
-                </div>
+                </Panel>
             )}
 
             {showReadyToScan({ connectedEmail, sweepLoaded, hasCompletedScan: latestSweep?.hasCompletedScan, scanInProgress: isInProgress }) && (
-                <div className="mb-4 rounded-lg border border-cyan-500/25 bg-cyan-500/5 p-5 sm:p-6">
-                    <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                        <div className="space-y-1.5">
-                            <p className="text-xs font-medium text-cyan-700 dark:text-cyan-400">
-                                Step 3 of 3
-                            </p>
-                            <h2 className="text-base font-semibold text-foreground md:text-lg">
+                <Panel tone="success">
+                    <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+                        <div className="min-w-0 space-y-2">
+                            <p className="text-xs font-medium uppercase tracking-[0.12em] text-primary">Step 3 of 3</p>
+                            <h2 className="break-words text-2xl font-semibold tracking-tight text-foreground">
                                 Ready to scan {selectedEmail || connectedEmail}
                             </h2>
-                            <p className="text-xs text-foreground/60 md:text-sm max-w-xl">
+                            <p className="max-w-xl text-foreground/60">
                                 The scan runs in the background. You can close this tab and we&apos;ll notify you when your results are ready.
                             </p>
                         </div>
-                        <Button onClick={onSweep} className="shrink-0 gap-2 bg-primary hover:bg-primary/90 text-primary-foreground">
+                        <Button onClick={onSweep} className="shrink-0">
                             Scan my inbox
                         </Button>
                     </div>
-                </div>
+                </Panel>
             )}
 
             {/* Background sweep banner */}
             {isInProgress && latestSweep && (
-                <div className="mb-4 flex flex-col gap-1 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 text-xs text-cyan-800 dark:text-foreground sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-2">
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                            <span className="font-medium">
+                <Panel>
+                    <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0 space-y-1.5">
+                            <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">
+                                <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                                {latestSweep.status === "pending" && !latestSweep.retrying ? "Queued" : "Scanning"}
+                            </p>
+                            <p className="text-base font-medium text-foreground">
                                 {latestSweep.retrying
                                     ? `${latestSweep.errorMessage ?? "Scan didn't finish, we'll retry automatically."}${latestSweep.nextAttemptAt ? ` Next try around ${new Date(latestSweep.nextAttemptAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.` : ""}`
                                     : latestSweep.status === "pending"
                                         ? "Queued: your scan starts shortly"
                                         : getPhaseLabel(latestSweep.phase, latestSweep.phaseLabel)}
-                            </span>
+                            </p>
+                            <p className="text-sm text-foreground/55 tabular-nums">
+                                {[
+                                    latestSweep.phaseStep && latestSweep.phaseCount ? `Phase ${latestSweep.phaseStep} of ${latestSweep.phaseCount}` : null,
+                                    typeof latestSweep.messagesProcessed === "number" ? `${latestSweep.messagesProcessed.toLocaleString()} messages processed` : null,
+                                    getElapsedMinutes() > 0 ? `Running ${getElapsedMinutes()} min` : null,
+                                ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                            </p>
                         </div>
-                        {inboxStatuses.length > 1 && (
-                            <ul className="mt-1 space-y-0.5 text-[11px] text-cyan-800/90 dark:text-cyan-200/90">
-                                {inboxStatuses.map((i) => (
-                                    <li key={i.sweepId} className="flex items-center gap-2">
-                                        <EmailIcon type={i.provider === "outlook" ? "outlook" : i.provider === "gmail" ? "gmail" : null} />
-                                        <span className="truncate max-w-[200px]">{i.email}</span>
-                                        <span className={i.state === "failed" || i.state === "retrying" ? "text-amber-700 dark:text-amber-300" : "font-medium"}>{i.label}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                        <div className="text-[11px] text-cyan-800/80 dark:text-cyan-200/80">
-                            {latestSweep.phaseStep && latestSweep.phaseCount ? (
-                                <>
-                                    Phase {latestSweep.phaseStep} of {latestSweep.phaseCount}
-                                    {" • "}
-                                </>
-                            ) : null}
-                            {typeof latestSweep.messagesProcessed === "number" && (
-                                <>
-                                    {latestSweep.messagesProcessed.toLocaleString()} messages processed
-                                    {" • "}
-                                </>
-                            )}
-                            {getElapsedMinutes() > 0 && (
-                                <>Running {getElapsedMinutes()} min</>
-                            )}
-                        </div>
-                    </div>
 
-                    <div className="flex items-center gap-2">
-                        {typeof latestSweep.progress === "number" && (
-                            <>
-                                <div className="hidden h-1.5 w-32 overflow-hidden rounded-full bg-cyan-900/50 sm:block">
-                                    <div
-                                        className="h-full bg-primary transition-all duration-300"
-                                        style={{ width: `${latestSweep.progress}%` }}
-                                    />
+                        <div className="flex shrink-0 items-center gap-4">
+                            {typeof latestSweep.progress === "number" && (
+                                <div className="flex flex-1 items-center gap-3 sm:flex-none">
+                                    <div className="h-1 w-full overflow-hidden rounded-full bg-foreground/[0.07] sm:w-40">
+                                        <div
+                                            className="h-full rounded-full bg-primary transition-all duration-300"
+                                            style={{ width: `${latestSweep.progress}%` }}
+                                        />
+                                    </div>
+                                    <span className="text-sm font-medium tabular-nums text-foreground/70">
+                                        {latestSweep.progress}%
+                                    </span>
                                 </div>
-                                <span className="text-[11px] font-semibold text-cyan-800 dark:text-cyan-200">
-                                    {latestSweep.progress}%
-                                </span>
-                            </>
-                        )}
+                            )}
 
-                        <Button
-                            size="sm"
-                            variant="ghost"
-                            disabled={isCancelling || latestSweep.status === "cancelled"}
-                            onClick={() => onCancelSweep.mutate()}
-                            className="h-8 text-[11px] text-cyan-800 dark:text-foreground hover:bg-foreground/10"
-                        >
-                            {latestSweep.status === "cancelled"
-                                ? "Stopping…"
-                                : isCancelling
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={isCancelling || latestSweep.status === "cancelled"}
+                                onClick={() => onCancelSweep.mutate()}
+                                className="bg-card"
+                            >
+                                {latestSweep.status === "cancelled"
                                     ? "Stopping…"
-                                    : "Cancel scan"}
-                        </Button>
+                                    : isCancelling
+                                        ? "Stopping…"
+                                        : "Cancel scan"}
+                            </Button>
+                        </div>
                     </div>
-                </div>
+
+                    {inboxStatuses.length > 1 && (
+                        <ul className="mt-5 divide-y divide-border border-t border-border">
+                            {inboxStatuses.map((i) => (
+                                <li key={i.sweepId} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                                    <span className="flex min-w-0 items-center gap-2 text-foreground/70">
+                                        <EmailIcon type={i.provider === "outlook" ? "outlook" : i.provider === "gmail" ? "gmail" : null} />
+                                        <span className="truncate">{i.email}</span>
+                                    </span>
+                                    <span className={`shrink-0 ${i.state === "failed" || i.state === "retrying" ? "text-amber-700 dark:text-amber-400" : "font-medium text-foreground/70"}`}>
+                                        {i.label}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </Panel>
             )}
 
-            {/* OAuth Error Banner - shows when last sweep failed due to token issue */}
             {/* Failed for another reason: say so plainly and put the retry right here */}
             {failedSweep && !needsReconnect && (
-                <div className="mb-4 flex flex-col gap-3 rounded-lg border border-foreground/10 bg-card px-4 py-4 text-sm sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-start gap-3">
-                        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
-                        <div>
-                            <p className="font-medium text-foreground">Your last scan didn&apos;t finish</p>
-                            <p className="mt-0.5 text-xs text-foreground/60">
-                                {latestSweep?.errorMessage ?? "Something went wrong on our side."} Nothing was lost, and a scan
-                                that doesn&apos;t finish never counts toward your {plan?.current_plan === "free" ? "free scan" : "scans"}.
-                            </p>
+                <Panel tone="warning">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-start gap-3">
+                            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+                            <div className="space-y-1">
+                                <p className="font-medium text-foreground">Your last scan didn&apos;t finish</p>
+                                <p className="text-sm text-foreground/60">
+                                    {latestSweep?.errorMessage ?? "Something went wrong on our side."} Nothing was lost, and a scan
+                                    that doesn&apos;t finish never counts toward your {plan?.current_plan === "free" ? "free scan" : "scans"}.
+                                </p>
+                            </div>
                         </div>
+                        <Button onClick={onSweep} className="ml-8 shrink-0 gap-2 sm:ml-0">
+                            <RefreshCw className="h-4 w-4" />
+                            Scan again
+                        </Button>
                     </div>
-                    <Button size="sm" onClick={onSweep} className="ml-8 shrink-0 gap-1.5 sm:ml-0">
-                        <RefreshCw className="h-3.5 w-3.5" />
-                        Scan again
-                    </Button>
-                </div>
+                </Panel>
             )}
 
+            {/* Access expired: the fix is reconnecting the inbox */}
             {needsReconnect && (
-                <div className="mb-4 flex flex-col gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-start gap-3">
-                        <AlertTriangle className="h-5 w-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
-                        <div>
-                            <p className="font-medium text-amber-800 dark:text-amber-100">Account Reconnection Required</p>
-                            <p className="text-xs text-amber-800/80 dark:text-amber-200/80 mt-0.5">
-                                Your email access token has expired. Please reconnect your account to continue scanning.
-                            </p>
+                <Panel tone="warning">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-start gap-3">
+                            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+                            <div className="space-y-1">
+                                <p className="font-medium text-foreground">Reconnect your inbox</p>
+                                <p className="text-sm text-foreground/60">
+                                    Your email access has expired. Reconnect your account to keep scanning.
+                                </p>
+                            </div>
+                        </div>
+                        <div className="ml-8 flex flex-wrap gap-2 sm:ml-0">
+                            {gmailData?.accounts && gmailData.accounts.length > 0 && (
+                                <a href="/api/google/oauth/start">
+                                    <Button variant="outline" className="gap-2 bg-card">
+                                        <RefreshCw className="h-4 w-4" />
+                                        Reconnect Gmail
+                                    </Button>
+                                </a>
+                            )}
+                            {microsoftData?.accounts && microsoftData.accounts.length > 0 && (
+                                <a href="/api/microsoft/oauth">
+                                    <Button variant="outline" className="gap-2 bg-card">
+                                        <RefreshCw className="h-4 w-4" />
+                                        Reconnect Outlook
+                                    </Button>
+                                </a>
+                            )}
                         </div>
                     </div>
-                    <div className="flex gap-2 ml-8 sm:ml-0">
-                        {gmailData?.accounts && gmailData.accounts.length > 0 && (
-                            <a href="/api/google/oauth/start">
-                                <Button size="sm" variant="outline" className="gap-1.5 border-amber-500/30 text-amber-800 dark:text-amber-100 hover:bg-amber-500/20 text-xs">
-                                    <RefreshCw className="h-3.5 w-3.5" />
-                                    Reconnect Gmail
-                                </Button>
-                            </a>
-                        )}
-                        {microsoftData?.accounts && microsoftData.accounts.length > 0 && (
-                            <a href="/api/microsoft/oauth">
-                                <Button size="sm" variant="outline" className="gap-1.5 border-amber-500/30 text-amber-800 dark:text-amber-100 hover:bg-amber-500/20 text-xs">
-                                    <RefreshCw className="h-3.5 w-3.5" />
-                                    Reconnect Outlook
-                                </Button>
-                            </a>
-                        )}
-                    </div>
-                </div>
+                </Panel>
             )}
 
             {/* SWEEP DIALOG */}

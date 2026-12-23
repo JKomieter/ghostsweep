@@ -27,6 +27,7 @@ import useGetUser from "@/hooks/use-get-user";
 import { usePrivacyReport } from "@/hooks/use-privacy-report";
 import { isPaidPlan, planDisplayName, type PlanResponse } from "@/lib/plans";
 import { usePaywall } from "./upgrade_paywall";
+import { Pill } from "@/components/app/surface";
 
 
 type LatestSweepResponse = {
@@ -129,54 +130,56 @@ export default function Header() {
     })
 
     return (
-        <div className={`relative flex ${isInProgress ? 'h-[88px]' : 'h-14'}`}>
-            <div className="fixed flex-1 left-0 top-0 w-full h-14 flex items-center px-4 border-b z-20 border-border/60 bg-background">
-                <div className="flex-1 sm:px-4 p-0 flex justify-between items-center">
-                    <div className="flex flex-row items-center gap-4">
+        <div className={`relative flex ${isInProgress ? 'h-[100px]' : 'h-14'}`}>
+            <div className="fixed left-0 top-0 z-20 flex h-14 w-full flex-1 items-center border-b border-border bg-background/85 px-3 backdrop-blur-md supports-[backdrop-filter]:bg-background/75 sm:px-4">
+                <div className="flex flex-1 items-center justify-between gap-3 sm:px-2">
+                    <div className="flex min-w-0 flex-row items-center gap-3">
                         <SlidingSidebar />
-                        <Link href="/dashboard">
-                            <div className="flex flex-row items-center space-x-2">
-                                <Logo className="h-6 w-auto" />
-                                <span className="font-medium text-lg text-foreground md:block hidden">GhostSweep</span>
-                            </div>
+                        <Link href="/dashboard" className="flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            <Logo className="h-6 w-auto" />
+                            <span className="hidden text-[17px] font-semibold tracking-tight text-foreground md:block">GhostSweep</span>
                         </Link>
-                    </div>
-                    {/* Plan Badge */}
-                    <div className="hidden sm:block">
-                        {status === 'pending' ? (
-                            <div className="h-7 w-20 bg-foreground/10 rounded-md animate-pulse" />
-                        ) : (
-                            <span className="inline-flex items-center gap-2 rounded-md border border-foreground/15 px-2.5 py-1 font-mono text-xs text-foreground/75">
-                                <span
-                                    aria-hidden
-                                    className={`h-1.5 w-1.5 rounded-full ${
-                                        isSubscriber ? "bg-primary" : isBusterActive ? "bg-amber-500" : "bg-foreground/30"
-                                    }`}
-                                />
-                                {plan}
-                            </span>
-                        )}
+                        {/* Plan Badge */}
+                        <div className="hidden sm:block">
+                            {status === 'pending' ? (
+                                <div className="h-6 w-20 animate-pulse rounded-full bg-foreground/[0.06]" />
+                            ) : (
+                                <Pill
+                                    tone={isSubscriber ? "success" : isBusterActive ? "warning" : "neutral"}
+                                    icon={
+                                        <span
+                                            aria-hidden
+                                            className={`h-1.5 w-1.5 rounded-full ${
+                                                isSubscriber ? "bg-primary" : isBusterActive ? "bg-amber-500" : "bg-foreground/30"
+                                            }`}
+                                        />
+                                    }
+                                >
+                                    {plan}
+                                </Pill>
+                            )}
+                        </div>
                     </div>
 
-                    <div className="flex flex-row items-center space-x-4">
-                        <div className="flex items-center gap-2">
+                    <div className="flex flex-row items-center gap-1 sm:gap-2">
+                        <div className="flex items-center gap-1 sm:gap-2">
                             {status === 'success' && !isPaidUser && (
-                                <Button onClick={() => openPaywall("generic")} variant={"default"} size="sm" className="font-medium text-xs gap-1.5">
+                                <Button onClick={() => openPaywall("generic")} size="sm" className="h-8 px-3 text-[13px] font-medium">
                                     Upgrade
                                 </Button>
                             )}
                             {isBusterAudited && (
                                 <Link href="/dashboard/billing?plan=pro">
-                                    <Button variant={"default"} size="sm" className="font-medium text-xs gap-1.5">
+                                    <Button size="sm" className="h-8 px-3 text-[13px] font-medium">
                                         Go unlimited
                                     </Button>
                                 </Link>
                             )}
-                            
+
                             {/* Connect Account Dropdown */}
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <Button variant="outline" size="sm" className="hidden sm:flex gap-1.5 text-xs border-foreground/20 hover:bg-foreground/5">
+                                    <Button variant="outline" size="sm" className="hidden h-8 gap-1.5 bg-card text-[13px] sm:flex">
                                         <Plus className="h-3.5 w-3.5" />
                                         Connect
                                     </Button>
@@ -199,26 +202,26 @@ export default function Header() {
                                 </DropdownMenuContent>
                             </DropdownMenu>
                             
-                            <Link href="/dashboard/settings">
-                                <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground">
+                            <Link href="/dashboard/settings" aria-label="Settings">
+                                <Button variant="ghost" size="icon" className="hidden text-foreground/55 hover:text-foreground sm:inline-flex">
                                     <Settings className="h-4 w-4" />
                                 </Button>
                             </Link>
                             
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" className="h-9 gap-2 px-2 hover:bg-foreground/5">
-                                        <div className="h-7 w-7 rounded-full bg-foreground/[0.06] border border-foreground/10 flex items-center justify-center">
-                                            <span className="text-[10px] font-medium text-foreground/80">{userInitials}</span>
+                                    <Button variant="ghost" className="h-9 gap-1.5 px-1.5 hover:bg-foreground/5" aria-label="Account menu">
+                                        <div className="flex h-7 w-7 items-center justify-center rounded-full border border-border bg-muted">
+                                            <span className="text-[10px] font-semibold tracking-wide text-foreground/75">{userInitials}</span>
                                         </div>
-                                        <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                                        <ChevronDown className="h-3 w-3 text-foreground/45" />
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="w-56">
                                     <DropdownMenuLabel className="font-normal">
-                                        <div className="flex flex-col space-y-1">
-                                            <p className="text-sm font-medium">{userEmail || 'User'}</p>
-                                            <p className="text-xs text-muted-foreground">{plan} Plan</p>
+                                        <div className="flex flex-col space-y-0.5 py-0.5">
+                                            <p className="truncate text-sm font-medium">{userEmail || 'User'}</p>
+                                            <p className="text-xs text-foreground/55">{plan} plan</p>
                                         </div>
                                     </DropdownMenuLabel>
                                     <DropdownMenuSeparator />
@@ -240,7 +243,7 @@ export default function Header() {
                                         <DropdownMenuItem onClick={() => openPaywall("report")} className="cursor-pointer">
                                             <Lock className="mr-2 h-4 w-4" />
                                             Download Privacy Report
-                                            <span className="ml-auto rounded-sm border border-foreground/15 px-1.5 py-0.5 font-mono text-[10px] text-foreground/60">
+                                            <span className="ml-auto rounded-full bg-primary/[0.08] px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-primary">
                                                 PRO
                                             </span>
                                         </DropdownMenuItem>
@@ -286,37 +289,35 @@ export default function Header() {
             {/* Sweep progress banner - shown on ALL pages when sweep is in progress */}
             {isInProgress && latestSweep && (
                 <div className="fixed left-0 top-14 w-full z-10">
-                    <div className="mx-auto flex items-center justify-between gap-3 border-b border-foreground/10 bg-background px-4 py-2.5 text-xs text-foreground">
-                        <div className="flex items-center gap-3">
-                            <div className="relative">
-                                <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                            </div>
-                            <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2">
-                                <span className="font-medium text-foreground">
+                    <div className="relative mx-auto flex items-center justify-between gap-3 border-b border-border bg-background/90 px-4 py-2.5 text-sm text-foreground backdrop-blur-md sm:px-6">
+                        <div className="flex min-w-0 items-center gap-3">
+                            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
+                            <div className="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-3">
+                                <span className="truncate font-medium text-foreground">
                                     {latestSweep.phaseLabel ?? "Scanning your inbox…"}
                                 </span>
-                                <div className="flex items-center gap-2 font-mono text-foreground/55">
-                                    {typeof latestSweep.messagesProcessed === "number" && (
-                                        <span>• {latestSweep.messagesProcessed.toLocaleString()} messages</span>
-                                    )}
-                                    {elapsedMinutes > 0 && (
-                                        <span>• {elapsedMinutes} min elapsed</span>
-                                    )}
-                                </div>
+                                <span className="truncate text-xs tabular-nums text-foreground/50 sm:text-sm">
+                                    {[
+                                        typeof latestSweep.messagesProcessed === "number" ? `${latestSweep.messagesProcessed.toLocaleString()} messages` : null,
+                                        elapsedMinutes > 0 ? `${elapsedMinutes} min elapsed` : null,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(" · ")}
+                                </span>
                             </div>
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex shrink-0 items-center gap-3">
                             {typeof latestSweep.progress === "number" && (
-                                <div className="hidden sm:flex items-center gap-2">
-                                    <div className="h-1 w-28 overflow-hidden rounded-full bg-foreground/10">
-                                        <div className="h-full bg-primary transition-all duration-300" style={{ width: `${latestSweep.progress}%` }} />
+                                <div className="hidden items-center gap-2 sm:flex">
+                                    <div className="h-1 w-28 overflow-hidden rounded-full bg-foreground/[0.07]">
+                                        <div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${latestSweep.progress}%` }} />
                                     </div>
-                                    <span className="text-[11px] font-mono tabular-nums text-foreground/70">{latestSweep.progress}%</span>
+                                    <span className="text-xs font-medium tabular-nums text-foreground/65">{latestSweep.progress}%</span>
                                 </div>
                             )}
                             {pathname !== "/dashboard" && (
                                 <Link href="/dashboard">
-                                    <Button size="sm" variant="ghost" className="h-7 text-xs border border-foreground/15 hover:bg-foreground/[0.04]">
+                                    <Button size="sm" variant="outline" className="h-7 bg-card text-xs">
                                         View details
                                     </Button>
                                 </Link>

@@ -11,21 +11,22 @@ import { BreachDetailsSheet } from "./breach_details";
 import { UserBreachesQueryResult } from "@/queryTypes";
 import { Breach } from "@/types";
 import { UpgradeTrigger } from "./upgrade_paywall";
+import { Pill, type PillTone } from "@/components/app/surface";
 
-function severityLabel(breach: Breach) {
+function severityLabel(breach: Breach): { label: string; tone: PillTone } {
     const pwn = breach.pwn_count ?? 0;
     const sensitive = breach.is_sensitive === true;
 
     if (sensitive && pwn >= 10_000_000) {
-        return { label: "Critical", className: "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/40" };
+        return { label: "Critical", tone: "danger" };
     }
     if (sensitive || pwn >= 1_000_000) {
-        return { label: "High", className: "bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/40" };
+        return { label: "High", tone: "danger" };
     }
     if (pwn > 0) {
-        return { label: "Medium", className: "bg-yellow-500/15 text-yellow-800 dark:text-yellow-200 border-yellow-500/40" };
+        return { label: "Medium", tone: "warning" };
     }
-    return { label: "Low", className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" };
+    return { label: "Low", tone: "neutral" };
 }
 
 export default function Breaches() {
@@ -85,47 +86,46 @@ export default function Breaches() {
         },
     });
 
+    const checkNote =
+        check?.state === "failed" ? (
+            <span className="text-amber-700 dark:text-amber-400">
+                Couldn&apos;t check breaches for {check.failedInboxes.filter(Boolean).join(", ") || "your inbox"}. We&apos;ll try again automatically; this isn&apos;t the same as &quot;no breaches&quot;.
+            </span>
+        ) : check?.state === "not_checked" ? (
+            <>Breaches haven&apos;t been checked yet for {check.uncheckedInboxes.filter(Boolean).join(", ") || "your inbox"}. Run a scan to check them.</>
+        ) : (
+            "Public breaches that include your accounts."
+        );
+
     return (
-        <div className="rounded-lg border border-foreground/10 bg-card p-6 min-h-[300px] sm:col-span-2 col-span-1 overflow-y-auto overflow-x-auto flex flex-col">
-            <div className="mb-4">
-                <h2 className="text-sm font-medium tracking-wide text-foreground">Recent Breaches</h2>
+        <section className="flex h-full min-h-[300px] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <header className="space-y-1 border-b border-border px-5 py-4 sm:px-6">
+                <h2 className="text-[15px] font-semibold text-foreground">Recent breaches</h2>
+                <p className="text-sm text-foreground/55">{checkNote}</p>
+            </header>
 
-                {check?.state === "failed" && (
-                    <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
-                        Couldn&apos;t check breaches for {check.failedInboxes.filter(Boolean).join(", ") || "your inbox"}. We&apos;ll try again automatically; this isn&apos;t the same as &quot;no breaches&quot;.
+            {showUpgradeBanner && (
+                <div className="flex flex-col gap-1 border-b border-border bg-muted/30 px-5 py-3.5 text-sm text-foreground/65 sm:px-6">
+                    <p>
+                        We found <strong className="font-semibold tabular-nums text-foreground">{totalCount}</strong> breaches linked to your data.{" "}
+                        <UpgradeTrigger reason="generic" className="font-medium text-foreground underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground/60">
+                            Upgrade
+                        </UpgradeTrigger>{" "}
+                        to delete the breached accounts and get alerted when new breaches hit.
                     </p>
-                )}
-                {check?.state === "not_checked" && (
-                    <p className="mt-2 text-xs text-foreground/55">
-                        Breaches haven&apos;t been checked yet for {check.uncheckedInboxes.filter(Boolean).join(", ") || "your inbox"}. Run a scan to check them.
-                    </p>
-                )}
+                </div>
+            )}
 
-                {showUpgradeBanner && (
-                    <div className="mt-3 rounded-lg border border-foreground/10 bg-card p-3">
-                        <p className="text-xs text-foreground/60">
-                            We found <strong className="text-foreground">{totalCount}</strong> breaches linked to your data.
-                            <UpgradeTrigger reason="generic">
-                                <button className="text-foreground/90 underline underline-offset-2 ml-1 hover:text-foreground">
-                                    Upgrade
-                                </button>
-                            </UpgradeTrigger>{" "}
-                            to delete the breached accounts and get alerted when new breaches hit.
-                        </p>
-                    </div>
-                )}
-            </div>
-
-            <div className="flex flex-col gap-4 flex-1">
-                <Table className="h-full flex-1">
+            <div className="flex flex-1 flex-col">
+                <Table className="min-w-[640px]">
                     <TableHeader>
-                        <TableRow>
-                            <TableHead className="w-[25%] text-xs font-medium text-foreground/55">Breach</TableHead>
-                            <TableHead className="w-[20%] text-xs font-medium text-foreground/55">Your account</TableHead>
-                            <TableHead className="w-[12%] text-xs font-medium text-foreground/55">Breach Date</TableHead>
-                            <TableHead className="w-[23%] text-xs font-medium text-foreground/55">Data Exposed</TableHead>
-                            <TableHead className="w-[10%] text-xs font-medium text-foreground/55">Severity</TableHead>
-                            <TableHead className="w-[10%] text-xs font-medium text-foreground/55 text-right">Actions</TableHead>
+                        <TableRow className="border-border hover:bg-transparent">
+                            <TableHead className="w-[25%] pl-5 sm:pl-6 h-10 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Breach</TableHead>
+                            <TableHead className="w-[20%] h-10 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Your account</TableHead>
+                            <TableHead className="w-[12%] h-10 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Date</TableHead>
+                            <TableHead className="w-[23%] h-10 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Data exposed</TableHead>
+                            <TableHead className="w-[10%] h-10 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Severity</TableHead>
+                            <TableHead className="w-[10%] pr-5 text-right sm:pr-6 h-10 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50"><span className="sr-only">Actions</span></TableHead>
                         </TableRow>
                     </TableHeader>
 
@@ -133,18 +133,18 @@ export default function Breaches() {
                         {isLoading ? (
                             <TableRowsSkeleton rows={4} columns={6} />
                         ) : loadFailed ? (
-                            <TableRow>
-                                <TableCell colSpan={6} className="h-24 text-center text-xs text-foreground/55">
+                            <TableRow className="hover:bg-transparent">
+                                <TableCell colSpan={6} className="h-32 text-center text-sm text-foreground/55">
                                     Couldn&apos;t load your breaches.{" "}
-                                    <button className="underline underline-offset-2" onClick={() => refetch()}>Try again</button>
+                                    <button className="font-medium text-foreground underline underline-offset-4" onClick={() => refetch()}>Try again</button>
                                 </TableCell>
                             </TableRow>
                         ) : gated ? (
-                            // ✅ Free tier: do NOT show list at all
-                            <TableRow>
-                                <TableCell colSpan={6} className="h-24 text-center text-xs text-foreground/55">
+                            // Free tier: do NOT show list at all
+                            <TableRow className="hover:bg-transparent">
+                                <TableCell colSpan={6} className="h-32 whitespace-normal text-center text-sm text-foreground/55">
                                     {totalCount > 0
-                                        ? `Breach list is Pro-only. You have ${totalCount} breach${totalCount === 1 ? "" : "es"} detected.`
+                                        ? `The breach list is included with Pro. You have ${totalCount} breach${totalCount === 1 ? "" : "es"} detected.`
                                         : "No breaches found."}
                                 </TableCell>
                             </TableRow>
@@ -166,78 +166,61 @@ export default function Breaches() {
                                 const severity = severityLabel(breach);
 
                                 return (
-                                    <TableRow key={ub.id}>
-                                        <TableCell className="align-top">
+                                    <TableRow key={ub.id} className="border-border">
+                                        <TableCell className="py-3.5 pl-5 align-top sm:pl-6">
                                             <div className="flex flex-col gap-0.5">
-                                                <span className="text-sm font-normal text-foreground">{name}</span>
+                                                <span className="text-sm font-medium text-foreground">{name}</span>
                                                 {breach.domain && (
-                                                    <span className="text-xs text-foreground/55">{breach.domain}</span>
+                                                    <span className="text-xs text-foreground/50">{breach.domain}</span>
                                                 )}
                                             </div>
                                         </TableCell>
 
-                                        <TableCell className="align-top">
+                                        <TableCell className="py-3.5 align-top">
                                             <div className="flex flex-col gap-0.5">
                                                 <span className="text-sm text-foreground">{ub.service?.name || ub.service?.domain || "Unknown account"}</span>
-                                                {ub.email && <span className="text-xs text-foreground/55">{ub.email}</span>}
+                                                {ub.email && <span className="truncate text-xs text-foreground/50">{ub.email}</span>}
                                             </div>
                                         </TableCell>
 
-                                        <TableCell className="align-top text-sm text-foreground/60">
+                                        <TableCell className="py-3.5 align-top text-sm tabular-nums text-foreground/60">
                                             {breach.breach_date ? formatDate(breach.breach_date) : "Unknown"}
                                         </TableCell>
 
-                                        <TableCell className="align-top">
+                                        <TableCell className="whitespace-normal py-3.5 align-top">
                                             {exposed.length === 0 ? (
-                                                <span className="text-xs text-foreground/55">Not specified</span>
+                                                <span className="text-xs text-foreground/50">Not specified</span>
                                             ) : (
-                                                <div className="flex flex-wrap gap-1.5">
-                                                    {firstFew.map((dc) => (
-                                                        <span
-                                                            key={dc}
-                                                            className="text-[11px] text-foreground/60"
-                                                        >
-                                                            {dc}
-                                                        </span>
-                                                    ))}
-                                                    {extraCount > 0 && (
-                                                        <span className="text-[11px] text-foreground/55">+{extraCount} more</span>
-                                                    )}
-                                                </div>
+                                                <span className="text-xs leading-relaxed text-foreground/60">
+                                                    {firstFew.join(", ")}
+                                                    {extraCount > 0 && <span className="text-foreground/45"> +{extraCount} more</span>}
+                                                </span>
                                             )}
                                         </TableCell>
 
-                                        <TableCell className="align-top">
-                                            <div className="flex items-center gap-2">
-                                                <div className={`h-1.5 w-1.5 rounded-full ${
-                                                    severity.label === 'Critical' ? 'bg-red-500' :
-                                                    severity.label === 'High' ? 'bg-orange-500' :
-                                                    severity.label === 'Medium' ? 'bg-yellow-500' :
-                                                    'bg-primary'
-                                                }`} />
-                                                <span className="text-xs text-foreground/60">{severity.label}</span>
-                                            </div>
+                                        <TableCell className="py-3.5 align-top">
+                                            <Pill tone={severity.tone}>{severity.label}</Pill>
                                         </TableCell>
 
-                                        <TableCell className="align-top text-right">
+                                        <TableCell className="py-3.5 pr-5 text-right align-top sm:pr-6">
                                             <Button
                                                 size="sm"
-                                                variant="ghost"
-                                                className="h-7 px-3 text-[11px] border border-foreground/10 bg-card hover:border-foreground/20 hover:bg-foreground/[0.03]"
+                                                variant="outline"
+                                                className="h-8 bg-card"
                                                 onClick={() => {
                                                     setUserBreachId(ub.id);
                                                     setOpen(true);
                                                 }}
                                             >
-                                                View details
+                                                Details
                                             </Button>
                                         </TableCell>
                                     </TableRow>
                                 );
                             })
                         ) : (
-                            <TableRow>
-                                <TableCell colSpan={6} className="h-24 text-center text-xs text-foreground/55">
+                            <TableRow className="hover:bg-transparent">
+                                <TableCell colSpan={6} className="h-32 text-center text-sm text-foreground/55">
                                     {check?.state === "ok"
                                         ? "No breaches found for your accounts"
                                         : check?.state === "failed"
@@ -252,29 +235,29 @@ export default function Breaches() {
 
             {/* Breaches for a connected address where we didn't find the account in the inbox */}
             {!gated && (inboxBreaches.length > 0 || userBreachesQueryResult?.inboxBreachesError) && (
-                <div className="mt-6 border-t border-foreground/10 pt-4">
-                    <h3 className="text-sm font-medium text-foreground">Your email in other breaches</h3>
+                <div className="border-t border-border">
+                    <p className="px-5 pb-1 pt-5 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50 sm:px-6">Your email in other breaches</p>
                     {userBreachesQueryResult?.inboxBreachesError ? (
-                        <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">Couldn&apos;t load the other breaches for your email addresses. Reload to try again.</p>
+                        <p className="px-5 pb-5 pt-2 text-sm text-amber-700 dark:text-amber-400 sm:px-6">Couldn&apos;t load the other breaches for your email addresses. Reload to try again.</p>
                     ) : (
-                        <ul className="mt-2 space-y-2">
+                        <ul className="divide-y divide-border">
                             {inboxBreaches.map((ib) => {
                                 const b = ib.breach;
                                 const name = (b?.raw as { title?: string } | null)?.title || b?.name || b?.domain || "Unknown breach";
                                 return (
-                                    <li key={ib.id} className="flex flex-col gap-2 rounded-lg border border-foreground/10 p-3 sm:flex-row sm:items-center sm:justify-between">
-                                        <div className="min-w-0">
-                                            <p className="text-sm text-foreground">
+                                    <li key={ib.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                                        <div className="min-w-0 space-y-0.5">
+                                            <p className="break-words text-sm text-foreground">
                                                 {ib.email} was in the <span className="font-medium">{name}</span> breach{b?.breach_date ? ` (${formatDate(b.breach_date)})` : ""}.
                                             </p>
-                                            <p className="text-xs text-foreground/55">
+                                            <p className="text-sm text-foreground/55">
                                                 We didn&apos;t find this account in your inbox.{(b?.data_classes ?? []).length ? ` Exposed: ${(b?.data_classes ?? []).slice(0, 3).join(", ").toLowerCase()}.` : ""}
                                             </p>
                                         </div>
                                         <Button
                                             size="sm"
                                             variant="outline"
-                                            className="shrink-0 text-xs"
+                                            className="shrink-0 self-start bg-card sm:self-auto"
                                             disabled={!b?.domain || addAccount.isPending}
                                             title={b?.domain ? `Add ${b.domain} as an account` : "This breach doesn't name a website"}
                                             onClick={() => addAccount.mutate(ib.id)}
@@ -290,6 +273,6 @@ export default function Breaches() {
             )}
 
             <BreachDetailsSheet userBreachId={userBreachId} open={open} onOpenChangeAction={setOpen} />
-        </div>
+        </section>
     );
 }
