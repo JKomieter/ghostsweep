@@ -11,6 +11,7 @@ import { loadUserBreaches } from "@/lib/breaches";
 import { countUserServices, fetchAllRows } from "@/lib/user-counts";
 import { deletionRoute, type RoutePlaybook } from "@/lib/deletion-route";
 import { DELETION_REQUESTS_V2, isFeatureEnabled } from "@/lib/feature-flags";
+import { pageOf, parsePaging } from "@/lib/account-paging";
 
 export async function GET(req: NextRequest) {
   const supabase = await createClient();
@@ -29,6 +30,8 @@ export async function GET(req: NextRequest) {
   const search = searchParams.get("search")?.toLowerCase();
   const emailFilter = searchParams.get("email");
   const whitelistedFilter = searchParams.get("whitelisted"); // "true", "false", or null
+  // Paging (lib/account-paging): without ?page the whole filtered list comes back, as before
+  const paging = parsePaging(searchParams);
 
   // Fetch all user services to perform accurate filtering and counting in memory
   // This avoids issues with PostgREST filtering on joined tables (especially NOT checks with NULLs)
@@ -265,8 +268,12 @@ export async function GET(req: NextRequest) {
   });
 
 
-  // 6. Map to Response Format
-  const accounts = filteredAccounts.map(us => {
+  // 6. One page of the filtered, sorted list (counts above cover everything)
+  const filteredCount = filteredAccounts.length;
+  const { rows: pageRows, page, pageSize, pageCount } = pageOf(filteredAccounts, paging);
+
+  // 7. Map to Response Format
+  const accounts = pageRows.map(us => {
     const service = Array.isArray(us.services) ? us.services[0] : us.services;
     
     // Calculate days since last seen
@@ -338,7 +345,12 @@ export async function GET(req: NextRequest) {
     deletedCount: deletedCount || 0,
     availableEmails: isFree ? [] : availableEmails, // Don't expose emails to free users
     deletionRequestsV2: deletionRequestsV2, // feature flag: "Send deletion requests" for selected accounts
-    accounts: processedAccounts // Limited + blurred for free, full for pro
+    accounts: processedAccounts, // Limited + blurred for free, full for pro
+    // Paging over the filtered list
+    filteredCount,
+    page,
+    pageSize,
+    pageCount,
   });
 }
 
