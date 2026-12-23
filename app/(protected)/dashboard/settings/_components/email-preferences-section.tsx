@@ -1,11 +1,12 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mail } from "lucide-react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Panel } from "@/components/app/surface";
+import { PanelFooter, RowGroup, SettingsRow } from "./settings-rows";
 
 type Prefs = { notifications: boolean; instantAlerts: boolean; digest: boolean; marketing: boolean };
 type Change = Partial<Prefs> | { unsubscribeAll: true };
@@ -34,7 +35,7 @@ const ROWS: { key: keyof Prefs; title: string; desc: string; parent?: keyof Pref
     },
 ];
 
-// Settings card for email preferences. Matches the page's SettingsSection markup.
+// Settings panel for email preferences: one switch row per kind of email.
 // id="email" so email footers can link straight here (/dashboard/settings#email).
 export default function EmailPreferencesSection() {
     const queryClient = useQueryClient();
@@ -76,58 +77,54 @@ export default function EmailPreferencesSection() {
     const allOff = !!shown && !shown.notifications && !shown.instantAlerts && !shown.digest && !shown.marketing;
 
     return (
-        <div id="email" className="rounded-xl border p-6 border-foreground/10 bg-card scroll-mt-20">
-            <div className="flex items-start gap-3 mb-4">
-                <div className="p-2 rounded-lg bg-foreground/5">
-                    <Mail className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
-                </div>
-                <div>
-                    <h2 className="text-lg font-semibold text-foreground">Emails</h2>
-                    <p className="text-xs text-muted-foreground mt-0.5">Choose what GhostSweep emails you about</p>
-                </div>
-            </div>
-
-            <div className="space-y-3">
+        <Panel
+            id="email"
+            className="scroll-mt-20"
+            title="Emails"
+            description="Choose what GhostSweep emails you about."
+            flush
+        >
+            <RowGroup>
                 {ROWS.map((row) => {
                     const parentOff = row.parent && shown ? !shown[row.parent] : false;
                     return (
-                        <div
+                        <SettingsRow
                             key={row.key}
-                            className={`flex items-center justify-between gap-4 p-3 rounded-lg bg-background/40 border border-foreground/10 ${row.parent ? "ml-6" : ""}`}
-                        >
-                            <div>
-                                <p className="text-sm font-medium text-foreground">{row.title}</p>
-                                <p className="text-xs text-muted-foreground mt-0.5">{row.desc}</p>
-                            </div>
-                            {isLoading || !shown ? (
-                                <Skeleton className="h-5 w-9 rounded-full bg-foreground/10" />
-                            ) : (
-                                <Switch
-                                    checked={shown[row.key] && !parentOff}
-                                    disabled={mutation.isPending || parentOff}
-                                    onCheckedChange={(checked) => mutation.mutate({ [row.key]: checked })}
-                                    aria-label={row.title}
-                                />
-                            )}
-                        </div>
+                            inline
+                            indent={!!row.parent}
+                            title={row.title}
+                            description={row.desc}
+                            trailing={
+                                isLoading || !shown ? (
+                                    <Skeleton className="h-5 w-9 rounded-full bg-foreground/10" />
+                                ) : (
+                                    <Switch
+                                        checked={shown[row.key] && !parentOff}
+                                        disabled={mutation.isPending || parentOff}
+                                        onCheckedChange={(checked) => mutation.mutate({ [row.key]: checked })}
+                                        aria-label={row.title}
+                                    />
+                                )
+                            }
+                        />
                     );
                 })}
-
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                    <p className="text-xs text-muted-foreground">
-                        Sign-in, billing and security emails, and the results of a scan you start, are always sent.
-                        We never send more than one of the emails above a day, or three a week.
-                    </p>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={!shown || allOff || mutation.isPending}
-                        onClick={() => mutation.mutate({ unsubscribeAll: true })}
-                    >
-                        Unsubscribe from all non-essential emails
-                    </Button>
-                </div>
-            </div>
-        </div>
+            </RowGroup>
+            <PanelFooter className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                <p className="text-xs leading-relaxed text-foreground/55">
+                    Sign-in, billing and security emails, and the results of a scan you start, are always sent.
+                    We never send more than one of the emails above a day, or three a week.
+                </p>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0"
+                    disabled={!shown || allOff || mutation.isPending}
+                    onClick={() => mutation.mutate({ unsubscribeAll: true })}
+                >
+                    Unsubscribe from all non-essential emails
+                </Button>
+            </PanelFooter>
+        </Panel>
     );
 }
