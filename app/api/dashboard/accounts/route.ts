@@ -48,6 +48,7 @@ export async function GET(req: NextRequest) {
         email_provider,
         source,
         is_spam,
+        is_account,
         is_whitelisted,
         services!inner (
           id,

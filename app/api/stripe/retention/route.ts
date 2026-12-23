@@ -82,7 +82,7 @@ export async function GET() {
     const [values, services, deletions] = await Promise.all([
         supabase.from("found_values").select(VALUE_TOTAL_COLUMNS)
             .eq("user_id", user.id).in("type", [...RECOVERABLE_VALUE_TYPES]).in("status", ["active", "recovered"]),
-        supabase.from("user_services").select("id, is_spam, services!inner(category, domain)").eq("user_id", user.id),
+        supabase.from("user_services").select("id, is_spam, is_account, status, source, services!inner(category, domain)").eq("user_id", user.id),
         supabase.from("deletion_requests").select("id", { count: "exact", head: true }).eq("user_id", user.id),
     ]);
     // Claimable now plus what they've already recovered, by the same rule as the dashboard

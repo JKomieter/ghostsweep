@@ -21,14 +21,37 @@ function one(service: ServiceJoin): ServiceFields | null {
 }
 
 /**
- * A real account, not a newsletter or spam sender. Banks, government, schools, email providers,
- * utilities, healthcare and shipping (lib/protected-senders) are always accounts, even when their
- * marketing got them flagged as a newsletter: select services.domain for that check.
+ * An account the user created, not a newsletter, spam sender or someone who just emailed them.
+ * - Banks, government, schools, email providers, utilities and healthcare (lib/protected-senders) are
+ *   always accounts, even when their marketing got them flagged as a newsletter.
+ * - Otherwise the scan must have found account evidence (is_account): a one-off email, a parcel
+ *   tracker or a review request isn't an account. Rows the user already acted on (status) or added
+ *   from an import or a breach (source) count whatever the scan thought.
+ * - Shipping carriers are protected from Newsletters, but only count with that evidence.
+ * Select is_account, status, source and services.domain for this check.
  */
-export function isAccountRow(row: { is_spam: boolean | null }, service: ServiceJoin): boolean {
+export function isAccountRow(
+    row: { is_spam: boolean | null; is_account: boolean | null; status?: string | null; source?: string | null },
+    service: ServiceJoin,
+): boolean {
     const s = one(service);
-    if (protectedReason(s)) return true;
+    const reason = protectedReason(s);
+    if (reason && reason !== "shipping") return true;
+    const evidence =
+        row.is_account !== false
+        || (row.status != null && row.status !== "unsubscribed")
+        || (row.source != null && row.source !== "gmail");
+    if (!evidence) return false;
+    if (reason === "shipping") return true;
     return row.is_spam !== true && (s?.category ?? null) !== "Newsletter";
+}
+
+/** A newsletter or promo sender (the Newsletters page): flagged as spam or categorised Newsletter, and not an account */
+export function isNewsletterRow(
+    row: { is_spam: boolean | null; is_account: boolean | null; status?: string | null; source?: string | null },
+    service: ServiceJoin,
+): boolean {
+    return !isAccountRow(row, service) && (row.is_spam === true || one(service)?.category === "Newsletter");
 }
 
 export function unusedCutoff(now = new Date()): string {

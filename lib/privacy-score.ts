@@ -11,6 +11,8 @@ type Row = {
     id: string;
     service_id: string | null;
     is_spam: boolean | null;
+    is_account: boolean | null;
+    source?: string | null;
     first_seen_at: string | null;
     last_seen_at: string | null;
     services: { category: string | null; domain: string | null } | { category: string | null; domain: string | null }[] | null;
@@ -22,7 +24,7 @@ export async function loadPrivacyScore(supabase: SupabaseClient, userId: string,
         fetchAllRows<Row>((from, to) =>
             supabase
                 .from("user_services")
-                .select("id, service_id, is_spam, first_seen_at, last_seen_at, services!inner ( category, domain )")
+                .select("id, service_id, is_spam, is_account, status, source, first_seen_at, last_seen_at, services!inner ( category, domain )")
                 .eq("user_id", userId)
                 .order("id")
                 .range(from, to) as unknown as PromiseLike<{ data: Row[] | null; error: unknown }>,

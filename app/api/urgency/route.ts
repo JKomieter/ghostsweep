@@ -77,7 +77,7 @@ export async function GET() {
   const servicesPage = (from: number, to: number) =>
     supabase
       .from("user_services")
-      .select("id, service_id, email_count, last_seen_at, first_seen_at, is_spam, service:services!inner(id,name,domain,category,logo_url)")
+      .select("id, service_id, email_count, last_seen_at, first_seen_at, is_spam, is_account, status, source, service:services!inner(id,name,domain,category,logo_url)")
       .eq("user_id", userId)
       .order("id")
       .range(from, to);
