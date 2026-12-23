@@ -127,6 +127,8 @@ export async function GET(req: NextRequest) {
       name: service?.name,
       unsubscribe_url: unsub.url,
       unsubscribe_method: unsub.method,
+      // RFC 8058: the app can unsubscribe without opening the sender's page
+      one_click: unsub.oneClick,
       status: us.status === "unsubscribed" ? "unsubscribed" : "active",
       email_count: us.email_count || 0,
       is_spam: us.is_spam || false,
