@@ -4,7 +4,7 @@ import { FREE_NEWSLETTER_PREVIEW } from "@/lib/plans";
 import { getUserPlan } from "@/lib/entitlements";
 import { pickPreviewIds, upgradeRequired } from "@/lib/free-preview";
 import { NextRequest, NextResponse } from "next/server";
-import { isAccountRow } from "@/lib/account-risk";
+import { isNewsletterRow } from "@/lib/account-risk";
 import { protectedReason, PROTECTED_REASON_LABEL } from "@/lib/protected-senders";
 
 export async function GET(req: NextRequest) {
@@ -32,6 +32,8 @@ export async function GET(req: NextRequest) {
       email_count,
       last_seen_at,
       is_spam,
+      is_account,
+      source,
       services!inner (
         id,
         name,
@@ -66,10 +68,11 @@ export async function GET(req: NextRequest) {
 
   // Filter in memory for newsletters OR spam
   // This is our "Universe" of relevant items
-  // Not accounts (lib/account-risk isAccountRow, the same rule the Accounts page and counts use).
+  // Newsletters and promo senders that aren't accounts (lib/account-risk isNewsletterRow, the same rules the
+  // Accounts page and counts use). A one-off sender that is neither isn't listed on either page.
   // Banks, government, schools, email providers, utilities, healthcare and shipping are always
   // accounts (lib/protected-senders), so they're never listed here or offered for unsubscribe.
-  const allRelevantServices = (allServices || []).filter(us => !isAccountRow(us, us.services));
+  const allRelevantServices = (allServices || []).filter(us => isNewsletterRow(us, us.services));
   // Senders flagged as newsletters that we keep off this page, so the page can say so
   const importantSenders = (allServices || [])
     .filter(us => us.is_spam === true && (us.status === null || us.status === "active"))

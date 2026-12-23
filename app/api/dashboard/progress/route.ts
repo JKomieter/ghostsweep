@@ -1,7 +1,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { NextResponse } from "next/server";
 import { RECOVERABLE_VALUE_TYPES, VALUE_TOTAL_COLUMNS, isCounted } from "@/lib/found-values";
-import { isAccountRow, isBreached, isUnused, unusedCutoff } from "@/lib/account-risk";
+import { isAccountRow, isNewsletterRow, isBreached, isUnused, unusedCutoff } from "@/lib/account-risk";
 import { loadUserBreaches } from "@/lib/breaches";
 import { fetchAllRows } from "@/lib/user-counts";
 import { breachesByService, privacyScore as computePrivacyScore, riskInputOf, scoredAccount } from "@/lib/risk-score";
@@ -73,7 +73,7 @@ export async function GET() {
   const servicesPage = (from: number, to: number) =>
     supabase
       .from("user_services")
-      .select("id, service_id, is_spam, is_whitelisted, status, first_seen_at, last_seen_at, updated_at, services!inner(name, category, domain, logo_url, service_deletion_playbooks(deletion_url, deletion_email, verified_at, email_status))")
+      .select("id, service_id, is_spam, is_account, source, is_whitelisted, status, first_seen_at, last_seen_at, updated_at, services!inner(name, category, domain, logo_url, service_deletion_playbooks(deletion_url, deletion_email, verified_at, email_status))")
       .eq("user_id", user.id)
       .order("id")
       .range(from, to);
@@ -120,7 +120,7 @@ export async function GET() {
   const riskyOpenAtMonthStart = risky.filter((r) => !closed(r) || closedThisMonth(r)).length;
 
   // Newsletters
-  const newsletters = rows.filter((r) => !isAccountRow(r, r.services));
+  const newsletters = rows.filter((r) => isNewsletterRow(r, r.services));
   const unsubscribed = newsletters.filter((r) => r.status === "unsubscribed");
 
   // Money: claimable now vs already claimed

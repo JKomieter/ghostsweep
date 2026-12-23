@@ -12,6 +12,8 @@ import { isAccountRow, unusedCutoff } from "@/lib/account-risk";
 export interface ServiceCountRow {
     id: string;
     is_spam: boolean | null;
+    is_account: boolean | null;
+    source?: string | null;
     is_whitelisted?: boolean | null;
     status: string | null;
     last_seen_at?: string | null;
@@ -67,7 +69,7 @@ export async function loadUserServiceCounts(supabase: SupabaseClient, userId: st
         fetchAllRows<ServiceCountRow>((from, to) =>
             supabase
                 .from("user_services")
-                .select("id, is_spam, is_whitelisted, status, last_seen_at, services!inner ( category, domain )")
+                .select("id, is_spam, is_account, source, is_whitelisted, status, last_seen_at, services!inner ( category, domain )")
                 .eq("user_id", userId)
                 .order("id")
                 .range(from, to) as unknown as PromiseLike<{ data: ServiceCountRow[] | null; error: unknown }>,
