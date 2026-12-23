@@ -8,10 +8,9 @@ import {
     SheetTitle,
     SheetDescription,
 } from "@/components/ui/sheet";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 import { formatDate } from "@/utils/format_date";
-import { cn } from "@/lib/utils";
+import { Pill, type PillTone } from "@/components/app/surface";
 import type { Breach } from "@/types";
 import type { UserBreachDetailsQueryResult } from "@/queryTypes";
 
@@ -21,28 +20,19 @@ interface BreachDetailsSheetProps {
     userBreachId: string | null;
 }
 
-function severityBadge(breach: Breach) {
+function severityBadge(breach: Breach): { label: string; tone: PillTone } {
     const pwn = breach.pwn_count ?? 0;
     const sensitive = breach.is_sensitive ?? false;
 
     if (sensitive || pwn > 10_000_000) {
-        return {
-            label: "High",
-            className: "bg-red-500/20 text-red-800 dark:text-red-200 border-red-500/40",
-        };
+        return { label: "High", tone: "danger" };
     }
 
     if (pwn > 100_000) {
-        return {
-            label: "Medium",
-            className: "bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/40",
-        };
+        return { label: "Medium", tone: "warning" };
     }
 
-    return {
-        label: "Low",
-        className: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/30",
-    };
+    return { label: "Low", tone: "neutral" };
 }
 
 export function BreachDetailsSheet({
@@ -67,29 +57,40 @@ export function BreachDetailsSheet({
 
     const severity = breach ? severityBadge(breach) : null;
 
+    const serviceName = service?.name || breach?.name || "Unknown service";
+    const facts: { label: string; value: React.ReactNode }[] = [];
+    if (breach) {
+        if (severity) facts.push({ label: "Severity", value: <Pill tone={severity.tone}>{severity.label}</Pill> });
+        if (breach.breach_date) facts.push({ label: "Breach date", value: formatDate(breach.breach_date) });
+        if (breach.pwn_count && breach.pwn_count > 0) {
+            facts.push({ label: "Accounts affected", value: <span className="tabular-nums">~{breach.pwn_count.toLocaleString()}</span> });
+        }
+        if (data?.userBreach?.email) facts.push({ label: "Your email", value: data.userBreach.email });
+    }
+
     return (
         <Sheet open={open} onOpenChange={onOpenChangeAction}>
-            <SheetContent className="w-full sm:max-w-xl bg-background border-l border-foreground/10 text-sm px-6">
-                <SheetHeader className="space-y-3">
+            <SheetContent className="w-full overflow-y-auto border-l border-border bg-background px-0 text-sm sm:max-w-xl">
+                <SheetHeader className="space-y-2 border-b border-border px-6 pb-6 pt-8">
                     <SheetTitle className="flex flex-col gap-2">
-                        <span className="text-xs font-medium text-foreground/55">
+                        <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">
                             Breach details
                         </span>
-                        <span className="text-xl font-mono font-medium tabular-nums text-foreground">
+                        <span className="text-2xl font-semibold tracking-tight text-foreground">
                             {service?.name || breach?.raw?.title || "Service breach"}
                         </span>
                     </SheetTitle>
-                    <SheetDescription className="text-xs text-foreground/60">
+                    <SheetDescription className="text-sm text-foreground/55">
                         What was exposed and when, based on the public breach record.
                     </SheetDescription>
                 </SheetHeader>
 
                 {/* Loading / error states */}
                 {isLoading && (
-                    <SkeletonGroup label="Loading breach details" className="mt-6 space-y-6">
+                    <SkeletonGroup label="Loading breach details" className="space-y-6 px-6 py-6">
                         <div className="flex items-center gap-3">
                             <Skeleton className="h-10 w-10 rounded-lg" />
-                            <div className="space-y-2 flex-1">
+                            <div className="flex-1 space-y-2">
                                 <Skeleton className="h-4 w-40" />
                                 <Skeleton className="h-3 w-24" />
                             </div>
@@ -111,76 +112,52 @@ export function BreachDetailsSheet({
                 )}
 
                 {error && !isLoading && (
-                    <div className="mt-6 text-xs text-red-600 dark:text-red-400">
-                        Could not load breach details. Please try again.
-                    </div>
+                    <p className="px-6 py-6 text-sm text-red-600 dark:text-red-400">
+                        Couldn&apos;t load breach details. Please try again.
+                    </p>
                 )}
 
                 {/* Empty state */}
                 {!isLoading && !error && (!breach || !service) && (
-                    <div className="mt-6 text-xs text-foreground/55">
+                    <p className="px-6 py-6 text-sm text-foreground/55">
                         No breach details found for this record.
-                    </div>
+                    </p>
                 )}
 
                 {/* Content */}
                 {!isLoading && !error && breach && service && (
-                    <div className="mt-6 space-y-6">
+                    <div className="space-y-8 px-6 py-6">
                         {/* Top summary */}
-                        <div className="space-y-2">
-                            <div className="flex items-center gap-2">
-                                <span className="text-base font-normal text-foreground">
-                                    {service.name || breach?.name || "Unknown service"}
-                                </span>
+                        <div className="overflow-hidden rounded-xl border border-border bg-card">
+                            <div className="flex items-baseline justify-between gap-3 border-b border-border px-5 py-3.5">
+                                <span className="truncate font-medium text-foreground">{serviceName}</span>
                                 {service.domain && (
-                                    <span className="text-xs text-foreground/55">
-                                        {service.domain}
-                                    </span>
+                                    <span className="shrink-0 text-sm text-foreground/50">{service.domain}</span>
                                 )}
                             </div>
-
-                            <div className="flex flex-wrap items-center gap-3">
-                                {severity && (
-                                    <div className="flex items-center gap-2">
-                                        <div className={`h-1.5 w-1.5 rounded-full ${
-                                            severity.label === 'High' ? 'bg-red-500' :
-                                            severity.label === 'Medium' ? 'bg-amber-500' :
-                                            'bg-primary'
-                                        }`} />
-                                        <span className="text-[11px] text-foreground/60">Severity: {severity.label}</span>
-                                    </div>
-                                )}
-
-                                {breach.breach_date && (
-                                    <span className="text-[11px] text-foreground/60">
-                                        Breach date: {formatDate(breach.breach_date)}
-                                    </span>
-                                )}
-
-                                {breach.pwn_count && breach.pwn_count > 0 && (
-                                    <span className="text-[11px] text-foreground/55">
-                                        ~{breach.pwn_count.toLocaleString()} accounts affected
-                                    </span>
-                                )}
-                            </div>
+                            {facts.length > 0 && (
+                                <dl className="divide-y divide-border">
+                                    {facts.map((f) => (
+                                        <div key={f.label} className="flex items-center justify-between gap-6 px-5 py-3">
+                                            <dt className="text-sm text-foreground/55">{f.label}</dt>
+                                            <dd className="min-w-0 truncate text-right text-sm font-medium text-foreground">{f.value}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            )}
                         </div>
 
                         {/* Data exposed */}
                         <div className="space-y-3">
-                            <h3 className="text-xs font-medium text-foreground/55">Data exposed</h3>
+                            <h3 className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Data exposed</h3>
                             {breach.data_classes && breach.data_classes.length > 0 ? (
-                                <div className="flex flex-wrap gap-2">
+                                <div className="flex flex-wrap gap-1.5">
                                     {breach.data_classes.map((dc) => (
-                                        <span
-                                            key={dc}
-                                            className="text-[11px] text-foreground/60"
-                                        >
-                                            {dc}
-                                        </span>
+                                        <Pill key={dc}>{dc}</Pill>
                                     ))}
                                 </div>
                             ) : (
-                                <p className="text-xs text-foreground/55">
+                                <p className="text-sm text-foreground/55">
                                     The breach record did not specify exact data types.
                                 </p>
                             )}
@@ -188,9 +165,9 @@ export function BreachDetailsSheet({
 
                         {/* Description */}
                         <div className="space-y-3">
-                            <h3 className="text-xs font-medium text-foreground/55">What happened</h3>
-                            <div className="rounded-lg border border-foreground/10 bg-card p-4 max-h-48 overflow-auto">
-                                <p className="text-xs leading-relaxed text-foreground/60 whitespace-pre-wrap">
+                            <h3 className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">What happened</h3>
+                            <div className="max-h-56 overflow-auto rounded-lg border border-border bg-card p-4">
+                                <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/65">
                                     {breach.description
                                         ? String(breach.description)
                                         : "No public incident description was provided for this breach."}
@@ -200,15 +177,21 @@ export function BreachDetailsSheet({
 
                         {/* What to do */}
                         <div className="space-y-3">
-                            <h3 className="text-xs font-medium text-foreground/55">What to do</h3>
-                            <ol className="list-decimal pl-5 space-y-1.5 text-xs text-foreground/70">
-                                <li>
-                                    Change your password on {service?.name || breach.domain || "this service"}
-                                    {data?.userBreach?.email ? ` (the account for ${data.userBreach.email})` : ""}.
-                                </li>
-                                <li>If you used the same password anywhere else, change it there too.</li>
-                                <li>Turn on two-factor authentication if the service offers it.</li>
-                                <li>If you don&apos;t use the account any more, delete it from its account page.</li>
+                            <h3 className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">What to do</h3>
+                            <ol className="space-y-3">
+                                {[
+                                    `Change your password on ${service?.name || breach.domain || "this service"}${data?.userBreach?.email ? ` (the account for ${data.userBreach.email})` : ""}.`,
+                                    "If you used the same password anywhere else, change it there too.",
+                                    "Turn on two-factor authentication if the service offers it.",
+                                    "If you don't use the account any more, delete it from its account page.",
+                                ].map((step, i) => (
+                                    <li key={i} className="flex items-start gap-3 text-sm leading-relaxed text-foreground/75">
+                                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-foreground/[0.05] text-xs font-medium tabular-nums text-foreground/60">
+                                            {i + 1}
+                                        </span>
+                                        <span className="pt-0.5">{step}</span>
+                                    </li>
+                                ))}
                             </ol>
                         </div>
                     </div>

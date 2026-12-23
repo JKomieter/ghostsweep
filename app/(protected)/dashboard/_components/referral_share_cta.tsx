@@ -78,11 +78,11 @@ export default function ReferralShareCta() {
     };
 
     return (
-        <div className="rounded-lg border border-border bg-card p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1">
-                <p className="text-sm font-medium text-foreground">Invite friends. Get a free month.</p>
-                <p className="text-sm text-muted-foreground">
-                    Get a month free for every friend who upgrades. They get 50% off too!
+                <p className="font-medium text-foreground">Invite friends. Get a free month.</p>
+                <p className="text-sm text-foreground/60">
+                    Get a month free for every friend who upgrades. They get 50% off too.
                 </p>
             </div>
             <Dialog
@@ -93,73 +93,65 @@ export default function ReferralShareCta() {
                 }}
             >
                 <DialogTrigger asChild>
-                    <Button size="lg" className="w-full sm:w-auto">
-                        Refer & Earn
+                    <Button variant="outline" className="w-full bg-card sm:w-auto">
+                        Refer &amp; earn
                     </Button>
                 </DialogTrigger>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Invite Friends & Earn Free Months</DialogTitle>
+                        <DialogTitle>Invite friends, earn free months</DialogTitle>
                         <DialogDescription>
                             Each friend who upgrades using your link earns you a free month. They&apos;ll also get 50% off their first payment.
                         </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4">
                         {isPending && (
-                            <p className="text-xs text-muted-foreground">
+                            <p className="text-sm text-foreground/55">
                                 Fetching your personal invite link…
                             </p>
                         )}
                         {isError && (
-                            <div className="rounded-lg border border-amber-200 bg-amber-50/80 p-3 text-xs text-amber-800">
-                                We couldn’t load your referral link yet. Try again in a moment.
+                            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-400">
+                                We couldn&apos;t load your referral link yet. Try again in a moment.
                                 <div className="mt-2">
-                                    <Button variant="outline" size="sm" onClick={() => refetch()}>
+                                    <Button variant="outline" size="sm" className="bg-card" onClick={() => refetch()}>
                                         Try again
                                     </Button>
                                 </div>
                             </div>
                         )}
-                        <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-foreground flex items-center gap-2">
-                            <Link className="size-4 text-muted-foreground" />
-                            <span className="break-all font-mono text-xs">{displayLink}</span>
+                        <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-sm text-foreground">
+                            <Link className="size-4 shrink-0 text-foreground/45" />
+                            <span className="break-all">{displayLink}</span>
                         </div>
-                        <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground leading-relaxed">
+                        <div className="rounded-lg border border-border bg-muted/30 p-3 text-sm leading-relaxed text-foreground/60">
                             {shareMessage}
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <Button
-                                onClick={handleCopy}
-                                disabled={!isReady}
-                                className={
-                                    isCopied
-                                        ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                                        : ""
-                                }
-                            >
+                            <Button onClick={handleCopy} disabled={!isReady}>
                                 {isCopied ? (
                                     <>
                                         <Check />
-                                        Copied!
+                                        Copied
                                     </>
                                 ) : (
                                     <>
                                         <Copy />
-                                        Copy Link
+                                        Copy link
                                     </>
                                 )}
                             </Button>
                             <Button variant="outline" onClick={handleShare} disabled={!isReady}>
                                 <Share2 />
-                                Share Now
+                                Share
                             </Button>
                         </div>
-                        <p className="text-xs text-muted-foreground">
-                            Tip: The share button opens your phone’s native share sheet.
+                        <p className="text-xs text-foreground/50">
+                            On your phone, Share opens the share sheet.
                         </p>
                     </div>
                 </DialogContent>
             </Dialog>
-        </div>
+        </section>
     );
 }

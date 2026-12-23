@@ -13,6 +13,12 @@ type Selector = {
   last_scanned_at: string | null;
 };
 
+function TypeIcon({ type, className }: { type: string; className?: string }) {
+  if (type === "email") return <Mail className={className} />;
+  if (type === "phone") return <Phone className={className} />;
+  return <User className={className} />;
+}
+
 export default function SelectorManager({
   selectors,
 }: {
@@ -83,52 +89,68 @@ export default function SelectorManager({
   };
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-foreground/55">
-          Selectors
-        </span>
-        {!isAdding && (
-          <button
-            onClick={() => setIsAdding(true)}
-            className="text-[11px] text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors flex items-center gap-1"
-          >
-            <Plus className="h-3 w-3" />
-            Add
-          </button>
-        )}
-      </div>
+    <div className="space-y-4">
+      {/* Selector list */}
+      {selectors.length === 0 && !isAdding && (
+        <p className="text-sm text-foreground/55">
+          No selectors added yet. Add an email, phone, or username to begin scanning.
+        </p>
+      )}
+      {selectors.length > 0 && (
+        <ul className="-mx-5 divide-y divide-border border-y border-border sm:-mx-6">
+          {selectors.map((sel) => (
+            <li
+              key={sel.id}
+              className="group/sel flex items-center justify-between gap-3 px-5 py-2.5 sm:px-6"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <TypeIcon type={sel.selector_type} className="h-3.5 w-3.5 shrink-0 text-foreground/40" />
+                <span className="truncate text-sm text-foreground">
+                  {sel.selector_value}
+                </span>
+                <span className="shrink-0 text-xs capitalize text-foreground/45">
+                  {sel.selector_type}
+                </span>
+              </div>
+              <button
+                onClick={() => deleteMutation.mutate(sel.id)}
+                aria-label={`Remove ${sel.selector_value}`}
+                className="shrink-0 rounded-md p-1 text-foreground/40 transition-all hover:bg-foreground/[0.05] hover:text-red-600 focus-visible:opacity-100 dark:hover:text-red-400 sm:opacity-0 sm:group-hover/sel:opacity-100"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {/* Add form */}
-      {isAdding && (
-        <div className="space-y-2">
+      {isAdding ? (
+        <div className="space-y-2.5">
           <input
             type="text"
+            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none placeholder:text-foreground/35 focus-visible:ring-2 focus-visible:ring-primary"
             value={value}
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && !hasSpace && handleAdd()}
-            placeholder="email, phone, or username"
-            className="w-full rounded-md bg-foreground/5 border border-foreground/10 px-3 py-2 text-sm text-foreground placeholder:text-foreground/20 outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 font-mono"
+            placeholder="Email, phone, or username"
+            aria-label="Email, phone, or username"
             autoFocus
           />
           {detectedType && (
-            <div className="space-y-1.5 px-1">
-              <div className="flex items-center gap-1.5">
-                {detectedType === "email" && <Mail className="h-3 w-3 text-emerald-600/70 dark:text-emerald-400/70" />}
-                {detectedType === "phone" && <Phone className="h-3 w-3 text-blue-600/70 dark:text-blue-400/70" />}
-                {detectedType === "username" && <User className="h-3 w-3 text-amber-700/70 dark:text-amber-400/70" />}
-                <span className="text-xs font-mono text-foreground/55">
-                  Detected as <span className={detectedType === "email" ? "text-emerald-600/70 dark:text-emerald-400/70" : detectedType === "phone" ? "text-blue-600/70 dark:text-blue-400/70" : "text-amber-700/70 dark:text-amber-400/70"}>{detectedType}</span>
-                </span>
-              </div>
+            <div className="space-y-1.5">
+              <p className="flex items-center gap-1.5 text-xs text-foreground/55">
+                <TypeIcon type={detectedType} className="h-3.5 w-3.5 text-foreground/40" />
+                Detected as <span className="font-medium text-foreground/75">{detectedType}</span>
+              </p>
               {hasSpace && (
-                <p className="text-[10px] text-red-600/80 dark:text-red-400/80">
+                <p className="text-xs text-red-600 dark:text-red-400">
                   Usernames can&apos;t contain spaces. Add each word as a separate selector.
                 </p>
               )}
               {detectedType === "username" && !hasSpace && (
-                <p className="text-[10px] text-foreground/25 leading-relaxed">
-                  Add usernames you actually use online — not your legal name. No spaces allowed. Hyphens, underscores, and dots are fine (e.g. <span className="font-mono text-foreground/55">john_doe</span>, <span className="font-mono text-foreground/55">j-doe99</span>). Add each username as a separate selector.
+                <p className="text-xs leading-relaxed text-foreground/50">
+                  Add usernames you actually use online, not your legal name. No spaces; hyphens, underscores and dots are fine (e.g. <span className="font-medium text-foreground/70">john_doe</span>, <span className="font-medium text-foreground/70">j-doe99</span>). Add each username as a separate selector.
                 </p>
               )}
             </div>
@@ -138,10 +160,10 @@ export default function SelectorManager({
               size="sm"
               onClick={handleAdd}
               disabled={addMutation.isPending || !value.trim() || hasSpace}
-              className="flex-1 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/30 border border-emerald-500/30 text-xs"
+              className="flex-1"
             >
               {addMutation.isPending ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 "Add"
               )}
@@ -153,50 +175,18 @@ export default function SelectorManager({
                 setIsAdding(false);
                 setValue("");
               }}
-              className="text-foreground/55 hover:text-foreground/60 text-xs"
+              className="text-foreground/60"
             >
               Cancel
             </Button>
           </div>
         </div>
+      ) : (
+        <Button variant="outline" size="sm" onClick={() => setIsAdding(true)} className="w-full gap-1.5 bg-card">
+          <Plus className="h-3.5 w-3.5" />
+          Add selector
+        </Button>
       )}
-
-      {/* Selector list */}
-      <div className="space-y-1">
-        {selectors.length === 0 && !isAdding && (
-          <p className="text-xs text-foreground/20 py-2">
-            No selectors added yet. Add an email, phone, or username to begin scanning.
-          </p>
-        )}
-        {selectors.map((sel) => (
-          <div
-            key={sel.id}
-            className="group/sel flex items-center justify-between rounded-md px-2.5 py-2 hover:bg-foreground/[0.03] transition-colors"
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              {sel.selector_type === "email" ? (
-                <Mail className="h-3 w-3 text-emerald-600/50 dark:text-emerald-400/50 shrink-0" />
-              ) : sel.selector_type === "phone" ? (
-                <Phone className="h-3 w-3 text-blue-600/50 dark:text-blue-400/50 shrink-0" />
-              ) : (
-                <User className="h-3 w-3 text-amber-700/50 dark:text-amber-400/50 shrink-0" />
-              )}
-              <span className="text-xs font-mono text-foreground/60 truncate">
-                {sel.selector_value}
-              </span>
-              <span className="text-[9px] font-mono text-foreground/20 shrink-0">
-                {sel.selector_type}
-              </span>
-            </div>
-            <button
-              onClick={() => deleteMutation.mutate(sel.id)}
-              className="opacity-0 group-hover/sel:opacity-100 text-foreground/30 hover:text-red-600 dark:hover:text-red-400 transition-all p-0.5"
-            >
-              <X className="h-3 w-3" />
-            </button>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }

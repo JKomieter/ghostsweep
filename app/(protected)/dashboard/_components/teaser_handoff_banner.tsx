@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { clearTeaserHandoff, readTeaserHandoff, type TeaserHandoff } from "@/lib/teaser-handoff";
 
 // Picks up the homepage teaser scan the visitor ran before signing up, so their first dashboard
@@ -50,37 +51,35 @@ export default function TeaserHandoffBanner() {
     const n = handoff.profilesFound;
 
     return (
-        <section className="relative rounded-lg border border-foreground/10 bg-card p-6 md:p-7">
+        <section className="relative overflow-hidden rounded-xl border border-border bg-card p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-8">
             <button
                 onClick={dismiss}
-                className="absolute top-3 right-3 p-1.5 rounded-md text-foreground/55 hover:bg-foreground/[0.05] hover:text-foreground/70 transition-colors"
+                className="absolute right-3 top-3 rounded-md p-2 text-foreground/45 transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
                 aria-label="Dismiss"
             >
                 <X className="h-4 w-4" />
             </button>
 
-            <p className="font-mono text-xs text-foreground/55">From your homepage scan</p>
-            <h2 className="mt-2 pr-8 text-xl md:text-2xl font-medium text-foreground">
-                We found <span className="font-mono tabular-nums">{n}</span> public profile{n === 1 ? "" : "s"} for{" "}
-                <span className="font-mono">@{handoff.username}</span>
-            </h2>
-            <p className="mt-2 max-w-xl text-sm text-foreground/65">
-                {handoff.sites.length > 0 && (
-                    <>Including {handoff.sites.join(", ")}. </>
-                )}
-                Add this username to your shadow scan to see every profile, check which ones were in
-                breaches, and get the steps to remove them.
-            </p>
+            <div className="max-w-2xl space-y-3 pr-8">
+                <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">From your homepage scan</p>
+                <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+                    We found <span className="tabular-nums">{n}</span> public profile{n === 1 ? "" : "s"} for{" "}
+                    <span className="break-all">@{handoff.username}</span>
+                </h2>
+                <p className="text-foreground/60">
+                    {handoff.sites.length > 0 && (
+                        <>Including {handoff.sites.join(", ")}. </>
+                    )}
+                    Add this username to your shadow scan to see every profile, check which ones were in
+                    breaches, and get the steps to remove them.
+                </p>
+            </div>
 
-            <button
-                onClick={addToShadowScan}
-                disabled={saving}
-                className="group mt-5 inline-flex items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
-            >
+            <Button onClick={addToShadowScan} disabled={saving} className="group mt-6 gap-2">
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 Track these profiles
                 {!saving && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />}
-            </button>
+            </Button>
         </section>
     );
 }
