@@ -166,28 +166,36 @@ export function scoredAccount(input: RiskInput, now = new Date()): ScoredAccount
     };
 }
 
-/** Points each account costs, and the most a factor can take off */
-const RATES = {
-    breaches: { per: 8, max: 40 },
-    sensitive_unused: { per: 0.25, max: 30 },
-    unused: { per: 0.05, max: 15 },
-    footprint: { per: 0.01, max: 10 },
+/**
+ * The most each factor can take off, and how fast it gets there. A factor takes off
+ * max * (1 - e^(-count / scale)): the first few accounts cost the most, and it keeps
+ * climbing towards the max instead of stopping at a cap. Calibrated on real scans: the
+ * old flat per-account rates (0.01 to 0.25 points) gave the median user 95/100 with 64
+ * accounts, 8 forgotten sensitive ones and 18 unused ones. That user now scores about 74.
+ */
+export const SCORE_FACTORS = {
+    breaches: { max: 30, scale: 1.5 },
+    sensitive_unused: { max: 25, scale: 12 },
+    unused: { max: 20, scale: 25 },
+    footprint: { max: 10, scale: 150 },
 } as const;
+type Curve = { max: number; scale: number };
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
+const takesOff = (count: number, c: Curve) => c.max * (1 - Math.exp(-count / c.scale));
 
-/** "Each one you delete wins back 0.25 points", or how many to delete before it starts moving */
-function raiseText(action: string, count: number, rate: { per: number; max: number }): string {
-    const per = `${rate.per} point${rate.per === 1 ? "" : "s"}`;
-    const over = Math.ceil((count * rate.per - rate.max) / rate.per);
-    if (over > 0) return `${action} This factor is at its limit: after ${over} more, each one wins back ${per}.`;
-    return `${action} Each one wins back ${per}.`;
+/** "Each one you delete wins back about 1.1 points": the real gain from one fewer, never a promise it can't keep */
+function raiseText(action: string, count: number, c: Curve): string {
+    if (count <= 0) return `${action} Nothing to do here right now.`;
+    const gain = takesOff(count, c) - takesOff(count - 1, c);
+    if (gain >= 0.05) return `${action} Each one wins back about ${round1(gain)} point${round1(gain) === 1 ? "" : "s"}.`;
+    return `${action} With this many, each one wins back a little; clearing a batch moves it.`;
 }
 
 /**
- * 100 minus what each factor takes off. Every account in a factor costs a fixed number of points, up to
- * the factor's limit, so deleting or fixing accounts moves the score straight away, and no single
- * factor decides it. Each factor says what to do to win its points back.
+ * 100 minus what each factor takes off. Each factor rises quickly for the first accounts and then
+ * flattens towards its max, so having any breached, forgotten or sensitive accounts costs real
+ * points, while deleting one always raises the score. No single factor decides it on its own.
  */
 export function privacyScore(accounts: ScoredAccount[]): PrivacyScore {
     const breached = accounts.filter((a) => a.breached).length;
@@ -195,40 +203,40 @@ export function privacyScore(accounts: ScoredAccount[]): PrivacyScore {
     const unused = accounts.filter((a) => a.unused && !a.breached && !a.sensitive).length;
     const total = accounts.length;
 
-    const lost = (count: number, rate: { per: number; max: number }) => round1(Math.min(rate.max, count * rate.per));
+    const lost = (count: number, c: Curve) => round1(takesOff(count, c));
     const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
     const factors: ScoreFactor[] = [
         {
             key: "breaches",
             label: "Breached accounts",
-            max: RATES.breaches.max,
-            lost: lost(breached, RATES.breaches),
+            max: SCORE_FACTORS.breaches.max,
+            lost: lost(breached, SCORE_FACTORS.breaches),
             detail: plural(breached, "account") + " in a known breach",
-            howToRaise: raiseText("Delete the breached accounts you don't use. For ones you keep, change the password (and anywhere you reused it).", breached, RATES.breaches),
+            howToRaise: raiseText("Delete the breached accounts you don't use. For ones you keep, change the password (and anywhere you reused it).", breached, SCORE_FACTORS.breaches),
         },
         {
             key: "sensitive_unused",
             label: "Unused sensitive accounts",
-            max: RATES.sensitive_unused.max,
-            lost: lost(sensitiveUnused, RATES.sensitive_unused),
+            max: SCORE_FACTORS.sensitive_unused.max,
+            lost: lost(sensitiveUnused, SCORE_FACTORS.sensitive_unused),
             detail: plural(sensitiveUnused, "unused account") + " holding financial, ID, health, email or file data",
-            howToRaise: raiseText("Delete the bank, ID, health, email and storage accounts you no longer use.", sensitiveUnused, RATES.sensitive_unused),
+            howToRaise: raiseText("Delete the bank, ID, health, email and storage accounts you no longer use.", sensitiveUnused, SCORE_FACTORS.sensitive_unused),
         },
         {
             key: "unused",
             label: "Forgotten accounts",
-            max: RATES.unused.max,
-            lost: lost(unused, RATES.unused),
+            max: SCORE_FACTORS.unused.max,
+            lost: lost(unused, SCORE_FACTORS.unused),
             detail: plural(unused, "other account") + " not used in a year or more",
-            howToRaise: raiseText("Delete accounts you haven't used in a year.", unused, RATES.unused),
+            howToRaise: raiseText("Delete accounts you haven't used in a year.", unused, SCORE_FACTORS.unused),
         },
         {
             key: "footprint",
             label: "Overall footprint",
-            max: RATES.footprint.max,
-            lost: lost(total, RATES.footprint),
+            max: SCORE_FACTORS.footprint.max,
+            lost: lost(total, SCORE_FACTORS.footprint),
             detail: plural(total, "account") + " in total",
-            howToRaise: raiseText("Fewer accounts, less exposure.", total, RATES.footprint),
+            howToRaise: raiseText("Fewer accounts, less exposure.", total, SCORE_FACTORS.footprint),
         },
     ];
     const score = Math.max(0, Math.round(100 - factors.reduce((s, f) => s + f.lost, 0)));

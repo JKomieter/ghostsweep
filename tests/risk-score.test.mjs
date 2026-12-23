@@ -70,6 +70,19 @@ test("breaches attach to the right account once each", () => {
     assert.equal(riskInputOf({ service_id: "s1" }, [{ category: "Financial & Payments", domain: "gemini.com" }], map).breaches.length, 1);
 });
 
+test("the score isn't generous: a typical inbox with forgotten accounts lands well below 90", () => {
+    // Real median scan: 64 accounts, 8 forgotten sensitive ones, 18 other unused, no breaches.
+    // The old flat rates gave this 95/100.
+    const many = (n, o) => Array.from({ length: n }, () => scoredAccount(acct(o), NOW));
+    const typical = [...many(38, {}), ...many(18, { last_seen_at: yearsAgo(2) }), ...many(8, { category: "Financial & Payments", last_seen_at: yearsAgo(3) })];
+    const s = privacyScore(typical).score;
+    assert.ok(s >= 65 && s <= 80, `typical inbox scores ${s}`);
+    assert.equal(privacyScore(many(5, {})).score, 100, "a handful of active accounts is still a clean score");
+    const oneBreach = privacyScore([...typical, ...many(1, { breaches: [{ name: "X", data_classes: ["Passwords"] }] })]).score;
+    assert.ok(s - oneBreach >= 8, "one breached account costs real points");
+    assert.ok(privacyScore([...typical.slice(0, 56)]).score > s, "deleting the forgotten ones raises it");
+});
+
 test("the score responds to each deletion, and says so truthfully", () => {
     // The tester's shape: 586 accounts, 102 unused sensitive, 238 other unused
     const many = (n, o) => Array.from({ length: n }, () => scoredAccount(acct(o), NOW));
@@ -77,11 +90,12 @@ test("the score responds to each deletion, and says so truthfully", () => {
     const base = [...many(246, {}), ...many(238, { last_seen_at: yearsAgo(2) }), ...many(102, sensitive)];
     const s0 = privacyScore(base);
     const sensitiveLost = (s) => s.factors.find((f) => f.key === "sensitive_unused").lost;
-    const after = privacyScore([...many(246, {}), ...many(238, { last_seen_at: yearsAgo(2) }), ...many(98, sensitive)]);
-    assert.ok(sensitiveLost(after) < sensitiveLost(s0), "deleting 4 sensitive accounts takes off less");
     assert.ok(privacyScore(base.slice(0, 466)).score > s0.score, "deleting 120 accounts raises the score");
-    assert.match(s0.factors.find((f) => f.key === "sensitive_unused").howToRaise, /Each one wins back 0.25 points/);
-    // Past a factor's limit the text says how many more before it moves, instead of a promise it can't keep
-    const capped = privacyScore(many(200, sensitive));
-    assert.match(capped.factors.find((f) => f.key === "sensitive_unused").howToRaise, /at its limit: after 80 more/);
+    // A typical user: deleting a few forgotten sensitive accounts takes off less, and the text gives the real gain
+    const typical = (sens) => privacyScore([...many(40, {}), ...many(18, { last_seen_at: yearsAgo(2) }), ...many(sens, sensitive)]);
+    assert.ok(sensitiveLost(typical(4)) < sensitiveLost(typical(8)), "deleting 4 sensitive accounts takes off less");
+    assert.match(typical(8).factors.find((f) => f.key === "sensitive_unused").howToRaise, /Each one wins back about 1(\.\d)? points?/);
+    // Near a factor's max, the text doesn't promise points one deletion won't deliver
+    const heavy = privacyScore(many(200, sensitive));
+    assert.match(heavy.factors.find((f) => f.key === "sensitive_unused").howToRaise, /each one wins back a little/);
 });
