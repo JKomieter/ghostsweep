@@ -5,6 +5,10 @@ import { resolvePlan } from "@/lib/entitlements";
 import { NextResponse } from "next/server";
 import { protectedReason, PROTECTED_REASON_LABEL } from "@/lib/protected-senders";
 import { pickUnsubscribe } from "@/lib/unsubscribe-link";
+import { runOneClickUnsubscribes } from "@/lib/one-click-unsubscribe";
+
+// One-click unsubscribes are sent from here (up to 80, 6s each, 10 at a time)
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   try {
@@ -51,6 +55,7 @@ export async function POST(request: Request) {
         service_id,
         unsubscribe_url,
         unsubscribe_method,
+        unsubscribe_one_click,
         services (
           id,
           name,
@@ -94,6 +99,7 @@ export async function POST(request: Request) {
         success: true,
         unsubscribedCount: 0,
         urlsToOpen: [],
+        oneClickUnsubscribed: [],
         skipped,
         message: "Nothing to unsubscribe: every selected sender is an important one we skip",
       });
@@ -114,24 +120,27 @@ export async function POST(request: Request) {
       );
     }
 
-    // Return the unsubscribe URLs so frontend can open them
     // This user's own link first; the shared one only if nothing in it is personal
-    const unsubscribeUrls = toUnsubscribe
+    const links = toUnsubscribe
       .map(us => {
         const serviceArray = us.services as { id: string; name: string; unsubscribe_url: string | null }[];
         const service = Array.isArray(serviceArray) ? serviceArray[0] : serviceArray;
-        return {
-          id: us.id,
-          name: service?.name,
-          url: pickUnsubscribe(us, service).url
-        };
+        const unsub = pickUnsubscribe(us, service);
+        return { id: us.id, name: service?.name, url: unsub.url, oneClick: unsub.oneClick };
       })
-      .filter(u => u.url);
+      .filter((u): u is typeof u & { url: string } => !!u.url);
+
+    // RFC 8058 one-click senders are unsubscribed right here; the rest (and any that
+    // failed) are returned so the frontend can open their pages
+    const oneClickDone = await runOneClickUnsubscribes(links.filter(l => l.oneClick));
+    const oneClickUnsubscribed = links.filter(l => oneClickDone.has(l.id)).map(({ id, name }) => ({ id, name }));
+    const unsubscribeUrls = links.filter(l => !oneClickDone.has(l.id)).map(({ id, name, url }) => ({ id, name, url }));
 
     return NextResponse.json({
       success: true,
       unsubscribedCount: toUnsubscribe.length,
       urlsToOpen: unsubscribeUrls,
+      oneClickUnsubscribed,
       skipped,
       message: `Marked ${toUnsubscribe.length} newsletters as unsubscribed`,
     });

@@ -20,6 +20,8 @@ type Newsletter = {
   name: string;
   unsubscribe_url: string | null;
   unsubscribe_method: "url" | "email" | "manual" | null;
+  /** RFC 8058 one-click: the app unsubscribes without opening the sender's page */
+  one_click?: boolean;
   newsletter_frequency: "daily" | "multiple_weekly" | "weekly" | "biweekly" | "monthly" | "unknown" | null;
   status: "active" | "unsubscribed" | null;
     email_count: number;
@@ -212,6 +214,34 @@ export default function NewslettersPage() {
     },
   });
 
+  // One-click unsubscribe (RFC 8058), sent by the server. If the sender refuses,
+  // its page is opened instead.
+  const oneClickMutation = useMutation({
+    mutationFn: async (ids: string[]) => {
+      const res = await fetch('/api/dashboard/newsletters/nuke', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids })
+      });
+      throwIfUpgradeRequired(res);
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || 'Failed to unsubscribe');
+      }
+      return res.json() as Promise<{ urlsToOpen?: { url: string }[]; oneClickUnsubscribed?: { id: string }[]; skipped?: SkippedSender[] }>;
+    },
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ["newsletters"] });
+      setSelected([]);
+      (result.urlsToOpen || []).forEach((item) => openExternalUrl(item.url));
+      reportSkipped(result.skipped);
+    },
+    onError: (err: Error) => {
+      if (err instanceof UpgradeRequiredError) return openPaywall("generic");
+      alert(err.message);
+    },
+  });
+
   // Bulk Nuke mutation - unsubscribe AND delete all emails from selected senders
   const bulkNukeMutation = useMutation({
     mutationFn: async (ids: string[]) => {
@@ -250,7 +280,8 @@ export default function NewslettersPage() {
       }
       
       setNukeInProgress(false);
-      alert(`Nuked ${result.unsubscribedCount || 0} senders! ${urlsToOpen.length} unsubscribe pages opened. Click unsubscribe on each tab.${skippedText(result.skipped)}`);
+      const oneClick = result.oneClickUnsubscribed?.length || 0;
+      alert(`Nuked ${result.unsubscribedCount || 0} senders!${oneClick ? ` ${oneClick} unsubscribed for you in one click.` : ""} ${urlsToOpen.length} unsubscribe pages opened. Click unsubscribe on each tab.${skippedText(result.skipped)}`);
     },
     onError: (error: Error) => {
       console.error('Error nuking newsletters:', error);
@@ -281,9 +312,22 @@ export default function NewslettersPage() {
     if (!confirmed) return;
     
     setBatchUnsubscribing(true);
-    
+
+    // One-click senders are unsubscribed by the server; it returns any it couldn't do
+    // (paid plans; the server opens nothing, so pages it couldn't do come back to open)
+    const oneClickIds = new Set(selectedNewsletters.filter(n => n.one_click && n.unsubscribe_url && !data?.blurred).map(n => n.id));
+    let oneClickDone = 0;
+    if (oneClickIds.size > 0) {
+      try {
+        const result = await oneClickMutation.mutateAsync([...oneClickIds]);
+        oneClickDone = result.oneClickUnsubscribed?.length || 0;
+      } catch {
+        oneClickIds.clear(); // open their pages below instead
+      }
+    }
+
     // Open tabs in batches of 10 with 2-second delays
-    const newsletters = selectedNewsletters.filter(n => n.unsubscribe_url);
+    const newsletters = selectedNewsletters.filter(n => n.unsubscribe_url && !oneClickIds.has(n.id));
     const batchSize = 10;
     
     for (let i = 0; i < newsletters.length; i += batchSize) {
@@ -303,7 +347,7 @@ export default function NewslettersPage() {
     setBatchUnsubscribing(false);
     
     // Show toast-like alert
-    alert(`Opened ${newsletters.length} unsubscribe pages. Click 'Unsubscribe' on each tab, then come back here.`);
+    alert(`${oneClickDone ? `Unsubscribed from ${oneClickDone} for you. ` : ""}Opened ${newsletters.length} unsubscribe pages. Click 'Unsubscribe' on each tab, then come back here.`);
   };
 
   // UI helpers
@@ -572,7 +616,18 @@ export default function NewslettersPage() {
                   {/* Actions */}
                   {tab === "active" && (
                     <div className="flex flex-wrap items-center gap-2">
-                      {newsletter.unsubscribe_url ? (
+                      {newsletter.unsubscribe_url && newsletter.one_click && !data?.blurred ? (
+                        <Button
+                          size="sm"
+                          className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs whitespace-nowrap"
+                          onClick={() => oneClickMutation.mutate([newsletter.id])}
+                          disabled={oneClickMutation.isPending}
+                          title="Unsubscribes right here, no page to open"
+                        >
+                          <Zap className="h-3 w-3 mr-1" />
+                          One-click unsubscribe
+                        </Button>
+                      ) : newsletter.unsubscribe_url ? (
                         <Button 
                           size="sm" 
                           className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs whitespace-nowrap"
