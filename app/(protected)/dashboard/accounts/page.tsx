@@ -4,10 +4,9 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState, Suspense, useEffect } from "react";
 import Loading from "../loading";
 import { useSearchParams, useRouter } from "next/navigation";
-import AccountsTable from "../_components/accounts/accounts_table";
-import AccountsPageTitle from "../_components/accounts/accounts_page_title";
-import AccountsMetrics from "../_components/accounts/accounts_metrics";
-import PrivacyScoreCard from "../_components/accounts/privacy_score_card";
+import AccountsTable, { type AccountsResult } from "../_components/accounts/accounts_table";
+import AccountsOverview from "../_components/accounts/accounts_overview";
+import { ACCOUNTS_PAGE_SIZE } from "@/lib/account-paging";
 import AccountsOverviewSkeleton from "../_components/accounts/accounts_overview_skeleton";
 import DeletionRequestsTable, {
     type DeletionFilter,
@@ -24,6 +23,17 @@ type SortOption = "risk" | "alphabetical" | "oldest";
 
 const DELETIONS_PAGE_SIZE = 25;
 
+/** "212 accounts signed up with your email. 9 breached, 40 unused for over a year." */
+function summaryLine(r?: AccountsResult): string {
+    if (!r) return "Every account tied to your email, in one place.";
+    if (r.totalCount === 0) return "Run a scan to find every account tied to your email.";
+    const parts: string[] = [];
+    if (r.breachedCount) parts.push(`${r.breachedCount} breached`);
+    if (r.unusedCount) parts.push(`${r.unusedCount} unused for over a year`);
+    const lead = `${r.totalCount} ${r.totalCount === 1 ? "account" : "accounts"} signed up with your email.`;
+    return parts.length ? `${lead} ${parts.join(", ")}.` : `${lead} Nothing urgent right now.`;
+}
+
 // Extract component that uses useSearchParams
 function AccountsPageContent() {
     const searchParams = useSearchParams();
@@ -38,6 +48,13 @@ function AccountsPageContent() {
         (searchParams.get("sort") as SortOption) || "risk"
     );
     const [search, setSearch] = useState(searchParams.get("search") || "");
+    // Query after typing pauses, not on every keystroke
+    const [debouncedSearch, setDebouncedSearch] = useState(search);
+    useEffect(() => {
+        const t = setTimeout(() => setDebouncedSearch(search.trim()), 250);
+        return () => clearTimeout(t);
+    }, [search]);
+    const [page, setPage] = useState(() => Math.max(1, Number(searchParams.get("page")) || 1));
     const [emailFilter, setEmailFilter] = useState(searchParams.get("email") || "all");
     const [whitelistedFilter, setWhitelistedFilter] = useState(searchParams.get("whitelisted") || "");
     const [deletionsPage, setDeletionsPage] = useState(1);
@@ -47,31 +64,42 @@ function AccountsPageContent() {
         return f === "attention" || f === "open" || f === "done" ? f : "all";
     });
 
+    // A new filter starts from page 1
+    const filterKey = `${status}|${sort}|${debouncedSearch}|${emailFilter}|${whitelistedFilter}`;
+    const [lastFilterKey, setLastFilterKey] = useState(filterKey);
+    if (filterKey !== lastFilterKey) {
+        setLastFilterKey(filterKey);
+        setPage(1);
+    }
+
     // Sync filter changes to URL
     useEffect(() => {
         const params = new URLSearchParams();
         if (activeTab !== "accounts") params.set("tab", activeTab);
         if (status !== "all") params.set("status", status);
         if (sort !== "risk") params.set("sort", sort);
-        if (search) params.set("search", search);
+        if (debouncedSearch) params.set("search", debouncedSearch);
         if (emailFilter !== "all") params.set("email", emailFilter);
         if (whitelistedFilter) params.set("whitelisted", whitelistedFilter);
+        if (page > 1) params.set("page", String(page));
         if (activeTab === "deletions" && deletionsFilter !== "all") params.set("deletions", deletionsFilter);
         
         const newUrl = params.toString() ? `?${params.toString()}` : "";
         router.replace(`/dashboard/accounts${newUrl}`, { scroll: false });
-    }, [activeTab, status, sort, search, emailFilter, whitelistedFilter, deletionsFilter, router]);
+    }, [activeTab, status, sort, debouncedSearch, emailFilter, whitelistedFilter, page, deletionsFilter, router]);
 
-    // Fetch accounts data
-    const { data: accountsResult, status: accountsStatus } = useQuery({
-        queryKey: ["accounts", status, sort, search, emailFilter, whitelistedFilter],
+    // Fetch accounts data: one page; counts and the score cover every account
+    const { data: accountsResult, status: accountsStatus, isFetching: accountsFetching } = useQuery<AccountsResult>({
+        queryKey: ["accounts", status, sort, debouncedSearch, emailFilter, whitelistedFilter, page],
         queryFn: async () => {
             const params = new URLSearchParams();
             if (status !== "all") params.set("status", status);
             if (sort !== "risk") params.set("sort", sort);
-            if (search) params.set("search", search);
+            if (debouncedSearch) params.set("search", debouncedSearch);
             if (emailFilter !== "all") params.set("email", emailFilter);
             if (whitelistedFilter) params.set("whitelisted", whitelistedFilter);
+            params.set("page", String(page));
+            params.set("pageSize", String(ACCOUNTS_PAGE_SIZE));
 
             const res = await fetch(`/api/dashboard/accounts?${params.toString()}`);
             if (!res.ok) throw new Error("Failed to fetch accounts");
@@ -96,42 +124,38 @@ function AccountsPageContent() {
         enabled: activeTab === "deletions",
     });
     
-    const isLoading = accountsStatus === "pending" || deletionRequestsStatus === "pending";
-
     return (
         <div className="p-4 md:p-8 min-h-[calc(100vh-3.5rem)]">
-            <div className="max-w-6xl mx-auto space-y-8">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                    <AccountsPageTitle />
+            <div className="max-w-6xl mx-auto space-y-8 pb-24">
+                <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+                    <div className="space-y-2">
+                        <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Your accounts</h1>
+                        <p className="max-w-xl text-base text-foreground/60">{summaryLine(accountsResult)}</p>
+                    </div>
                     {/* Accounts a scan can't find: ones that never emailed the user */}
-                    <Button variant="outline" size="sm" className="gap-2 self-start sm:self-auto" onClick={() => setImportOpen(true)}>
+                    <Button variant="outline" className="gap-2 self-start bg-card sm:self-auto" onClick={() => setImportOpen(true)}>
                         <KeyRound className="h-4 w-4" />
                         Import from password manager
                     </Button>
-                </div>
+                </header>
                 <PasswordImportDialog open={importOpen} onOpenChange={setImportOpen} />
-                
-                {/* Privacy Score and Metrics */}
+
                 {!accountsResult && accountsStatus === "pending" && <AccountsOverviewSkeleton />}
                 {accountsResult && (
-                    <>
-                        <div className="grid grid-cols-1 lg:grid-cols-5 gap-3">
-                            <PrivacyScoreCard
-                                privacyScore={accountsResult.privacyScore}
-                                factors={accountsResult.privacyScoreFactors}
-                            />
-                            <div className="lg:col-span-4">
-                                <AccountsMetrics
-                                    totalCount={accountsResult.totalCount}
-                                    breachedCount={accountsResult.breachedCount}
-                                    breachCheck={accountsResult.breachCheck}
-                                    unusedCount={accountsResult.unusedCount}
-                                    deletedCount={accountsResult.deletedCount}
-                                    isLoading={isLoading}
-                                />
-                            </div>
-                        </div>
-                    </>
+                    <AccountsOverview
+                        privacyScore={accountsResult.privacyScore}
+                        factors={accountsResult.privacyScoreFactors}
+                        totalCount={accountsResult.totalCount}
+                        breachedCount={accountsResult.breachedCount}
+                        breachCheck={accountsResult.breachCheck}
+                        unusedCount={accountsResult.unusedCount}
+                        deletedCount={accountsResult.deletedCount}
+                        active={status}
+                        onSelect={(f) => {
+                            setStatus(f);
+                            setActiveTab("accounts");
+                        }}
+                    />
                 )}
 
                 {/* Tabs */}
@@ -157,6 +181,12 @@ function AccountsPageContent() {
                             <AccountsTable
                                 accountsResult={accountsResult}
                                 accountsStatus={accountsStatus}
+                                isFetching={accountsFetching}
+                                page={page}
+                                setPage={(p) => {
+                                    setPage(p);
+                                    window.scrollTo({ top: 0, behavior: "smooth" });
+                                }}
                                 status={status}
                                 setStatus={setStatus}
                                 sort={sort}

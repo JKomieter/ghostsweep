@@ -1,28 +1,17 @@
 import Input from "@/components/ui/input";
 import type { ScoreFactor } from "@/lib/risk-score";
-import { Search, Trash2, AlertTriangle } from "lucide-react";
+import type { BreachCheckStatus } from "@/lib/breaches";
+import { Search, Trash2, AlertTriangle, ChevronLeft, ChevronRight, ChevronRight as Chevron, ExternalLink, Bookmark, BookmarkCheck, X, Inbox } from "lucide-react";
 import ServiceLogo from "@/components/service-logo";
 import { useRouter } from "next/navigation";
-import { Dispatch, SetStateAction, useMemo, useState } from "react";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
+import { Dispatch, SetStateAction, useState } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Category } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { TableRowsSkeleton } from "@/components/ui/table-skeleton";
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
-import { formatDate } from "@/utils/format_date";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { useQueryClient, useMutation, useQuery } from "@tanstack/react-query";
-import { RowSelectionState, VisibilityState, ColumnDef, useReactTable, getCoreRowModel, flexRender } from "@tanstack/react-table";
+import { useQueryClient, useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import LockedAccountsTeaser, { type LockedSummary } from "./locked_accounts_teaser";
 import { UpgradeTrigger, usePaywall, UpgradeRequiredError, throwIfUpgradeRequired } from "../upgrade_paywall";
@@ -39,7 +28,6 @@ import {
 import { useMarkDeleted } from "./use_mark_deleted";
 import DeletionRouteChip from "./deletion_route_chip";
 import type { DeletionRoute } from "@/lib/deletion-route";
-import { Badge } from "@/components/ui/badge";
 import { statusMeta } from "@/lib/deletion-status";
 import SendRequestsDialog from "../deletion_requests/send_requests_dialog";
 
@@ -79,25 +67,35 @@ type AccountRow = {
     from_password_manager?: boolean;
 };
 
+export interface AccountsResult {
+    accounts: AccountRow[];
+    totalCount: number;
+    breachedCount: number | null;
+    breachCheck?: BreachCheckStatus | null;
+    unusedCount: number;
+    deletedCount: number;
+    privacyScore: number | null;
+    privacyScoreFactors?: ScoreFactor[] | null;
+    plan: string;
+    blurred: boolean;
+    previewOnly: boolean;
+    previewCount: number | null;
+    locked?: LockedSummary | null;
+    availableEmails: string[];
+    /** Feature flag: bulk "Send deletion requests" */
+    deletionRequestsV2?: boolean;
+    /** Paging over the filtered list (lib/account-paging) */
+    filteredCount?: number;
+    page?: number;
+    pageSize?: number;
+    pageCount?: number;
+}
+
 interface AccountsTableProps {
-    accountsResult: {
-        accounts: AccountRow[];
-        totalCount: number;
-        breachedCount: number | null;
-        unusedCount: number;
-        deletedCount: number;
-        privacyScore: number | null;
-        privacyScoreFactors?: ScoreFactor[] | null;
-        plan: string;
-        blurred: boolean;
-        previewOnly: boolean;
-        previewCount: number | null;
-        locked?: LockedSummary | null;
-        availableEmails: string[];
-        /** Feature flag: bulk "Send deletion requests" */
-        deletionRequestsV2?: boolean;
-    };
+    accountsResult: AccountsResult | undefined;
     accountsStatus: "pending" | "error" | "success";
+    /** True while a new page or filter loads over the old rows */
+    isFetching?: boolean;
     status: StatusFilter;
     setStatus: Dispatch<SetStateAction<StatusFilter>>;
     sort: SortOption;
@@ -106,77 +104,120 @@ interface AccountsTableProps {
     setSearch: Dispatch<SetStateAction<string>>;
     emailFilter: string;
     setEmailFilter: Dispatch<SetStateAction<string>>;
-    whitelistedFilter: string; // "true", "false", or ""
+    whitelistedFilter: string; // "true" or ""
     setWhitelistedFilter: Dispatch<SetStateAction<string>>;
+    page: number;
+    setPage: (page: number) => void;
+}
+
+const STATUS_TITLES: Record<StatusFilter, string> = {
+    all: "All accounts",
+    breached: "Breached accounts",
+    unused: "Unused accounts",
+    deleted: "Deletions",
+};
+
+const SORT_LABELS: Record<SortOption, string> = {
+    risk: "Highest risk first",
+    alphabetical: "A to Z",
+    oldest: "Oldest first",
+};
+
+function lastSeenLabel(row: AccountRow): string {
+    if (!row.last_seen_at) return row.from_password_manager ? "From password manager" : "Last email unknown";
+    const d = row.days_since_last_seen;
+    if (d === null) return "";
+    if (d === 0) return "Emailed today";
+    if (d < 30) return `Last email ${d}d ago`;
+    if (d < 365) return `Last email ${Math.floor(d / 30)}mo ago`;
+    const y = Math.floor(d / 365);
+    return `Last email ${y} ${y === 1 ? "year" : "years"} ago`;
+}
+
+const RISK_STYLE: Record<AccountRow["risk_level"], string> = {
+    high: "bg-red-500/10 text-red-700 dark:text-red-400 ring-red-500/20",
+    medium: "bg-amber-500/10 text-amber-800 dark:text-amber-400 ring-amber-500/25",
+    low: "bg-foreground/[0.04] text-foreground/60 ring-foreground/10",
+};
+
+function emptyCopy(status: StatusFilter, searching: boolean, kept: boolean): { title: string; body: string } {
+    if (searching) return { title: "No matches", body: "Try a different name or website." };
+    if (kept) return { title: "Nothing kept yet", body: "Accounts you keep stay off your deletion suggestions." };
+    if (status === "breached") return { title: "No breached accounts", body: "None of your accounts showed up in a known data breach." };
+    if (status === "unused") return { title: "Nothing unused", body: "Every account has emailed you in the last year." };
+    if (status === "deleted") return { title: "No deletions yet", body: "Accounts you delete or request deletion for show up here." };
+    return { title: "No accounts yet", body: "Run a scan to find the accounts tied to your email." };
 }
 
 export default function AccountsTable({
     accountsResult,
     accountsStatus,
+    isFetching,
     status,
     setStatus,
-    sort: _sort,
-    setSort: _setSort,
+    sort,
+    setSort,
     search,
     setSearch,
     emailFilter,
     setEmailFilter,
     whitelistedFilter,
     setWhitelistedFilter,
+    page,
+    setPage,
 }: AccountsTableProps) {
-    // Suppress unused var warnings (can be used for sorting UI later)
-    void _sort;
-    void _setSort;
     const { openPaywall } = usePaywall();
     const router = useRouter();
     const queryClient = useQueryClient();
-    const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-    const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+    // Selection survives paging: kept by id with the row, so bulk actions see rows on other pages
+    const [selected, setSelected] = useState<Map<string, AccountRow>>(new Map());
     const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+    // A selection belongs to one view: Restore under Deletions must not act on rows picked under All
+    const viewKey = `${status}|${whitelistedFilter}|${emailFilter}`;
+    const [selectionView, setSelectionView] = useState(viewKey);
+    if (viewKey !== selectionView) {
+        setSelectionView(viewKey);
+        setSelected(new Map());
+    }
 
-    // const { } = useQuery<{ current_plan: "free" | "buster" | "pro"; scan_credits_remaining?: number }>({
-    //     queryKey: ["plan"],
-    //     queryFn: async () => {
-    //         const res = await fetch("/api/plan");
-    //         if (!res.ok) throw new Error("Failed to fetch plan");
-    //         return res.json();
-    //     },
-    // });
-    const upgradeLabel = "Upgrade to Pro →";
-
-    const isLoading = accountsStatus === "pending";
+    const isLoading = accountsStatus === "pending" && !accountsResult;
     const accounts = accountsResult?.accounts || [];
     const availableEmails = accountsResult?.availableEmails || [];
+    const filteredCount = accountsResult?.filteredCount ?? accounts.length;
+    const pageSize = accountsResult?.pageSize || accounts.length || 1;
+    const pageCount = accountsResult?.pageCount ?? 1;
+    const currentPage = accountsResult?.page ?? page;
+    const firstShown = filteredCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+    const lastShown = Math.min(filteredCount, (currentPage - 1) * pageSize + accounts.length);
+
+    const clearSelection = () => setSelected(new Map());
 
     // Bulk "I've deleted these": the user closes the accounts themselves, GhostSweep only records it
     const [confirmBulkOpen, setConfirmBulkOpen] = useState(false);
     const [sendIds, setSendIds] = useState<string[] | null>(null);
     const { markDeleted: markAsDeleted, restore: restoreAccounts } = useMarkDeleted({
         onMarked: () => {
-            setRowSelection({});
+            clearSelection();
             setConfirmBulkOpen(false);
         },
-        onRestored: () => setRowSelection({}),
+        onRestored: clearSelection,
     });
 
     const toggleWhitelist = useMutation({
-        mutationFn: async ({ id, currentStatus }: { id: string, currentStatus: boolean }) => {
+        mutationFn: async ({ id, currentStatus }: { id: string; currentStatus: boolean }) => {
             const res = await fetch("/api/dashboard/accounts", {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ ids: [id], is_whitelisted: !currentStatus }),
             });
-
-             if (!res.ok) {
-                throw new Error("Couldn't update Keep");
-            }
+            if (!res.ok) throw new Error("Couldn't update Keep");
             return res.json();
         },
-        onSuccess: () => {
+        onSuccess: (_d, v) => {
             queryClient.invalidateQueries({ queryKey: ["accounts"] });
-            toast.success("Updated");
+            toast.success(v.currentStatus ? "No longer kept" : "Kept. We won't suggest deleting it.");
         },
-        onError: () => toast.error("Couldn't update Keep")
+        onError: () => toast.error("Couldn't update Keep"),
     });
 
     const hardDeleteMutation = useMutation({
@@ -190,7 +231,7 @@ export default function AccountsTable({
             return res.json();
         },
         onSuccess: () => {
-            toast.success("Account permanently removed");
+            toast.success("Removed from your list");
             setConfirmDeleteId(null);
             queryClient.invalidateQueries({ queryKey: ["accounts"] });
         },
@@ -201,327 +242,404 @@ export default function AccountsTable({
         },
     });
 
-    const columns = useMemo<ColumnDef<AccountRow>[]>(() => [
-        {
-            id: "select",
-            header: ({ table }) => (
-                <Checkbox
-                    checked={table.getIsAllPageRowsSelected()}
-                    onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-                    aria-label="Select all"
-                />
-            ),
-            cell: ({ row }) => (
-                <Checkbox
-                    checked={row.getIsSelected()}
-                    onCheckedChange={(value) => row.toggleSelected(!!value)}
-                    aria-label="Select row"
-                />
-            ),
-            enableSorting: false,
-            enableHiding: false,
-        },
-        {
-            accessorKey: "name",
-            header: "Account",
-            cell: ({ row }) => {
-                const name = row.original.name || row.original.domain;
-                const email = row.original.email;
-                const isBreached = row.original.is_breached;
-                const daysSinceLastSeen = row.original.days_since_last_seen;
-                const logo = row.original.logo_url;
-                const isWhitelisted = row.original.is_whitelisted;
-                
-                return (
-                    <div className="flex items-start gap-3">
-                        {/* Logo */}
-                        <div className="h-8 w-8 rounded-full bg-foreground/10 overflow-hidden shrink-0 flex items-center justify-center">
-                            <ServiceLogo
-                                src={logo}
-                                domain={row.original.domain}
-                                name={name}
-                                fallbackClassName="text-foreground/55 text-xs font-bold"
-                            />
-                        </div>
+    const toggleRow = (row: AccountRow, on: boolean) =>
+        setSelected((prev) => {
+            const next = new Map(prev);
+            if (on) next.set(row.id, row);
+            else next.delete(row.id);
+            return next;
+        });
+    const pageSelectedCount = accounts.filter((a) => selected.has(a.id)).length;
+    const allOnPage = accounts.length > 0 && pageSelectedCount === accounts.length;
+    const toggleAllOnPage = (on: boolean) =>
+        setSelected((prev) => {
+            const next = new Map(prev);
+            for (const a of accounts) {
+                if (on) next.set(a.id, a);
+                else next.delete(a.id);
+            }
+            return next;
+        });
 
-                        <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                                <span className="text-foreground font-medium">{name}</span>
-                                {isBreached && <div className="h-1.5 w-1.5 rounded-full bg-red-400" title="Breached" />}
-                                {daysSinceLastSeen && daysSinceLastSeen > 365 && !isWhitelisted && <div className="h-1.5 w-1.5 rounded-full bg-amber-400" title="Unused" />}
-                                {isWhitelisted && (
-                                    <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[10px] font-medium border border-emerald-500/20">
-                                        Kept
-                                    </span>
-                                )}
-                            </div>
-                            {email && (
-                                <div className="text-xs text-foreground/50">{email}</div>
-                            )}
-                            {row.original.deletion_route && !row.original.deletion_request && (
-                                <DeletionRouteChip route={row.original.deletion_route} />
-                            )}
-                        </div>
-                    </div>
-                );
-            },
-        },
-        {
-            accessorKey: "category",
-            header: "Category",
-            cell: ({ row }) => (
-                <span className="text-sm text-foreground/80">{row.original.category}</span>
-            ),
-        },
-        {
-            accessorKey: "risk_info",
-            header: "Status",
-            cell: ({ row }) => {
-                const isBreached = row.original.is_breached;
-                const daysSinceLastSeen = row.original.days_since_last_seen;
-                const isWhitelisted = row.original.is_whitelisted;
-                const deletionRequest = row.original.deletion_request;
-
-                // The deletion request's status, worded the same as the Deletions tab
-                if (deletionRequest) {
-                    const meta = statusMeta(deletionRequest);
-                    return <Badge variant="outline" className={meta.className}>{meta.label}</Badge>;
-                }
-
-                if (isWhitelisted) return <span className="text-emerald-600 dark:text-emerald-400 text-sm">Kept</span>;
-                if (isBreached) return <span className="text-red-600 dark:text-red-400 text-sm">Breached</span>;
-                if (daysSinceLastSeen && daysSinceLastSeen > 365) return <span className="text-amber-700 dark:text-amber-400 text-sm">Unused</span>;
-
-                return <span className="text-foreground/60 text-sm">Active</span>;
-            },
-        },
-        {
-            accessorKey: "risk_score",
-            header: "Risk",
-            cell: ({ row }) => {
-                const level = row.original.risk_level;
-                const reasons = row.original.risk_reasons ?? [];
-                const className = level === "high" ? "text-red-600 dark:text-red-400" : level === "medium" ? "text-amber-700 dark:text-amber-400" : "text-foreground/60";
-                return (
-                    <div className="max-w-[260px] space-y-0.5">
-                        <span className={`text-sm font-medium capitalize ${className}`}>{level}</span>
-                        {reasons.slice(0, 2).map((r) => (
-                            <div key={r} className="text-xs text-foreground/55 leading-snug">{r}</div>
-                        ))}
-                    </div>
-                );
-            },
-        },
-        {
-            accessorKey: "last_activity",
-            header: "Last Seen",
-            cell: ({ row }) => {
-                const lastSeen = row.original.last_seen_at;
-                const daysSince = row.original.days_since_last_seen;
-
-                if (!lastSeen) {
-                    if (row.original.from_password_manager) {
-                        return <span className="text-foreground/55 text-sm">Password manager</span>;
-                    }
-                    return <span className="text-foreground/55 text-sm">Unknown</span>;
-                }
-
-                if (daysSince !== null) {
-                    if (daysSince === 0) return <span className="text-foreground/80 text-sm">Today</span>;
-                    if (daysSince < 30) return <span className="text-foreground/80 text-sm">{daysSince}d ago</span>;
-                    if (daysSince < 365) return <span className="text-foreground/80 text-sm">{Math.floor(daysSince / 30)}m ago</span>;
-                    return <span className="text-foreground/80 text-sm">{Math.floor(daysSince / 365)}y ago</span>;
-                }
-
-                return <span className="text-foreground/80 text-sm">{formatDate(lastSeen)}</span>;
-            },
-        },
-        {
-            id: "actions",
-            enableHiding: false,
-            cell: ({ row }) => {
-                const domain = row.original.domain;
-                const isDeleted = row.original.status === "deleted";
-                const isWhitelisted = row.original.is_whitelisted;
-                const id = row.original.id;
-
-                if (isDeleted) return null;
-
-                return (
-                    <div className="flex items-center gap-2">
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-xs text-foreground/60 hover:text-foreground"
-                            onClick={() => window.open(`https://${domain}`, "_blank")}
-                        >
-                            Visit
-                        </Button>
-                        <Button
-                            variant="ghost" 
-                            size="sm"
-                            className={`text-xs ${isWhitelisted ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground/55 hover:text-foreground'}`}
-                            onClick={() => toggleWhitelist.mutate({ id, currentStatus: isWhitelisted })}
-                            title={isWhitelisted ? "Kept: we won't suggest deleting it. Click to undo." : "Keep this account: we won't suggest deleting it"}
-                        >
-                            {isWhitelisted ? "Kept" : "Keep"}
-                        </Button>
-                        {confirmDeleteId === id ? (
-                            <Button
-                                size="sm"
-                                className="h-7 border border-red-500/50 text-red-600 dark:text-red-400 bg-red-500/10 hover:bg-red-500/20 text-[10px] gap-1 px-2"
-                                onClick={() => hardDeleteMutation.mutate(id)}
-                                disabled={hardDeleteMutation.isPending}
-                            >
-                                <AlertTriangle className="h-3 w-3" />
-                                Confirm
-                            </Button>
-                        ) : (
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-7 text-foreground/20 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/5 px-1.5"
-                                onClick={() => setConfirmDeleteId(id)}
-                                title="Permanently remove this account"
-                            >
-                                <Trash2 className="h-3 w-3" />
-                            </Button>
-                        )}
-                    </div>
-                );
-            },
-        },
-    ], [toggleWhitelist, confirmDeleteId, setConfirmDeleteId, hardDeleteMutation]);
-
-    // eslint-disable-next-line react-hooks/incompatible-library
-    const table = useReactTable({
-        data: accounts,
-        columns,
-        getCoreRowModel: getCoreRowModel(),
-        state: {
-            columnVisibility,
-            rowSelection,
-        },
-        onColumnVisibilityChange: setColumnVisibility,
-        onRowSelectionChange: setRowSelection,
-    });
-
-    const selectedRows = table.getFilteredSelectedRowModel().rows;
-    const selectedIds = selectedRows.map(row => row.original.id);
+    const selectedRows = [...selected.values()];
+    const selectedIds = selectedRows.map((r) => r.id);
     // Only accounts GhostSweep can email a request for (a confirmed deletion address, nothing under way)
     const sendableIds = accountsResult?.deletionRequestsV2
-        ? selectedRows.filter(row => row.original.deletion_route === "send" && !row.original.deletion_request).map(row => row.original.id)
+        ? selectedRows.filter((r) => r.deletion_route === "send" && !r.deletion_request).map((r) => r.id)
         : [];
 
+    const searching = search.trim().length > 0;
+    const kept = whitelistedFilter === "true";
+    const empty = emptyCopy(status, searching, kept);
+
     return (
-        <div className="space-y-4">
-            {/* Filters Toolbar */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 py-4">
-                <div className="flex flex-1 items-center gap-2">
-                    {/* Search */}
-                    <div className="relative max-w-sm w-full md:w-64">
-                         <Search className="absolute left-2 top-2.5 h-4 w-4 text-foreground/55" />
-                        <Input
+        <div className="space-y-5">
+            {/* Toolbar */}
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div className="relative w-full lg:max-w-sm">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/40" />
+                    <Input
                         id="search"
-                            placeholder="Search accounts..."
-                            className="pl-8 bg-background/20 border-foreground/10 h-9 text-sm"
-                            value={search}
-                            onChange={setSearch}
-                        />
-                    </div>
-                    
-                    {/* Email Filter */}
-                    <Select value={emailFilter} onValueChange={setEmailFilter}>
-                        <SelectTrigger className="w-[180px] h-9 bg-background/20 border-foreground/10 text-xs">
-                          <SelectValue placeholder="Filter by Email" />
+                        placeholder="Search by name or website"
+                        className="h-10 bg-card pl-9"
+                        value={search}
+                        onChange={setSearch}
+                    />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                    {availableEmails.length > 1 && (
+                        <Select value={emailFilter} onValueChange={setEmailFilter}>
+                            <SelectTrigger className="h-10 w-auto min-w-[180px] max-w-[260px] bg-card text-sm">
+                                <Inbox className="h-4 w-4 text-foreground/45" />
+                                <SelectValue placeholder="All inboxes" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All inboxes</SelectItem>
+                                {availableEmails.map((email) => (
+                                    <SelectItem key={email} value={email}>
+                                        {email}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    )}
+
+                    <Select value={sort} onValueChange={(v) => setSort(v as SortOption)}>
+                        <SelectTrigger className="h-10 w-auto min-w-[170px] bg-card text-sm" aria-label="Sort">
+                            <SelectValue />
                         </SelectTrigger>
-                        <SelectContent className="bg-card border-foreground/10">
-                            <SelectItem value="all">All Emails</SelectItem>
-                            {availableEmails.map((email) => (
-                                <SelectItem key={email} value={email}>{email}</SelectItem>
+                        <SelectContent>
+                            {(Object.keys(SORT_LABELS) as SortOption[]).map((k) => (
+                                <SelectItem key={k} value={k}>
+                                    {SORT_LABELS[k]}
+                                </SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
-                </div>
 
-                <div className="flex items-center gap-3">
-                    {/* Whitelist Toggle */}
-                    <div className="flex items-center space-x-2 border-r border-foreground/10 pr-4 mr-2">
-                        <Switch 
-                            id="whitelist-mode" 
-                            checked={whitelistedFilter === "true"}
-                            onCheckedChange={(checked) => setWhitelistedFilter(checked ? "true" : "")}
-                        />
-                        <Label htmlFor="whitelist-mode" className="text-xs text-foreground/70">Show kept only</Label>
-                    </div>
-
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button variant="outline" size="sm" className="bg-background/20 border-foreground/10 h-9">
-                                {status === "all" ? "All Status" : 
-                                 status === "breached" ? "Breached" :
-                                 status === "unused" ? "Unused" : 
-                                 status === "deleted" ? "Deletions" : status}
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent className="bg-card border-foreground/10">
-                            <DropdownMenuItem onClick={() => setStatus("all")}>All Accounts</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => setStatus("breached")}>Breached</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => setStatus("unused")}>Unused</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => setStatus("deleted")}>Deletions</DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-
-                    {selectedIds.length > 0 && status === "deleted" && (
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-9"
-                            onClick={() => restoreAccounts.mutate(selectedIds)}
-                            disabled={restoreAccounts.isPending}
-                        >
-                            {restoreAccounts.isPending ? <Spinner className="h-4 w-4" /> : `Restore (${selectedIds.length})`}
-                        </Button>
-                    )}
-                    {sendableIds.length > 0 && status !== "deleted" && (
-                        <Button
-                            size="sm"
-                            className="h-9"
-                            onClick={() => setSendIds(sendableIds)}
-                            title="GhostSweep emails the request from the inbox the account was found in. The company does the deletion."
-                        >
-                            Send deletion {sendableIds.length === 1 ? "request" : "requests"} ({sendableIds.length})
-                        </Button>
-                    )}
-                    {selectedIds.length > 0 && status !== "deleted" && (
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 h-9"
-                            onClick={() => setConfirmBulkOpen(true)}
-                            disabled={markAsDeleted.isPending}
-                        >
-                            {markAsDeleted.isPending ? (
-                                <Spinner className="h-4 w-4" />
-                            ) : (
-                                `I've deleted ${selectedIds.length === 1 ? "this" : "these"} (${selectedIds.length})`
-                            )}
-                        </Button>
-                    )}
+                    <button
+                        type="button"
+                        onClick={() => setWhitelistedFilter(kept ? "" : "true")}
+                        aria-pressed={kept}
+                        className={`inline-flex h-10 items-center gap-2 rounded-md border px-3 text-sm transition-colors ${
+                            kept ? "border-primary/40 bg-primary/[0.06] text-primary" : "border-border bg-card text-foreground/70 hover:text-foreground"
+                        }`}
+                    >
+                        {kept ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
+                        Kept
+                    </button>
                 </div>
             </div>
+
+            {/* List */}
+            <section className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                <header className="flex items-center gap-4 border-b border-border px-4 py-3 sm:px-5">
+                    <Checkbox
+                        checked={allOnPage ? true : pageSelectedCount > 0 ? "indeterminate" : false}
+                        onCheckedChange={(v) => toggleAllOnPage(!!v)}
+                        aria-label="Select all on this page"
+                        disabled={accounts.length === 0}
+                    />
+                    <div className="flex min-w-0 flex-1 items-baseline gap-2">
+                        <h2 className="truncate text-sm font-semibold text-foreground">
+                            {kept ? "Kept accounts" : STATUS_TITLES[status]}
+                        </h2>
+                        {!isLoading && <span className="text-sm tabular-nums text-foreground/45">{filteredCount}</span>}
+                        {(status !== "all" || kept || searching || emailFilter !== "all") && (
+                            <button
+                                type="button"
+                                className="ml-1 inline-flex items-center gap-1 text-xs text-foreground/50 hover:text-foreground"
+                                onClick={() => {
+                                    setStatus("all");
+                                    setWhitelistedFilter("");
+                                    setSearch("");
+                                    setEmailFilter("all");
+                                }}
+                            >
+                                <X className="h-3 w-3" />
+                                Clear filters
+                            </button>
+                        )}
+                    </div>
+                    {isFetching && !isLoading && <Spinner className="h-4 w-4 text-foreground/40" />}
+                </header>
+
+                {isLoading ? (
+                    <ul className="divide-y divide-border" aria-label="Loading accounts">
+                        {Array.from({ length: 8 }).map((_, i) => (
+                            <li key={i} className="flex items-center gap-4 px-4 py-4 sm:px-5">
+                                <Skeleton className="h-4 w-4" />
+                                <Skeleton className="h-10 w-10 rounded-lg" />
+                                <div className="flex-1 space-y-2">
+                                    <Skeleton className="h-4 w-40" />
+                                    <Skeleton className="h-3 w-64 max-w-full" />
+                                </div>
+                                <Skeleton className="hidden h-6 w-16 sm:block" />
+                            </li>
+                        ))}
+                    </ul>
+                ) : accounts.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
+                        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-foreground/[0.04]">
+                            <Search className="h-5 w-5 text-foreground/40" />
+                        </div>
+                        <p className="text-base font-medium text-foreground">{empty.title}</p>
+                        <p className="mt-1 max-w-sm text-sm text-foreground/55">{empty.body}</p>
+                    </div>
+                ) : (
+                    <ul className={`divide-y divide-border transition-opacity ${isFetching ? "opacity-60" : ""}`}>
+                        {accounts.map((row) => {
+                            const name = row.name || row.domain;
+                            const isSelected = selected.has(row.id);
+                            const unused = (row.days_since_last_seen ?? 0) > 365 && !row.is_whitelisted;
+                            const reasons = row.risk_reasons ?? [];
+                            const request = row.deletion_request;
+                            return (
+                                <li
+                                    key={row.id}
+                                    className={`group relative flex cursor-pointer items-center gap-4 px-4 py-4 transition-colors sm:px-5 ${
+                                        isSelected ? "bg-primary/[0.04]" : "hover:bg-foreground/[0.02]"
+                                    }`}
+                                    onClick={(e) => {
+                                        const target = e.target as HTMLElement;
+                                        if (target.closest("button, a, input, [role='checkbox']")) return;
+                                        router.push(`/dashboard/accounts/${row.id}`);
+                                    }}
+                                >
+                                    <Checkbox
+                                        checked={isSelected}
+                                        onCheckedChange={(v) => toggleRow(row, !!v)}
+                                        aria-label={`Select ${name}`}
+                                    />
+
+                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background">
+                                        <ServiceLogo
+                                            src={row.logo_url}
+                                            domain={row.domain}
+                                            name={name}
+                                            fallbackClassName="text-foreground/55 text-sm font-semibold"
+                                        />
+                                    </div>
+
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                            <span className="truncate text-[15px] font-medium text-foreground">{name}</span>
+                                            {row.is_breached && !request && (
+                                                <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-medium text-red-700 ring-1 ring-inset ring-red-500/20 dark:text-red-400">
+                                                    <AlertTriangle className="h-3 w-3" />
+                                                    Breached
+                                                </span>
+                                            )}
+                                            {unused && !request && (
+                                                <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-inset ring-amber-500/25 dark:text-amber-400">
+                                                    Unused
+                                                </span>
+                                            )}
+                                            {row.is_whitelisted && (
+                                                <span className="rounded-full bg-primary/[0.08] px-2 py-0.5 text-[11px] font-medium text-primary ring-1 ring-inset ring-primary/20">
+                                                    Kept
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[13px] text-foreground/50">
+                                            <span className="truncate">{row.domain}</span>
+                                            {row.email && (
+                                                <>
+                                                    <span aria-hidden>·</span>
+                                                    <span className="truncate">{row.email}</span>
+                                                </>
+                                            )}
+                                            <span aria-hidden className="hidden sm:inline">·</span>
+                                            <span className="hidden sm:inline">{lastSeenLabel(row)}</span>
+                                        </div>
+                                        {reasons.length > 0 && !request && (
+                                            <p className="mt-1 hidden truncate text-[13px] text-foreground/60 md:block" title={reasons.join(" · ")}>
+                                                {reasons[0]}
+                                            </p>
+                                        )}
+                                        {row.deletion_route && !request && (
+                                            <div className="mt-2 md:hidden">
+                                                <DeletionRouteChip route={row.deletion_route} />
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Right side: status, then quick actions on hover */}
+                                    <div className="flex shrink-0 items-center gap-3">
+                                        {request ? (
+                                            <span className={`rounded-full border px-2.5 py-1 text-xs font-medium ${statusMeta(request).className}`}>
+                                                {statusMeta(request).label}
+                                            </span>
+                                        ) : (
+                                            <>
+                                                {row.deletion_route && (
+                                                    <span className="hidden md:inline-flex">
+                                                        <DeletionRouteChip route={row.deletion_route} />
+                                                    </span>
+                                                )}
+                                                <span
+                                                    className={`hidden rounded-full px-2.5 py-1 text-xs font-medium capitalize ring-1 ring-inset sm:inline-block ${RISK_STYLE[row.risk_level]}`}
+                                                    title={reasons.join(" · ") || undefined}
+                                                >
+                                                    {row.risk_level} risk
+                                                </span>
+                                            </>
+                                        )}
+
+                                        {row.status !== "deleted" && (
+                                            <div className="hidden items-center gap-0.5 lg:flex lg:opacity-0 lg:transition-opacity lg:group-hover:opacity-100 lg:focus-within:opacity-100">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    className="h-8 w-8 text-foreground/50 hover:text-foreground"
+                                                    onClick={() => window.open(`https://${row.domain}`, "_blank", "noopener,noreferrer")}
+                                                    title={`Open ${row.domain}`}
+                                                    aria-label={`Open ${row.domain}`}
+                                                >
+                                                    <ExternalLink className="h-4 w-4" />
+                                                </Button>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    className={`h-8 w-8 ${row.is_whitelisted ? "text-primary" : "text-foreground/50 hover:text-foreground"}`}
+                                                    onClick={() => toggleWhitelist.mutate({ id: row.id, currentStatus: row.is_whitelisted })}
+                                                    title={row.is_whitelisted ? "Kept: we won't suggest deleting it. Click to undo." : "Keep: we won't suggest deleting it"}
+                                                    aria-label={row.is_whitelisted ? "Stop keeping" : "Keep"}
+                                                >
+                                                    {row.is_whitelisted ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
+                                                </Button>
+                                                {confirmDeleteId === row.id ? (
+                                                    <Button
+                                                        size="sm"
+                                                        className="h-8 gap-1 border border-red-500/40 bg-red-500/10 px-2 text-xs text-red-700 hover:bg-red-500/20 dark:text-red-400"
+                                                        onClick={() => hardDeleteMutation.mutate(row.id)}
+                                                        disabled={hardDeleteMutation.isPending}
+                                                    >
+                                                        Remove?
+                                                    </Button>
+                                                ) : (
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-8 w-8 text-foreground/35 hover:bg-red-500/5 hover:text-red-600 dark:hover:text-red-400"
+                                                        onClick={() => setConfirmDeleteId(row.id)}
+                                                        title="Remove from your list"
+                                                        aria-label="Remove from your list"
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        )}
+                                        <Chevron className="h-4 w-4 text-foreground/25 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                                    </div>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
+
+                {/* Pagination */}
+                {!isLoading && filteredCount > 0 && (
+                    <footer className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 sm:px-5">
+                        <p className="text-sm tabular-nums text-foreground/55">
+                            {firstShown}–{lastShown} <span className="text-foreground/40">of</span> {filteredCount}
+                        </p>
+                        {pageCount > 1 && (
+                            <nav className="flex items-center gap-1" aria-label="Pages">
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 gap-1 px-2"
+                                    onClick={() => setPage(currentPage - 1)}
+                                    disabled={currentPage <= 1 || isFetching}
+                                >
+                                    <ChevronLeft className="h-4 w-4" />
+                                    <span className="hidden sm:inline">Previous</span>
+                                </Button>
+                                <span className="px-2 text-sm tabular-nums text-foreground/60">
+                                    {currentPage} / {pageCount}
+                                </span>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 gap-1 px-2"
+                                    onClick={() => setPage(currentPage + 1)}
+                                    disabled={currentPage >= pageCount || isFetching}
+                                >
+                                    <span className="hidden sm:inline">Next</span>
+                                    <ChevronRight className="h-4 w-4" />
+                                </Button>
+                            </nav>
+                        )}
+                    </footer>
+                )}
+            </section>
+
+            {/* Bulk actions: floats at the bottom while anything is selected */}
+            {selectedIds.length > 0 && (
+                <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
+                    <div
+                        role="toolbar"
+                        aria-label="Selected accounts"
+                        className="pointer-events-auto flex max-w-full items-center gap-2 overflow-x-auto rounded-xl border border-border bg-popover/95 p-2 pl-4 shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur supports-[backdrop-filter]:bg-popover/80"
+                    >
+                        <span className="whitespace-nowrap text-sm font-medium tabular-nums text-foreground">
+                            {selectedIds.length} selected
+                        </span>
+                        <span className="mx-1 h-5 w-px bg-border" aria-hidden />
+                        {status === "deleted" ? (
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                className="whitespace-nowrap"
+                                onClick={() => restoreAccounts.mutate(selectedIds)}
+                                disabled={restoreAccounts.isPending}
+                            >
+                                {restoreAccounts.isPending ? <Spinner className="h-4 w-4" /> : "Restore"}
+                            </Button>
+                        ) : (
+                            <>
+                                {sendableIds.length > 0 && (
+                                    <Button
+                                        size="sm"
+                                        className="whitespace-nowrap"
+                                        onClick={() => setSendIds(sendableIds)}
+                                        title="GhostSweep emails the request from the inbox the account was found in. The company does the deletion."
+                                    >
+                                        Send {sendableIds.length === 1 ? "deletion request" : `${sendableIds.length} deletion requests`}
+                                    </Button>
+                                )}
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="whitespace-nowrap"
+                                    onClick={() => setConfirmBulkOpen(true)}
+                                    disabled={markAsDeleted.isPending}
+                                >
+                                    {markAsDeleted.isPending ? <Spinner className="h-4 w-4" /> : "I've deleted these"}
+                                </Button>
+                            </>
+                        )}
+                        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-foreground/50" onClick={clearSelection} aria-label="Clear selection">
+                            <X className="h-4 w-4" />
+                        </Button>
+                    </div>
+                </div>
+            )}
 
             {sendIds && (
                 <SendRequestsDialog
                     open={!!sendIds}
                     onOpenChange={(open) => !open && setSendIds(null)}
                     userServiceIds={sendIds}
-                    onQueued={() => setRowSelection({})}
+                    onQueued={clearSelection}
                 />
             )}
 
             <AlertDialog open={confirmBulkOpen} onOpenChange={(open) => !markAsDeleted.isPending && setConfirmBulkOpen(open)}>
-                <AlertDialogContent className="bg-card border-foreground/10">
+                <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>Have you closed {selectedIds.length === 1 ? "this account" : "these accounts"}?</AlertDialogTitle>
                         <AlertDialogDescription>
@@ -546,65 +664,6 @@ export default function AccountsTable({
                 </AlertDialogContent>
             </AlertDialog>
 
-            {/* Table */}
-            <div className="rounded-lg border border-foreground/10 bg-card overflow-hidden">
-                <Table>
-                    <TableHeader>
-                        {table.getHeaderGroups().map((headerGroup) => (
-                            <TableRow key={headerGroup.id} className="border-foreground/10 hover:bg-foreground/2">
-                                {headerGroup.headers.map((header) => (
-                                    <TableHead key={header.id} className="text-foreground/55 font-medium">
-                                        {header.isPlaceholder
-                                            ? null
-                                            : flexRender(
-                                                  header.column.columnDef.header,
-                                                  header.getContext()
-                                              )}
-                                    </TableHead>
-                                ))}
-                            </TableRow>
-                        ))}
-                    </TableHeader>
-                    <TableBody>
-                        {isLoading ? (
-                            <TableRowsSkeleton rows={8} columns={columns.length} />
-                        ) : table.getRowModel().rows?.length ? (
-                            table.getRowModel().rows.map((row) => (
-                                <TableRow
-                                    key={row.id}
-                                    data-state={row.getIsSelected() && "selected"}
-                                    className="animate-content-in border-foreground/10 hover:bg-foreground/5 cursor-pointer transition-colors"
-                                    onClick={(e) => {
-                                        // Don't navigate if clicking on checkbox, buttons, or other interactive elements
-                                        const target = e.target as HTMLElement;
-                                        if (
-                                            target.closest('button') || 
-                                            target.closest('input[type="checkbox"]') ||
-                                            target.closest('[role="checkbox"]')
-                                        ) {
-                                            return;
-                                        }
-                                        router.push(`/dashboard/accounts/${row.original.id}`);
-                                    }}
-                                >
-                                    {row.getVisibleCells().map((cell) => (
-                                        <TableCell key={cell.id} className="py-3">
-                                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                        </TableCell>
-                                    ))}
-                                </TableRow>
-                            ))
-                        ) : (
-                            <TableRow>
-                                <TableCell colSpan={columns.length} className="h-24 text-center text-foreground/55">
-                                    No accounts found.
-                                </TableCell>
-                            </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
-
             {/* Free tier teaser */}
             {accountsResult?.previewOnly && accountsResult.locked && (
                 <LockedAccountsTeaser
@@ -614,23 +673,22 @@ export default function AccountsTable({
                 />
             )}
             {accountsResult?.previewOnly && !accountsResult.locked && (
-                <div className="rounded-lg border border-purple-500/30 bg-purple-500/5 p-8 text-center">
-                    <div className="text-5xl mb-4">👻</div>
-                    <h3 className="text-xl text-foreground font-semibold mb-3">Your Digital Shadow Is Bigger</h3>
-                    <p className="text-foreground/60 mb-2 max-w-md mx-auto">
-                        You have <span className="text-purple-600 dark:text-purple-400 font-bold">{accountsResult.totalCount} accounts</span> scattered across the internet.
-                        We&apos;re only showing {accountsResult.previewCount} of them.
+                <div className="rounded-xl border border-border bg-card p-10 text-center">
+                    <h3 className="text-xl font-semibold tracking-tight text-foreground">There&apos;s more to your digital footprint</h3>
+                    <p className="mx-auto mt-2 max-w-md text-foreground/60">
+                        You have <span className="font-semibold text-foreground">{accountsResult.totalCount} accounts</span> across the internet.
+                        We&apos;re showing {accountsResult.previewCount} of them.
                     </p>
                     {(accountsResult.breachedCount ?? 0) > 0 && (
-                        <p className="text-red-600 dark:text-red-400 text-sm mb-4">
-                            ⚠️ {accountsResult.breachedCount} account(s) found in data breaches
+                        <p className="mt-2 text-sm text-red-700 dark:text-red-400">
+                            {accountsResult.breachedCount} {accountsResult.breachedCount === 1 ? "account was" : "accounts were"} found in data breaches.
                         </p>
                     )}
-                    <p className="text-foreground/55 text-sm mb-6">
-                        Upgrade to see all accounts, delete them, and protect your privacy.
-                    </p>
-                    <UpgradeTrigger reason="accounts" className="inline-flex items-center justify-center rounded-lg bg-primary hover:bg-primary/90 px-6 py-3 text-sm font-medium text-primary-foreground transition">
-                        {upgradeLabel}
+                    <UpgradeTrigger
+                        reason="accounts"
+                        className="mt-6 inline-flex items-center justify-center rounded-md bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
+                    >
+                        See all your accounts
                     </UpgradeTrigger>
                 </div>
             )}
