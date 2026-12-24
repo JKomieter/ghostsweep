@@ -11,7 +11,7 @@ const links = [
     { href: "/security", label: "Security" },
     { href: "/blogs", label: "Blog" },
     { href: "/breach-check", label: "Breach checker" },
-    { href: "/#pricing", label: "Pricing", anchor: true },
+    { href: "/pricing", label: "Pricing" },
     { href: "/#faq", label: "FAQ", anchor: true },
     { href: "/about", label: "About" },
 ];

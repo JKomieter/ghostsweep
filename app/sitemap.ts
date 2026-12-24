@@ -19,6 +19,7 @@ const STATIC_PAGES: StaticPage[] = [
     // --- Feature/Service pages (high priority) ---
     { path: '/breach-check', changeFrequency: 'monthly', priority: 0.9 },
     { path: '/how-it-works', changeFrequency: 'monthly', priority: 0.85 },
+    { path: '/pricing', changeFrequency: 'monthly', priority: 0.85 },
     { path: '/security', changeFrequency: 'monthly', priority: 0.85 },
 
     // --- Company pages ---

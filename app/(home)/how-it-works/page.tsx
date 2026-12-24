@@ -303,7 +303,7 @@ export default function HowItWorksPage() {
                             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                         </Link>
                         <Link
-                            href="/#pricing"
+                            href="/pricing"
                             className="text-sm text-foreground/65 hover:text-foreground transition"
                         >
                             Compare plans →
