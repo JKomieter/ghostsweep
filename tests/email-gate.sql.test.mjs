@@ -16,7 +16,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const bin = (name) => (process.env.PG_BIN ? join(process.env.PG_BIN, name) : name);
 const hasPostgres = spawnSync(bin("initdb"), ["--version"]).status === 0;
 // supabase/migrations is git-ignored (*.sql), so a fresh checkout may not have the files.
-const hasMigrations = ["20261126000000_email_preferences.sql", "20261213000000_email_gate.sql"]
+const hasMigrations = ["20261126000000_email_preferences.sql", "20261213000000_email_gate.sql", "20261224010000_minimal_email_cadence.sql"]
     .every((f) => existsSync(join(dirname(fileURLToPath(import.meta.url)), "..", "supabase/migrations", f)));
 const skipReason = !hasPostgres ? "Postgres binaries not found (set PG_BIN)" : !hasMigrations ? "migration files not present (supabase/migrations is git-ignored)" : false;
 
@@ -47,6 +47,7 @@ const U = {
     alice: "00000000-0000-0000-0000-00000000000a",
     bob: "00000000-0000-0000-0000-00000000000b",
     gone: "00000000-0000-0000-0000-00000000000c",
+    newbie: "00000000-0000-0000-0000-00000000000d",
 };
 
 function gate(userId, email, category, type = "test", dedupe = null, claim = true) {
@@ -63,7 +64,7 @@ function send(userId, email, category, type = "test", dedupe = null) {
 const reset = () =>
     sql(`truncate public.email_send_log, public.email_suppressions, public.email_preferences, public.non_subscribers;
          delete from auth.users;
-         insert into auth.users (id, email) values ('${U.alice}', 'alice@example.com'), ('${U.bob}', 'Bob@Example.com');`);
+         insert into auth.users (id, email, created_at) values ('${U.alice}', 'alice@example.com', '2026-06-01'), ('${U.bob}', 'Bob@Example.com', '2026-06-01');`);
 
 before(() => {
     if (skipReason) return;
@@ -73,6 +74,7 @@ before(() => {
     sql(FIXTURE);
     sqlFile(join(ROOT, "supabase/migrations/20261126000000_email_preferences.sql"));
     sqlFile(join(ROOT, "supabase/migrations/20261213000000_email_gate.sql"));
+    sqlFile(join(ROOT, "supabase/migrations/20261224010000_minimal_email_cadence.sql"));
 });
 
 after(() => {
@@ -156,7 +158,7 @@ t("deleted users get nothing, not even essential email", () => {
 
 t("signing up again lifts only the 'deleted' suppression", () => {
     sql(`delete from auth.users where id = '${U.alice}'`);
-    sql(`insert into auth.users (id, email) values ('${U.gone}', 'alice@example.com')`);
+    sql(`insert into auth.users (id, email, created_at) values ('${U.gone}', 'alice@example.com', '2026-06-01')`);
     assert.equal(sql(`select count(*) from public.email_suppressions where email = 'alice@example.com'`), "0");
     assert.equal(gate(U.gone, "alice@example.com", "digest", "t", null, false).allowed, true);
 });
@@ -171,29 +173,53 @@ t("marketing never goes to someone without an account", () => {
     assert.equal(gate(null, "stranger@example.com", "notification", "t", null, false).allowed, true);
 });
 
-t("frequency cap: 1 non-essential a day", () => {
-    assert.equal(send(U.alice, "alice@example.com", "digest").allowed, true);
-    assert.equal(gate(U.alice, "alice@example.com", "alert").reason, "cap:daily");
-    assert.equal(gate(U.alice, "alice@example.com", "marketing").reason, "cap:daily");
+t("frequency cap: 1 non-essential a week", () => {
+    const r = send(U.alice, "alice@example.com", "digest");
+    assert.equal(r.allowed, true);
+    sql(`update public.email_send_log set created_at = now() - interval '6 days' where id = '${r.log_id}'`);
+    for (const c of ["notification", "digest", "marketing"]) {
+        assert.equal(gate(U.alice, "alice@example.com", c, "t", null, false).allowed, true, "the dry check doesn't apply the cap");
+        assert.equal(gate(U.alice, "alice@example.com", c).reason, "cap:weekly", c);
+    }
     // Essential email is exempt and doesn't count
     assert.equal(send(U.alice, "alice@example.com", "essential").allowed, true);
     assert.equal(send(U.bob, "bob@example.com", "marketing").allowed, true); // per person
+    sql(`update public.email_send_log set created_at = created_at - interval '2 days' where id = '${r.log_id}'`); // a week on
+    assert.equal(send(U.alice, "alice@example.com", "notification").allowed, true);
 });
 
-t("frequency cap: 3 non-essential a week", () => {
-    for (const daysAgo of [6, 4, 2]) {
-        const r = send(U.alice, "alice@example.com", "notification");
-        assert.equal(r.allowed, true);
-        sql(`update public.email_send_log set created_at = now() - interval '${daysAgo} days' where id = '${r.log_id}'`);
-    }
-    assert.equal(gate(U.alice, "alice@example.com", "digest").reason, "cap:weekly");
-    sql(`update public.email_send_log set created_at = created_at - interval '2 days' where status = 'sent'`); // oldest drops out
-    assert.equal(gate(U.alice, "alice@example.com", "digest", "t", null, false).allowed, true);
+t("breach alerts are never held back by the cap, but they use up the week", () => {
+    assert.equal(send(U.alice, "alice@example.com", "marketing").allowed, true);
+    assert.equal(send(U.alice, "alice@example.com", "alert", "breach-alert").allowed, true);
+    assert.equal(send(U.alice, "alice@example.com", "alert", "breach-alert").allowed, true);
+    assert.equal(send(U.bob, "bob@example.com", "alert", "breach-alert").allowed, true);
+    assert.equal(gate(U.bob, "bob@example.com", "marketing").reason, "cap:weekly");
 });
 
 t("the cap follows the person across user-addressed and address-only sends", () => {
     assert.equal(send(null, "ALICE@example.com", "notification").allowed, true);
-    assert.equal(gate(U.alice, "alice@example.com", "digest").reason, "cap:daily");
+    assert.equal(gate(U.alice, "alice@example.com", "digest").reason, "cap:weekly");
+});
+
+t("marketing is opt-in for new accounts", () => {
+    sql(`insert into auth.users (id, email, created_at) values ('${U.newbie}', 'new@example.com', '2026-12-24 09:00+00')`);
+    assert.equal(gate(U.newbie, "new@example.com", "marketing", "t", null, false).reason, "no_consent", "no preference row");
+    sql(`select public.email_set_preferences('${U.newbie}', null, false, null, null)`); // unrelated change
+    assert.equal(gate(U.newbie, "new@example.com", "marketing", "t", null, false).reason, "no_consent", "row, but never opted in");
+    for (const c of ["essential", "alert", "notification", "digest"]) {
+        assert.equal(gate(U.newbie, "new@example.com", c, "t", null, false).reason === "no_consent", false, c);
+    }
+    sql(`select public.email_set_preferences('${U.newbie}', null, null, null, true)`);
+    assert.equal(gate(U.newbie, "new@example.com", "marketing", "t", null, false).allowed, true, "opted in");
+    sql(`select public.email_set_preferences('${U.newbie}', null, null, null, false)`);
+    assert.equal(gate(U.newbie, "new@example.com", "marketing", "t", null, false).reason, "opted_out:marketing");
+    assert.equal(sql(`select marketing_opt_in_at is null from public.email_preferences where user_id = '${U.newbie}'`), "t");
+});
+
+t("existing accounts keep marketing until they turn it off", () => {
+    assert.equal(gate(U.alice, "alice@example.com", "marketing", "t", null, false).allowed, true);
+    sql(`select public.email_set_preferences('${U.alice}', null, null, null, false)`);
+    assert.equal(gate(U.alice, "alice@example.com", "marketing", "t", null, false).reason, "opted_out:marketing");
 });
 
 t("a failed send frees its slot; blocked attempts don't use one", () => {
@@ -231,4 +257,9 @@ t("only the service role can call the gate", () => {
 // Keep the fixture honest: the migration file is what's under test
 test("migration file is the one under test", { skip: !hasMigrations && "migration files not present" }, () => {
     assert.match(readFileSync(join(ROOT, "supabase/migrations/20261213000000_email_gate.sql"), "utf8"), /create or replace function public\.email_gate\(/);
+    const cadence = readFileSync(join(ROOT, "supabase/migrations/20261224010000_minimal_email_cadence.sql"), "utf8");
+    assert.match(cadence, /create or replace function public\.email_gate\(/);
+    // The opt-in date matches the web app's (lib/email/marketing-consent.ts)
+    assert.match(cadence, /timestamptz '2026-12-24 00:00:00\+00'/);
+    assert.match(readFileSync(join(ROOT, "lib/email/marketing-consent.ts"), "utf8"), /new Date\("2026-12-24T00:00:00Z"\)/);
 });

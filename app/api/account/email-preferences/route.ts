@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
+import { marketingAllowed } from "@/lib/email/marketing-consent";
 
 // The signed-in user's email settings. Each category can be turned off; essential email (sign-in, billing,
 // security, results of a scan you start) always sends. Writes go through the database functions the email
@@ -9,21 +10,21 @@ import { createAdminClient } from "@/utils/supabase/admin";
 export type EmailPrefs = {
     /** Alerts and account notifications (when off, nothing but essential email about your account) */
     notifications: boolean;
-    /** Instant email for urgent things (a new breach, a gift card about to expire). Off: they wait for the digest */
+    /** Instant email for urgent things (a new breach, a gift card about to expire) */
     instantAlerts: boolean;
-    /** The weekly digest */
+    /** The monthly report (Pro) */
     digest: boolean;
-    /** Tips, product updates and offers */
+    /** Tips, product updates and offers (opt-in for new accounts: lib/email/marketing-consent.ts) */
     marketing: boolean;
 };
 
 const KEYS = ["notifications", "instantAlerts", "digest", "marketing"] as const;
 
-async function load(userId: string): Promise<EmailPrefs> {
+async function load(userId: string, userCreatedAt: string): Promise<EmailPrefs> {
     const admin = createAdminClient();
     const { data, error } = await admin
         .from("email_preferences")
-        .select("notifications_opt_out_at, instant_alerts_opt_out_at, digest_opt_out_at, marketing_opt_out_at")
+        .select("notifications_opt_out_at, instant_alerts_opt_out_at, digest_opt_out_at, marketing_opt_out_at, marketing_opt_in_at")
         .eq("user_id", userId)
         .maybeSingle();
     if (error) throw new Error(error.message);
@@ -31,7 +32,7 @@ async function load(userId: string): Promise<EmailPrefs> {
         notifications: !data?.notifications_opt_out_at,
         instantAlerts: !data?.instant_alerts_opt_out_at,
         digest: !data?.digest_opt_out_at,
-        marketing: !data?.marketing_opt_out_at,
+        marketing: marketingAllowed(data, userCreatedAt),
     };
 }
 
@@ -45,7 +46,7 @@ export async function GET() {
     const user = await currentUser();
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     try {
-        return NextResponse.json(await load(user.id));
+        return NextResponse.json(await load(user.id, user.created_at));
     } catch (err) {
         console.error("email-preferences read failed:", (err as Error).message);
         return NextResponse.json({ error: "Could not load email settings." }, { status: 500 });
@@ -88,5 +89,5 @@ export async function PUT(req: NextRequest) {
         console.error("email-preferences update failed:", error.message);
         return NextResponse.json({ error: "Could not save email settings." }, { status: 500 });
     }
-    return NextResponse.json(await load(user.id));
+    return NextResponse.json(await load(user.id, user.created_at));
 }
