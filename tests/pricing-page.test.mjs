@@ -29,5 +29,5 @@ test("whichever billing option is selected, the other Pro price is shown too", (
 test("nav, footer and sitemap point to /pricing", () => {
     assert.match(read("app/(home)/_components/header.tsx"), /href: "\/pricing", label: "Pricing"/);
     assert.match(read("app/(home)/_components/site-footer.tsx"), /href: "\/pricing", label: "Pricing"/);
-    assert.match(read("app/sitemap.ts"), /path: '\/pricing'/);
+    assert.match(read("lib/sitemap-entries.ts"), /path: "\/pricing"/);
 });
