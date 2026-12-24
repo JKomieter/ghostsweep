@@ -16,3 +16,8 @@ test("the data study URL redirects permanently to the statistics post", () => {
     assert.match(read("next.config.ts"),
         /source: '\/blogs\/inbox-scan-data-study-2026', destination: '\/blogs\/forgotten-accounts-statistics-2026', permanent: true/);
 });
+
+test("the homepage and the public stats API don't show a gift card total from users' inboxes", () => {
+    assert.doesNotMatch(read("app/(home)/_components/home-page-client.tsx"), /giftCardValue|in gift cards found/);
+    assert.doesNotMatch(read("app/api/marketing/stats/route.ts"), /giftCardValue/);
+});
