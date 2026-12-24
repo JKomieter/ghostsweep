@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { breachCheckStatus, breachCountLabel, countBreaches, ownedBreachLinks, breachedServiceIds } = await import("../lib/breaches.ts");
+const { breachCheckStatus, breachCountLabel, countBreaches, ownedBreachLinks, breachedServiceIds, allBreachCount } = await import("../lib/breaches.ts");
 
 const inbox = (o) => ({ email: "me@gmail.com", last_breach_check_at: null, breach_check_error: null, breach_check_failed_at: null, ...o });
 
@@ -51,4 +51,35 @@ test("only links to the user's own accounts count, once per breach", () => {
     assert.equal(mine.length, 3);
     assert.equal(countBreaches(mine), 2);
     assert.deepEqual([...breachedServiceIds(mine)].sort(), ["gemini", "gemini-eu", "ryanair"]);
+});
+
+// An address HIBP lists in 5 breaches, only one of which matched an account found in the inbox, showed
+// "1": the count only covered breaches linked to an account.
+test("the breach count covers every breach HIBP lists, account found or not", () => {
+    const links = [{ breach_id: "hottopic" }];
+    const inbox = ["verifications", "nitro", "gravatar", "rivercity"].map((id) => ({ breach: { id } }));
+    assert.equal(allBreachCount(links, inbox), 5);
+});
+
+test("a breach is counted once, however many accounts or addresses it touches", () => {
+    const links = [{ breach_id: "a" }, { breach_id: "a" }, { breach_id: "b" }];
+    const inbox = [{ breach: { id: "b" } }, { breach: { id: "c" } }, { breach: { id: "c" } }, { breach: null }];
+    assert.equal(allBreachCount(links, inbox), 3);
+    assert.equal(allBreachCount([], []), 0);
+});
+
+test("an unknown count says so instead of showing a smaller number", () => {
+    assert.equal(breachCountLabel(null, breachCheckStatus([inbox({ last_breach_check_at: "2026-12-10T00:00:00Z" })])), "Couldn't load");
+});
+
+test("the breaches API total uses every breach, and is unknown when inbox breaches fail", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../app/api/user_breaches/route.ts", import.meta.url), "utf8");
+    assert.match(src, /total: inboxBreachesError \? null : allBreachCount\(result\.links, inboxBreaches\)/);
+});
+
+test("the breaches page doesn't say 'no breaches' when only unmatched breaches exist", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../app/(protected)/dashboard/_components/breaches_table.tsx", import.meta.url), "utf8");
+    assert.match(src, /inboxBreaches\.length > 0\s*\?\s*"None of your breaches matched an account we found/);
 });

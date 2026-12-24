@@ -2,7 +2,7 @@ import { createClient } from "@/utils/supabase/server";
 import { isPaidPlan } from "@/lib/plans";
 import { resolvePlan } from "@/lib/entitlements";
 import { NextResponse } from "next/server";
-import { loadInboxBreaches, loadUserBreaches, type InboxBreach } from "@/lib/breaches";
+import { allBreachCount, loadInboxBreaches, loadUserBreaches, type InboxBreach } from "@/lib/breaches";
 import { isExcluded, loadExcludedDomains } from "@/lib/excluded-domains";
 
 export async function GET() {
@@ -64,7 +64,10 @@ export async function GET() {
         userBreaches: result.links,
         inboxBreaches,
         inboxBreachesError,
-        total: result.count,
+        // Every breach HIBP lists for the connected addresses, account found or not (it used to count
+        // only the ones linked to an account, so an address in 5 breaches could show 1). Unknown (null)
+        // when the inbox breaches didn't load, rather than a count that leaves them out.
+        total: inboxBreachesError ? null : allBreachCount(result.links, inboxBreaches),
         check: result.check,
         gated: false,
         currentPlan,

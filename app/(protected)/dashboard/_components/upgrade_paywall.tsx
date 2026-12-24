@@ -44,7 +44,7 @@ const COPY: Record<PaywallReason, { title: string; subtitle: string }> = {
 };
 
 type OverviewData = { valueCents: number; accounts: number };
-type BreachSummary = { total: number; check: BreachCheckStatus };
+type BreachSummary = { total: number | null; check: BreachCheckStatus };
 
 type PaywallContextValue = { openPaywall: (reason?: PaywallReason) => void };
 
