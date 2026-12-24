@@ -91,9 +91,29 @@ export default async function BlogIndexPage({ searchParams }: PageProps) {
                             <span />
                         )}
 
-                        <span className="text-xs text-foreground/55">
-                            Page {page} of {totalPages}
-                        </span>
+                        {/* A plain link to every page, so crawlers reach every post */}
+                        <ol className="flex flex-wrap items-center justify-center gap-1">
+                            {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+                                <li key={n}>
+                                    {n === page ? (
+                                        <span
+                                            aria-current="page"
+                                            className="inline-flex h-8 min-w-8 items-center justify-center rounded-md bg-foreground px-2 text-xs font-medium text-background"
+                                        >
+                                            {n}
+                                        </span>
+                                    ) : (
+                                        <Link
+                                            href={pageHref(n)}
+                                            aria-label={`Page ${n}`}
+                                            className="inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-xs text-foreground/60 hover:bg-foreground/5 hover:text-foreground transition"
+                                        >
+                                            {n}
+                                        </Link>
+                                    )}
+                                </li>
+                            ))}
+                        </ol>
 
                         {page < totalPages ? (
                             <Link
