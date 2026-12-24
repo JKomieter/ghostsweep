@@ -80,6 +80,17 @@ export function countBreaches(links: { breach_id: string }[]): number {
     return new Set(links.map((l) => l.breach_id)).size;
 }
 
+/**
+ * Every distinct breach HIBP lists for the user's connected addresses: those linked to one of their
+ * accounts plus those with no account found (inbox breaches). The same set the Breaches page lists,
+ * so the count matches HIBP for each address (minus domains the user hid).
+ */
+export function allBreachCount(links: { breach_id: string }[], inboxBreaches: { breach: { id: string } | null }[]): number {
+    const ids = new Set(links.map((l) => l.breach_id));
+    for (const ib of inboxBreaches) if (ib.breach?.id) ids.add(ib.breach.id);
+    return ids.size;
+}
+
 /** Service ids of every breached account, for flags and risk. */
 export function breachedServiceIds(links: { service_id: string }[]): Set<string> {
     return new Set(links.map((l) => l.service_id));
@@ -142,8 +153,9 @@ export async function loadUserBreaches(supabase: SupabaseClient, userId: string)
     return { links: mine, count: countBreaches(mine), check: breachCheckStatus(inboxes) };
 }
 
-/** Plain-language summary for a count that might not be known. */
-export function breachCountLabel(count: number, check: BreachCheckStatus): string {
+/** Plain-language summary for a count that might not be known (null: it couldn't be loaded). */
+export function breachCountLabel(count: number | null, check: BreachCheckStatus): string {
+    if (count === null) return "Couldn't load";
     if (count > 0) return String(count);
     if (check.state === "failed") return "Couldn't check";
     if (check.state === "not_checked") return "Not checked yet";

@@ -137,8 +137,8 @@ export interface DashboardMetricsQueryResult {
 
 export interface UserBreachesQueryResult {
     userBreaches: Array<UserBreach & { breach: Breach; service: { id: string; name: string | null; domain: string | null; logo_url: string | null } | null }> | null;
-    /** Distinct breaches affecting the user's own accounts */
-    total: number
+    /** Every distinct breach HIBP lists for the connected addresses, account found or not; null when the inbox breaches didn't load */
+    total: number | null
     /** Whether the breach check ran (lib/breaches.ts) */
     check: BreachCheckStatus;
     /** Breaches for a connected address where we didn't find the account (lib/breaches.ts loadInboxBreaches) */

@@ -221,7 +221,9 @@ export default function Breaches() {
                         ) : (
                             <TableRow className="hover:bg-transparent">
                                 <TableCell colSpan={6} className="h-32 text-center text-sm text-foreground/55">
-                                    {check?.state === "ok"
+                                    {inboxBreaches.length > 0
+                                        ? "None of your breaches matched an account we found. They're listed below."
+                                        : check?.state === "ok"
                                         ? "No breaches found for your accounts"
                                         : check?.state === "failed"
                                             ? "Couldn't check breaches"

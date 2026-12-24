@@ -83,7 +83,7 @@ export default function FreemiumUpgradeTeaser() {
     const topFinds = (valueData?.values ?? []).filter((v) => v.amount > 0).slice(0, 3);
 
     // The same breach count as the dashboard and the upgrade dialog (lib/breaches.ts)
-    const { data: breachData } = useQuery<{ total: number }>({
+    const { data: breachData } = useQuery<{ total: number | null }>({
         queryKey: ["user_breaches"],
         queryFn: async () => {
             const res = await fetch("/api/user_breaches");
