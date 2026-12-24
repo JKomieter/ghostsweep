@@ -14,18 +14,18 @@ type Change = Partial<Prefs> | { unsubscribeAll: true };
 const ROWS: { key: keyof Prefs; title: string; desc: string; parent?: keyof Prefs }[] = [
     {
         key: "digest",
-        title: "Weekly digest",
-        desc: "One email a week with everything new: accounts found, breaches, deletion replies and money found. Skipped when nothing changed.",
+        title: "Monthly report",
+        desc: "On Pro, one email a month with what changed in your footprint. Skipped when nothing changed.",
     },
     {
         key: "notifications",
         title: "Alerts",
-        desc: "Emails about your account between digests, like referral rewards.",
+        desc: "Emails about your account, like a reminder to reconnect your inbox.",
     },
     {
         key: "instantAlerts",
         title: "Instant alerts for urgent things",
-        desc: "Straight away, not in the digest: a new breach, or a gift card expiring within 7 days.",
+        desc: "Sent straight away: a new breach, or a gift card expiring within 7 days.",
         parent: "notifications",
     },
     {
@@ -81,7 +81,7 @@ export default function EmailPreferencesSection() {
             id="email"
             className="scroll-mt-20"
             title="Emails"
-            description="Choose what GhostSweep emails you about."
+            description="Choose what GhostSweep emails you about. Apart from scan results and security notices, we send at most one email a week."
             flush
         >
             <RowGroup>
