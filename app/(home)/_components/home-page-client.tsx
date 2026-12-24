@@ -33,31 +33,11 @@ import Testimonials from "@/components/testimonials";
 import { TESTIMONIALS } from "@/lib/testimonials";
 import { CONTAINER, EYEBROW, SECTION, SectionHeading, container } from "./marketing-layout";
 import PricingSection from "./pricing-section";
+import { softwareApplicationSchema } from "@/lib/software-schema";
 import { trackFunnel } from "@/lib/analytics";
 import { Pill } from "@/components/app/surface";
 
 const SIGNUP_HREF = "/login?mode=signup";
-
-// ─── Structured Data ───────────────────────────────────────────
-const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "WebPage",
-    name: "GhostSweep | Know Your Digital Shadow",
-    description:
-        "GhostSweep discovers every account tied to your inbox, finds shadow profiles across the web, recovers hidden value from gift cards and coupons, monitors data breaches, and helps you delete the accounts you don't need — all from one dashboard.",
-    url: "https://www.ghostsweep.com",
-    image: "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png",
-    applicationCategory: "SecurityApplication",
-    operatingSystem: "Web",
-    publisher: {
-        "@type": "Organization",
-        name: "GhostSweep",
-        logo: {
-            "@type": "ImageObject",
-            url: "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png",
-        },
-    },
-};
 
 const FAQS = [
     {
@@ -948,7 +928,7 @@ export default function HomePageClient({ latestBlogs }: { latestBlogs?: React.Re
         <main className="min-h-screen bg-background">
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareApplicationSchema) }}
             />
             <script
                 type="application/ld+json"
