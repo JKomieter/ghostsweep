@@ -10,7 +10,7 @@ const COLUMNS: { title: string; links: { href: string; label: string; anchor?: b
         links: [
             { href: "/how-it-works", label: "How it works" },
             { href: "/breach-check", label: "Breach checker" },
-            { href: "/#pricing", label: "Pricing", anchor: true },
+            { href: "/pricing", label: "Pricing" },
             { href: "/#faq", label: "FAQ", anchor: true },
         ],
     },

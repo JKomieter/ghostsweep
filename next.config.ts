@@ -48,6 +48,8 @@ const nextConfig: NextConfig = {
       { source: '/breach_check', destination: '/breach-check', permanent: true },
       { source: '/home', destination: '/', permanent: true },
       { source: '/home/:path*', destination: '/:path*', permanent: true },
+      { source: '/blog', destination: '/blogs', permanent: true },
+      { source: '/blog/:slug', destination: '/blogs/:slug', permanent: true },
     ];
   },
 
