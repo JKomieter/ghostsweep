@@ -39,6 +39,26 @@ const publicRoutes = [
     "/sitemap.xml",
 ]
 
+// Pages that need a signed-in user. Every other page is public, so marketing pages and unknown URLs
+// render (unknown URLs get the 404 page) instead of bouncing to /login.
+const privatePagePrefixes = [
+    "/dashboard",
+    "/support/report", // its API takes the email from the session and rejects signed-out users
+]
+
+const matchesPrefix = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+
+/**
+ * Signed-out users are sent to /login for private pages, and for any API route not in publicRoutes
+ * (some API routes rely on this check alone, so the API stays closed by default).
+ */
+export function requiresLogin(pathname: string): boolean {
+    if (pathname === "/api" || pathname.startsWith("/api/")) {
+        return !publicRoutes.some((route) => pathname.startsWith(route))
+    }
+    return privatePagePrefixes.some((prefix) => matchesPrefix(pathname, prefix))
+}
+
 export async function updateSession(request: NextRequest) {
     let supabaseResponse = NextResponse.next({
         request,
@@ -80,13 +100,7 @@ export async function updateSession(request: NextRequest) {
         return NextResponse.redirect(url)
     }
 
-    if (publicRoutes.some((route) => request.nextUrl.pathname.startsWith(route))) {
-        return supabaseResponse
-    }
-
-    if (
-        !user 
-    ) {
+    if (!user && requiresLogin(request.nextUrl.pathname)) {
         const url = request.nextUrl.clone()
         url.pathname = '/login'
         return NextResponse.redirect(url)
