@@ -12,11 +12,12 @@ export default function Loading() {
                         <Ghost className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                         GhostSweep Blog
                     </div>
-                    <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-foreground leading-[1.08]">
+                    {/* Not a heading: this placeholder also streams into post pages, where the post title is the h1 */}
+                    <p className="text-3xl sm:text-5xl font-semibold tracking-tight text-foreground leading-[1.08]">
                         Privacy insights.
                         <br />
                         <span className="text-foreground/55">Practical guides.</span>
-                    </h1>
+                    </p>
                     <p className="text-base text-foreground/65 font-light leading-relaxed max-w-lg mx-auto">
                         Deep dives on data breaches, forgotten accounts, privacy laws,
                         and practical ways to reduce your digital footprint.

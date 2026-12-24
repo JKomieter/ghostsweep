@@ -6,7 +6,6 @@ import Image from "next/image";
 import Script from "next/script";
 import {
     ArrowRight,
-    Check,
     Mail,
     Lock,
     EyeOff,
@@ -32,32 +31,13 @@ import ProductDemo from "./product-demo";
 import SiteFooter from "./site-footer";
 import Testimonials from "@/components/testimonials";
 import { TESTIMONIALS } from "@/lib/testimonials";
-import { ANNUAL_MONTHLY_EQUIVALENT, ANNUAL_SAVINGS_PERCENT, BUSTER_REFUND_NOTE, CHECKOUT_REASSURANCE, FREE_PLAN, PAID_PLANS } from "@/lib/plans";
+import { CONTAINER, EYEBROW, SECTION, SectionHeading, container } from "./marketing-layout";
+import PricingSection from "./pricing-section";
+import { softwareApplicationSchema } from "@/lib/software-schema";
 import { trackFunnel } from "@/lib/analytics";
 import { Pill } from "@/components/app/surface";
 
 const SIGNUP_HREF = "/login?mode=signup";
-
-// ─── Structured Data ───────────────────────────────────────────
-const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "WebPage",
-    name: "GhostSweep | Know Your Digital Shadow",
-    description:
-        "GhostSweep discovers every account tied to your inbox, finds shadow profiles across the web, recovers hidden value from gift cards and coupons, monitors data breaches, and helps you delete the accounts you don't need — all from one dashboard.",
-    url: "https://www.ghostsweep.com",
-    image: "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png",
-    applicationCategory: "SecurityApplication",
-    operatingSystem: "Web",
-    publisher: {
-        "@type": "Organization",
-        name: "GhostSweep",
-        logo: {
-            "@type": "ImageObject",
-            url: "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png",
-        },
-    },
-};
 
 const FAQS = [
     {
@@ -106,10 +86,6 @@ const faqSchema = {
 
 // ─── Layout primitives ─────────────────────────────────────────
 // One rhythm for every section: same width, same vertical space, a hairline between sections.
-const container = (width = "max-w-6xl") => `mx-auto w-full ${width} px-5 sm:px-8`;
-const CONTAINER = container();
-const SECTION = "border-t border-border py-20 sm:py-28 lg:py-32";
-const EYEBROW = "text-xs font-medium uppercase tracking-[0.12em] text-foreground/50";
 const PANEL = "rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
 const TEXT_LINK =
     "inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm";
@@ -175,43 +151,6 @@ function TestimonialsSection() {
 }
 
 // ─── Shared bits ───────────────────────────────────────────────
-function SectionHeading({
-    eyebrow,
-    title,
-    muted,
-    description,
-    align = "left",
-}: {
-    eyebrow: string;
-    title: React.ReactNode;
-    muted?: React.ReactNode;
-    description?: React.ReactNode;
-    align?: "left" | "center";
-}) {
-    const centered = align === "center";
-    return (
-        <div className={`mb-12 max-w-3xl sm:mb-16 ${centered ? "mx-auto text-center" : ""}`}>
-            <p className={`${EYEBROW} mb-4`}>{eyebrow}</p>
-            <h2 className="text-3xl font-semibold leading-[1.1] tracking-tight text-foreground sm:text-5xl">
-                {title}
-                {muted && (
-                    <>
-                        <br className="hidden sm:block" />{" "}
-                        <span className="text-foreground/40">{muted}</span>
-                    </>
-                )}
-            </h2>
-            {description && (
-                <p
-                    className={`mt-5 max-w-xl text-base leading-relaxed text-foreground/60 sm:text-lg ${centered ? "mx-auto" : ""}`}
-                >
-                    {description}
-                </p>
-            )}
-        </div>
-    );
-}
-
 function PrimaryCTA({
     href = SIGNUP_HREF,
     children,
@@ -824,139 +763,6 @@ function PrivacySection() {
 // Three choices: try it, clean up once, or stay protected. Pro Monthly and Pro Annual are
 // the same product, so they share one card with a billing toggle. Prices and features come
 // from lib/plans.ts so the site, billing page and paywall always agree.
-type Billing = "annual" | "monthly";
-
-function PlanFeatures({ items }: { items: string[] }) {
-    return (
-        <ul className="mt-7 flex-1 space-y-3 border-t border-border pt-7">
-            {items.map((text) => (
-                <li key={text} className="flex items-start gap-3 text-sm leading-snug text-foreground/75">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
-                    {text}
-                </li>
-            ))}
-        </ul>
-    );
-}
-
-function PlanPrice({ price, period, note }: { price: string; period?: string; note: string }) {
-    return (
-        <>
-            <div className="mt-6 flex items-baseline gap-1">
-                <span className="text-4xl font-semibold tracking-tight tabular-nums text-foreground">{price}</span>
-                {period && <span className="text-sm text-foreground/50">{period}</span>}
-            </div>
-            <p className="mt-1.5 min-h-5 text-xs text-foreground/50">{note}</p>
-        </>
-    );
-}
-
-function PlanButton({ href, primary, children }: { href: string; primary?: boolean; children: React.ReactNode }) {
-    return (
-        <Link
-            href={href}
-            onClick={() => trackFunnel({ name: "homepage_cta_clicked", props: { placement: `pricing:${href}` } })}
-            className={`mt-8 flex h-11 w-full items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
-                primary
-                    ? "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90"
-                    : "border border-border bg-card text-foreground hover:bg-foreground/[0.04]"
-            }`}
-        >
-            {children}
-        </Link>
-    );
-}
-
-function PricingSection() {
-    // Annual first, shown per month: annual subscribers stay far longer than monthly ones, and
-    // leading with the yearly total put people off
-    const [billing, setBilling] = useState<Billing>("annual");
-    const buster = PAID_PLANS.buster;
-    const pro = billing === "annual" ? PAID_PLANS.sentinel : PAID_PLANS.pro;
-    const proPrice =
-        billing === "annual"
-            ? {
-                  price: ANNUAL_MONTHLY_EQUIVALENT.replace("/mo", ""),
-                  period: "/mo",
-                  note: `${PAID_PLANS.sentinel.price} billed yearly · save ${ANNUAL_SAVINGS_PERCENT}%`,
-              }
-            : { price: pro.price, period: pro.period, note: pro.note };
-    const proFeatures =
-        billing === "annual"
-            ? [...PAID_PLANS.pro.features, ...PAID_PLANS.sentinel.features.slice(1)]
-            : PAID_PLANS.pro.features;
-
-    return (
-        <section className={`${SECTION} scroll-mt-16`} id="pricing">
-            <div className={CONTAINER}>
-                <SectionHeading
-                    eyebrow="Pricing"
-                    title="Start free."
-                    muted="Pay only to clean up."
-                    description="Your first scan costs nothing. Upgrade if you want the full list and the tools to act on it. Deletion requests go from your own Gmail or Outlook, so every reply lands in your inbox, not ours."
-                />
-
-                <div className="grid grid-cols-1 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)] md:grid-cols-3 md:divide-x md:divide-y-0">
-                    {/* Free */}
-                    <div className="flex flex-col p-6 sm:p-8">
-                        <h3 className="text-base font-semibold text-foreground">{FREE_PLAN.name}</h3>
-                        <p className="mt-1 text-sm text-foreground/55">See what&apos;s out there.</p>
-                        <PlanPrice price={FREE_PLAN.price} note={FREE_PLAN.note} />
-                        <PlanFeatures items={FREE_PLAN.features.filter((f) => !f.locked).map((f) => f.text)} />
-                        <PlanButton href={SIGNUP_HREF}>Start free</PlanButton>
-                    </div>
-
-                    {/* Buster — one-off */}
-                    <div className="flex flex-col p-6 sm:p-8">
-                        <h3 className="text-base font-semibold text-foreground">{buster.name}</h3>
-                        <p className="mt-1 text-sm text-foreground/55">One full cleanup, paid once.</p>
-                        <PlanPrice price={buster.price} note={buster.note} />
-                        <PlanFeatures items={buster.features} />
-                        <PlanButton href="/login?mode=signup&plan=buster">{buster.cta}</PlanButton>
-                        <p className="mt-3 text-xs leading-relaxed text-foreground/45">{BUSTER_REFUND_NOTE}</p>
-                    </div>
-
-                    {/* Pro — ongoing */}
-                    <div className="relative flex flex-col bg-primary/[0.035] p-6 shadow-[inset_0_2px_0_0_var(--primary)] sm:p-8">
-                        <div className="flex items-center justify-between gap-3">
-                            <h3 className="text-base font-semibold text-foreground">Pro</h3>
-                            <div
-                                role="radiogroup"
-                                aria-label="Billing period"
-                                className="inline-flex rounded-md border border-border bg-card p-0.5 text-xs"
-                            >
-                                {(["annual", "monthly"] as const).map((b) => (
-                                    <button
-                                        key={b}
-                                        type="button"
-                                        role="radio"
-                                        aria-checked={billing === b}
-                                        onClick={() => setBilling(b)}
-                                        className={`rounded-[5px] px-2.5 py-1 font-medium capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-                                            billing === b ? "bg-foreground text-background" : "text-foreground/55 hover:text-foreground"
-                                        }`}
-                                    >
-                                        {b}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                        <p className="mt-1 text-sm text-foreground/55">Unlimited deletions, automatic follow-ups and a monthly ghost report.</p>
-                        <PlanPrice price={proPrice.price} period={proPrice.period} note={proPrice.note} />
-                        <PlanFeatures items={proFeatures} />
-                        <PlanButton primary href={`/login?mode=signup&plan=${billing}`}>{pro.cta}</PlanButton>
-                    </div>
-                </div>
-
-                <p className="mt-6 inline-flex items-center gap-2 text-sm text-foreground/50">
-                    <Lock className="h-3.5 w-3.5" aria-hidden />
-                    {CHECKOUT_REASSURANCE}
-                </p>
-            </div>
-        </section>
-    );
-}
-
 // ─── FAQ ────────────────────────────────────────────────────────
 function FAQSection() {
     return (
@@ -1111,7 +917,7 @@ export default function HomePageClient({ latestBlogs }: { latestBlogs?: React.Re
         <main className="min-h-screen bg-background">
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareApplicationSchema) }}
             />
             <script
                 type="application/ld+json"

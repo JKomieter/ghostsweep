@@ -52,6 +52,9 @@ const PRO_ANNUAL_PRICE = 89;
 
 const usd = (n: number) => `$${n.toFixed(2)}`;
 
+/** Raw USD prices, for structured data (display strings are in PAID_PLANS / FREE_PLAN). */
+export const PRICES_USD = { free: 0, buster: BUSTER_PRICE, pro: PRO_MONTHLY_PRICE, sentinel: PRO_ANNUAL_PRICE } as const;
+
 /** Pro Annual vs 12 × Pro Monthly, e.g. 43 */
 export const ANNUAL_SAVINGS_PERCENT = Math.round((1 - PRO_ANNUAL_PRICE / (PRO_MONTHLY_PRICE * 12)) * 100);
 

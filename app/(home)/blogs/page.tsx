@@ -6,6 +6,23 @@ import { ArrowLeft, ArrowRight, Ghost } from "lucide-react";
 import { getBlogPage } from "@/lib/blog";
 import { BlogPostCard } from "@/components/blog-post-card";
 
+// Blog JSON-LD: the index pages only (posts carry their own BlogPosting)
+const blogSchema = {
+    "@context": "https://schema.org",
+    "@type": "Blog",
+    name: "GhostSweep Blog",
+    description: "Privacy, security, and digital footprint management insights.",
+    url: "https://www.ghostsweep.com/blogs",
+    publisher: {
+        "@type": "Organization",
+        name: "GhostSweep",
+        logo: {
+            "@type": "ImageObject",
+            url: "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png",
+        },
+    },
+};
+
 type PageProps = { searchParams: Promise<{ page?: string }> };
 
 function parsePage(raw: string | undefined) {
@@ -35,6 +52,7 @@ export default async function BlogIndexPage({ searchParams }: PageProps) {
 
     return (
         <main className="min-h-screen bg-background">
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(blogSchema) }} />
             <div className="mx-auto max-w-4xl px-6 pt-24 pb-20 sm:pt-32 space-y-12">
                 {/* Header */}
                 <header className="text-center max-w-2xl mx-auto space-y-5">
@@ -91,9 +109,29 @@ export default async function BlogIndexPage({ searchParams }: PageProps) {
                             <span />
                         )}
 
-                        <span className="text-xs text-foreground/55">
-                            Page {page} of {totalPages}
-                        </span>
+                        {/* A plain link to every page, so crawlers reach every post */}
+                        <ol className="flex flex-wrap items-center justify-center gap-1">
+                            {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+                                <li key={n}>
+                                    {n === page ? (
+                                        <span
+                                            aria-current="page"
+                                            className="inline-flex h-8 min-w-8 items-center justify-center rounded-md bg-foreground px-2 text-xs font-medium text-background"
+                                        >
+                                            {n}
+                                        </span>
+                                    ) : (
+                                        <Link
+                                            href={pageHref(n)}
+                                            aria-label={`Page ${n}`}
+                                            className="inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-xs text-foreground/60 hover:bg-foreground/5 hover:text-foreground transition"
+                                        >
+                                            {n}
+                                        </Link>
+                                    )}
+                                </li>
+                            ))}
+                        </ol>
 
                         {page < totalPages ? (
                             <Link
