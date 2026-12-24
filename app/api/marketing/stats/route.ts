@@ -22,8 +22,7 @@ export async function GET() {
         return NextResponse.json(
             {
                 scansCompleted: Number(data.scans_completed) || 0,
-                // Stored in cents
-                giftCardValue: Math.round((Number(data.gift_card_cents) || 0) / 100),
+                // No gift card total: it's worked out from users' email contents, so it isn't used in marketing
             },
             { headers: { "Cache-Control": CACHE_HEADER } }
         );

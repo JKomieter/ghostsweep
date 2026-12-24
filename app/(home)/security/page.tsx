@@ -86,7 +86,7 @@ export default function SecurityPage() {
                     <p className="mx-auto max-w-xl text-lg text-foreground/65 font-light leading-relaxed">
                         We help you find money and clean up accounts. That means your
                         security gets treated like a bank would — transient processing,
-                        zero-knowledge storage, and you control every action.
+                        minimal storage, and you control every action.
                     </p>
 
                     <div className="flex flex-col sm:flex-row gap-3 justify-center">

@@ -103,7 +103,7 @@ function CountUp({ value, prefix = "", suffix = "" }: { value: number; prefix?: 
 }
 
 // ─── Social proof ──────────────────────────────────────────────
-type PublicStats = { scansCompleted: number; giftCardValue: number };
+type PublicStats = { scansCompleted: number };
 
 // Live totals from /api/marketing/stats. Renders nothing until real numbers arrive,
 // so a slow or failed request never leaves an empty placeholder under the hero.
@@ -131,17 +131,6 @@ function SocialProofStats() {
                 <CountUp value={stats.scansCompleted} />
             </span>{" "}
             scans run
-            {stats.giftCardValue > 0 && (
-                <>
-                    <span className="mx-2 text-foreground/25" aria-hidden>
-                        /
-                    </span>
-                    <span className="font-semibold text-foreground">
-                        <CountUp value={stats.giftCardValue} prefix="$" />
-                    </span>{" "}
-                    in gift cards found
-                </>
-            )}
         </p>
     );
 }
