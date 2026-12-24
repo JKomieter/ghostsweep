@@ -48,6 +48,8 @@ const nextConfig: NextConfig = {
       { source: '/breach_check', destination: '/breach-check', permanent: true },
       { source: '/home', destination: '/', permanent: true },
       { source: '/home/:path*', destination: '/:path*', permanent: true },
+      // The inbox scan data study was unpublished (it used customer scan data)
+      { source: '/blogs/inbox-scan-data-study-2026', destination: '/blogs/forgotten-accounts-statistics-2026', permanent: true },
     ];
   },
 
