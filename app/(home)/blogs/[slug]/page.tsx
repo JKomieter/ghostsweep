@@ -2,6 +2,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getPostBySlug, formatBlogDate } from "@/lib/blog";
+import { blogPostingSchema, BLOG_AUTHOR } from "@/lib/blog-schema";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 
@@ -60,7 +61,7 @@ export async function generateMetadata(
                 post.excerpt || `Read this article on privacy and security.`,
             url: `https://www.ghostsweep.com/blogs/${slug}`,
             type: "article",
-            authors: ["GhostSweep"],
+            authors: [BLOG_AUTHOR.url],
             publishedTime: post.published_at
                 ? new Date(post.published_at).toISOString()
                 : undefined,
@@ -99,8 +100,9 @@ export default async function BlogPostPage(rawParams: PageParams) {
     const dateLabel = formatBlogDate(post.published_at);
 
     const components: Components = {
+        // The post title is the page's only h1, so a "# heading" in the post renders as h2
         h1: (props) => (
-            <h1
+            <h2
                 className="mt-10 mb-4 text-2xl font-semibold tracking-tight text-foreground"
                 {...props}
             />
@@ -186,6 +188,11 @@ export default async function BlogPostPage(rawParams: PageParams) {
 
     return (
         <main className="min-h-screen bg-background">
+            <script
+                type="application/ld+json"
+                // "<" is escaped so post text can't close the script tag
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(blogPostingSchema(post)).replace(/</g, "\\u003c") }}
+            />
             <div className="mx-auto max-w-2xl px-6 pt-24 pb-20 sm:pt-32 space-y-10">
                 {/* Back */}
                 <Link
@@ -204,7 +211,13 @@ export default async function BlogPostPage(rawParams: PageParams) {
                                 {post.category}
                             </span>
                         )}
-                        {dateLabel && <span>{dateLabel}</span>}
+                        <span>
+                            By{" "}
+                            <Link href="/about" rel="author" className="text-foreground/75 hover:text-foreground underline-offset-2 hover:underline">
+                                {BLOG_AUTHOR.name}
+                            </Link>
+                        </span>
+                        {dateLabel && <span>· {dateLabel}</span>}
                         {post.reading_time && (
                             <span>· {post.reading_time} min read</span>
                         )}

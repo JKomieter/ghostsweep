@@ -41,35 +41,10 @@ export const metadata: Metadata = {
   },
 };
 
-// JSON-LD Blog Schema
-const blogSchema = {
-  "@context": "https://schema.org",
-  "@type": "Blog",
-  "name": "GhostSweep Blog",
-  "description": "Privacy, security, and digital footprint management insights.",
-  "url": "https://www.ghostsweep.com/blogs",
-  "publisher": {
-    "@type": "Organization",
-    "name": "GhostSweep",
-    "logo": {
-      "@type": "ImageObject",
-      "url": "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png",
-    },
-  },
-};
-
 export default function BlogsLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(blogSchema) }}
-      />
-      {children}
-    </>
-  );
+  return <>{children}</>;
 }

@@ -19,7 +19,7 @@ const REVALIDATE_SECONDS = 3600;
 
 const LIST_COLUMNS =
     "id, slug, title, excerpt, category, cover_image_url, reading_time, published_at";
-const DETAIL_COLUMNS = `${LIST_COLUMNS}, content_md`;
+const DETAIL_COLUMNS = `${LIST_COLUMNS}, content_md, updated_at`;
 
 export type BlogPostSummary = {
     id: string;
@@ -34,6 +34,8 @@ export type BlogPostSummary = {
 
 export type BlogPost = BlogPostSummary & {
     content_md: string | null;
+    /** Last edit of the row; used as dateModified */
+    updated_at: string | null;
 };
 
 export type BlogPage = {
