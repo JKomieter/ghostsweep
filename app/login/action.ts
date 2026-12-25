@@ -7,6 +7,7 @@ import { checkLoginRateLimit, clearFailedLoginAttempts, recordFailedLoginAttempt
 import { logLoginSecurityEvent } from '@/utils/security-logging'
 import { headers } from 'next/headers'
 import { isPasswordValid, PASSWORD_REQUIREMENTS_MESSAGE } from '@/utils/password-policy'
+import { signupSourceFromRef } from '@/lib/signup-source'
 
 interface AuthError {
     message: string
@@ -225,7 +226,7 @@ export async function login({ email, password, captchaToken }: { email: string, 
     }
 }
 
-export async function signup({ email, password, captchaToken }: { email: string, password: string, captchaToken?: string | null }) {
+export async function signup({ email, password, captchaToken, ref }: { email: string, password: string, captchaToken?: string | null, ref?: string | null }) {
     try {
         // Validate inputs
         if (!email || !password) {
@@ -278,9 +279,12 @@ export async function signup({ email, password, captchaToken }: { email: string,
 
         const supabase = await createClient()
 
+        // The landing page this sign-up came from, if any (lib/signup-source.ts)
+        const source = signupSourceFromRef(ref)
         const { error } = await supabase.auth.signUp({
             email: email.trim().toLowerCase(),
             password,
+            ...(source ? { options: { data: { signup_source: source } } } : {}),
         })
 
         if (error) {
