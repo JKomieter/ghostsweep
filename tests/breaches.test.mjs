@@ -81,5 +81,24 @@ test("the breaches API total uses every breach, and is unknown when inbox breach
 test("the breaches page doesn't say 'no breaches' when only unmatched breaches exist", async () => {
     const { readFileSync } = await import("node:fs");
     const src = readFileSync(new URL("../app/(protected)/dashboard/_components/breaches_table.tsx", import.meta.url), "utf8");
-    assert.match(src, /inboxBreaches\.length > 0\s*\?\s*"None of your breaches matched an account we found/);
+    assert.match(src, /inboxBreaches\.length > 0\s*\?[^:]*\?\s*"None of your breaches matched an account we found/);
+});
+
+// The shared table holds hundreds of copies of breaches with no website, and each was counted
+test("copies of the same breach count and show once", async () => {
+    const { inboxOnlyBreaches } = await import("../lib/breaches.ts");
+    const row = (id, name) => ({ id: `row-${id}`, email: "me@gmail.com", breach_id: id, breach: { id, name, domain: null, breach_date: "2025-04-11" } });
+    const rows = [row("1", "ComboList"), row("2", "ComboList"), row("3", "ComboList"), row("4", "Logs"), row("5", "Linked")];
+    const shown = inboxOnlyBreaches(rows, new Set(["name:Linked"]), new Set(["me@gmail.com"]), () => false);
+    assert.deepEqual(shown.map((b) => b.breach.name).sort(), ["ComboList", "Logs"]);
+    const links = [{ breach_id: "5", breach: { name: "Linked" } }, { breach_id: "6", breach: { name: "Linked" } }];
+    assert.equal(countBreaches(links), 1);
+    assert.equal(allBreachCount(links, rows.map((r) => ({ breach: r.breach }))), 3);
+});
+
+test("the sign-up address shows without a connected inbox, other old addresses don't", async () => {
+    const { inboxOnlyBreaches } = await import("../lib/breaches.ts");
+    const rows = ["me@x.com", "old@x.com"].map((email, i) => ({ id: `r${i}`, email, breach_id: `b${i}`, breach: { id: `b${i}`, name: `B${i}`, domain: null, breach_date: null } }));
+    const shown = inboxOnlyBreaches(rows, new Set(), new Set(), () => false, "Me@x.com");
+    assert.deepEqual(shown.map((b) => [b.email, b.connected]), [["me@x.com", false]]);
 });

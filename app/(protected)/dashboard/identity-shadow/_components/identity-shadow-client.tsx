@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { Fingerprint, Activity, ShieldAlert, ChevronRight, CircleHelp } from "lucide-react";
@@ -21,6 +21,7 @@ type ShadowData = {
   profiles: ShadowProfile[];
   totalCount: number;
   hiddenCount: number;
+  sensitiveCount: number;
   criticalCount: number;
   securityScore: {
     score: number;
@@ -52,6 +53,7 @@ export default function IdentityShadowClient() {
   const { openPaywall } = usePaywall();
   const [activeScanId, setActiveScanId] = useState<string | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [showSensitive, setShowSensitive] = useState(false);
   const queryClient = useQueryClient();
 
   // Derive scanning state from poll data
@@ -59,13 +61,14 @@ export default function IdentityShadowClient() {
     status !== null && ACTIVE_STATUSES.includes(status);
 
   const { data, isLoading } = useQuery<ShadowData>({
-    queryKey: ["shadow-data"],
+    queryKey: ["shadow-data", showSensitive],
     queryFn: async () => {
-      const res = await fetch("/api/shadow-profiles");
+      const res = await fetch(`/api/shadow-profiles${showSensitive ? "?sensitive=1" : ""}`);
       if (!res.ok) throw new Error("Failed to fetch");
       return res.json();
     },
     staleTime: 30_000,
+    placeholderData: keepPreviousData,
   });
 
   // Poll for the latest scan status
@@ -81,7 +84,7 @@ export default function IdentityShadowClient() {
       if (scan && !isActiveStatus(scan.status) && activeScanId) {
         if (scan.status === "completed") {
           toast.success("Scan complete", {
-            description: `Found ${scan.found_count} shadow profile${scan.found_count !== 1 ? "s" : ""}. Your shadow map has been updated.`,
+            description: "Your list of possible matches is up to date.",
           });
           queryClient.invalidateQueries({ queryKey: ["shadow-data"] });
         } else if (scan.status === "failed") {
@@ -214,6 +217,7 @@ export default function IdentityShadowClient() {
   const totalCount = data?.totalCount ?? 0;
   const hiddenCount = data?.hiddenCount ?? 0;
   const criticalCount = data?.criticalCount ?? 0;
+  const sensitiveCount = data?.sensitiveCount ?? 0;
   const score = data?.securityScore;
 
   const { data: planData } = useQuery<{ current_plan: "free" | "buster" | "pro" }>({
@@ -239,7 +243,7 @@ export default function IdentityShadowClient() {
 
       <PageHeader
         title="Identity Shadow"
-        description="Public profiles and accounts tied to the usernames, emails and phone numbers you use."
+        description="Public profiles that use your usernames. Someone else can have the same username, so check which ones are yours."
         actions={
           <>
             <Button
@@ -314,7 +318,7 @@ export default function IdentityShadowClient() {
         {/* Shadow Map */}
         <div className="min-w-0 space-y-3">
           <SectionLabel>
-            Profiles found · <span className="tabular-nums">{totalCount}</span>
+            Possible matches · <span className="tabular-nums">{totalCount}</span>
           </SectionLabel>
 
           {isLoading ? (
@@ -374,10 +378,10 @@ export default function IdentityShadowClient() {
                 <div className="flex flex-col gap-4 rounded-xl border border-primary/25 bg-card p-5 sm:flex-row sm:items-center sm:justify-between md:col-span-2">
                   <div className="space-y-0.5">
                     <p className="font-medium text-foreground">
-                      +{hiddenCount} more shadow profile{hiddenCount !== 1 ? "s" : ""} hidden
+                      +{hiddenCount} more possible match{hiddenCount !== 1 ? "es" : ""} hidden
                     </p>
                     <p className="text-sm text-foreground/55">
-                      Upgrade to see all discovered accounts and take action.
+                      Upgrade to see every possible match.
                     </p>
                   </div>
                   <UpgradeTrigger
@@ -388,6 +392,19 @@ export default function IdentityShadowClient() {
                   </UpgradeTrigger>
                 </div>
               )}
+            </div>
+          )}
+
+          {sensitiveCount > 0 && (
+            <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5 text-sm sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-foreground/65">
+                {showSensitive
+                  ? "Showing matches on adult and dating sites. A matching username doesn't mean the account is yours."
+                  : `We hid ${sensitiveCount} possible match${sensitiveCount !== 1 ? "es" : ""} on adult or dating sites, which may belong to someone else.`}
+              </p>
+              <Button variant="outline" className="shrink-0 self-start bg-card sm:self-auto" aria-pressed={showSensitive} onClick={() => setShowSensitive((v) => !v)}>
+                {showSensitive ? "Hide them" : "Show sensitive matches"}
+              </Button>
             </div>
           )}
         </div>
@@ -405,7 +422,7 @@ export default function IdentityShadowClient() {
             )}
           </Panel>
 
-          <Panel title="Remediation queue" description="Profiles found in a breach.">
+          <Panel title="Remediation queue" description="Possible matches on sites that had a breach.">
             {isLoading ? (
               <div className="space-y-2">
                 <Skeleton className="h-14 w-full" />

@@ -1,14 +1,16 @@
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
+import { confirmedEmail, recordSignupCheck } from "@/lib/signup-breach-check";
 import { Redis } from "@upstash/redis";
 import { NextResponse } from "next/server";
 
 // "Delete All Scanned Data" (Settings). What it removes and keeps is listed in lib/scanned-data.ts and
 // shown to the user before they confirm.
 //   1. Database: public.delete_scanned_data, one transaction (all or nothing)
+//      then the breaches listed for their addresses, and a note not to re-check the sign-up address
 //   2. Storage: the Privacy Report files, reports/{userId}/…
 //   3. Redis: the cached email analysis kept to speed up rescans (it holds gift card codes)
-// If 2 or 3 fail after 1 succeeded, the response says what's left instead of claiming success.
+// If a later step fails after the transaction succeeded, the response says what's left instead of claiming success.
 
 const REPORTS_BUCKET = "reports";
 
@@ -35,6 +37,15 @@ async function deleteAnalysisCache(userId: string): Promise<void> {
     }
 }
 
+/** The breaches HIBP lists for the user's addresses. The dashboard won't look them up again unless asked. */
+async function deleteAddressBreaches(userId: string, signupEmail: string | null): Promise<void> {
+    const admin = createAdminClient();
+    if (signupEmail) await recordSignupCheck(admin, userId, { email: signupEmail, status: "cleared", at: new Date().toISOString() });
+    const table = admin.from("email_breaches");
+    const { error } = await table.delete().eq("user_id", userId);
+    if (error) throw error;
+}
+
 export async function POST() {
     const supabase = await createClient();
     const {
@@ -54,7 +65,15 @@ export async function POST() {
     }
 
     const leftOver: string[] = [];
-    const [reports, cache] = await Promise.allSettled([deleteReportFiles(user.id), deleteAnalysisCache(user.id)]);
+    const [reports, cache, breaches] = await Promise.allSettled([
+        deleteReportFiles(user.id),
+        deleteAnalysisCache(user.id),
+        deleteAddressBreaches(user.id, confirmedEmail(user)),
+    ]);
+    if (breaches.status === "rejected") {
+        console.error("Error deleting address breaches:", breaches.reason);
+        leftOver.push("the breaches listed for your email addresses");
+    }
     if (reports.status === "rejected") {
         console.error("Error deleting Privacy Report files:", reports.reason);
         leftOver.push("your downloadable Privacy Report");
@@ -66,7 +85,7 @@ export async function POST() {
 
     if (leftOver.length > 0) {
         return NextResponse.json(
-            { success: false, deleted: counts, error: `Your scanned data was deleted, but we couldn't remove ${leftOver.join(" and ")}. Try again to finish.` },
+            { success: false, deleted: counts, error: `Your scanned data was deleted, but we couldn't remove ${leftOver.join(", or ")}. Try again to finish.` },
             { status: 500 },
         );
     }

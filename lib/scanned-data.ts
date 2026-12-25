@@ -23,6 +23,7 @@ export const SCANNED_TABLES = [
 /** What the user loses, in plain English (shown before they confirm) */
 export const DELETED_ITEMS = [
     "Every account, newsletter and sender we found in your inbox, and their breach matches",
+    "The known breaches listed for your email addresses",
     "Gift cards, credits, refunds, coupons and subscriptions we found (including codes and PINs)",
     "Your deletion requests and their status, because they belong to the accounts above",
     "Scan history, your Privacy Score, monthly Ghost Reports and notifications",

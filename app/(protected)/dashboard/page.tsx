@@ -8,6 +8,7 @@ import NextStepPlan from "./_components/next_step_plan";
 import ShareResultsCard from "./_components/share_results_card";
 import ReferralShareCta from "./_components/referral_share_cta";
 import TeaserHandoffBanner from "./_components/teaser_handoff_banner";
+import SignupExposureCard from "./_components/signup_exposure_card";
 import { PageShell } from "@/components/app/surface";
 
 // The plan comes before any offer: show people what to do next, then (one at a time) what an
@@ -17,6 +18,7 @@ export default function DashboardPage() {
         <PageShell>
             <DashboardPageTitle />
             <TeaserHandoffBanner />
+            <SignupExposureCard />
             <SummaryCards />
             <NextStepPlan />
             <FreemiumUpgradeTeaser />

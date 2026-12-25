@@ -50,11 +50,12 @@ export default function ShadowCard({
 
   const rows: { label: string; value: React.ReactNode }[] = [
     { label: "Site", value: profile.site_name },
+    { label: "Match", value: "Same username" },
     { label: "Discovered", value: discoveredDate },
     { label: "Status", value: <Pill tone={statusTone} className="capitalize">{profile.status}</Pill> },
   ];
   if (profile.has_breach) {
-    rows.push({ label: "Breach", value: <span className="text-red-600 dark:text-red-400">Compromised</span> });
+    rows.push({ label: "Breach", value: <span className="text-red-600 dark:text-red-400">This site had one</span> });
   }
 
   const iconButton = "h-8 w-8 shrink-0 bg-card p-0 text-foreground/55 hover:text-foreground";
@@ -115,8 +116,8 @@ export default function ShadowCard({
               size="sm"
               onClick={() => onStatusChange(profile.id, "ignored")}
               className={iconButton}
-              title="Ignore"
-              aria-label="Ignore"
+              title="Not me"
+              aria-label="Not me"
             >
               <EyeOff className="h-3.5 w-3.5" />
             </Button>

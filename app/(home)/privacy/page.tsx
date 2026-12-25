@@ -97,7 +97,7 @@ export default function PrivacyPolicyPage() {
                         control.
                     </p>
                     <p className="text-xs text-foreground/50 mt-4">
-                        Last updated: Dec 13, 2025
+                        Last updated: Dec 25, 2026
                     </p>
                 </header>
 
@@ -174,6 +174,15 @@ export default function PrivacyPolicyPage() {
                                     When you create an account, we collect your email
                                     address and authentication details through Supabase
                                     Auth.
+                                </p>
+                                <p className="mt-2">
+                                    Once you confirm your email address, we look it up in
+                                    Have I Been Pwned&apos;s list of known data breaches and
+                                    save which breaches it&apos;s in. We also search public
+                                    websites for profiles that use the part of your address
+                                    before the @, your name written as a username, or other
+                                    usernames you add. You can delete these results in
+                                    Settings.
                                 </p>
                             </div>
 
@@ -409,6 +418,14 @@ export default function PrivacyPolicyPage() {
                         <ul className="list-disc pl-5 space-y-1.5">
                             <li>
                                 Infrastructure providers (database, hosting, serverless).
+                            </li>
+                            <li>
+                                Have I Been Pwned, which receives the email addresses we
+                                check for breaches.
+                            </li>
+                            <li>
+                                Public websites, which see the usernames we search for,
+                                but not who we&apos;re searching for.
                             </li>
                             <li>Payment processors (Stripe) for billing.</li>
                             <li>

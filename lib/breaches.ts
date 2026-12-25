@@ -75,9 +75,28 @@ export function ownedBreachLinks<T extends { service_id: string }>(links: T[], o
     return links.filter((l) => ownedServiceIds.has(l.service_id));
 }
 
+type BreachRef = { breach_id: string; breach?: { name?: string | null } | null };
+
+/**
+ * What makes two rows the same breach: HIBP's unique name. The shared breaches table holds several
+ * copies of breaches that have no website, so the row id would count one breach many times.
+ */
+export function breachKey(row: BreachRef): string {
+    return row.breach?.name ? `name:${row.breach.name}` : `id:${row.breach_id}`;
+}
+
 /** Distinct breaches among the links (one breach can affect several of the user's accounts). */
-export function countBreaches(links: { breach_id: string }[]): number {
-    return new Set(links.map((l) => l.breach_id)).size;
+export function countBreaches(links: BreachRef[]): number {
+    return new Set(links.map(breachKey)).size;
+}
+
+/** One link per breach and account: later copies of the same breach are left out. */
+function withoutCopies<T extends BreachRef & { service_id: string }>(links: T[]): T[] {
+    const seen = new Set<string>();
+    return links.filter((l) => {
+        const key = `${breachKey(l)}|${l.service_id}`;
+        return seen.has(key) ? false : (seen.add(key), true);
+    });
 }
 
 /**
@@ -85,10 +104,10 @@ export function countBreaches(links: { breach_id: string }[]): number {
  * accounts plus those with no account found (inbox breaches). The same set the Breaches page lists,
  * so the count matches HIBP for each address (minus domains the user hid).
  */
-export function allBreachCount(links: { breach_id: string }[], inboxBreaches: { breach: { id: string } | null }[]): number {
-    const ids = new Set(links.map((l) => l.breach_id));
-    for (const ib of inboxBreaches) if (ib.breach?.id) ids.add(ib.breach.id);
-    return ids.size;
+export function allBreachCount(links: BreachRef[], inboxBreaches: { breach: { id: string; name?: string | null } | null }[]): number {
+    const keys = new Set(links.map(breachKey));
+    for (const ib of inboxBreaches) if (ib.breach?.id) keys.add(breachKey({ breach_id: ib.breach.id, breach: ib.breach }));
+    return keys.size;
 }
 
 /** Service ids of every breached account, for flags and risk. */
@@ -114,8 +133,11 @@ async function fetchAll<T>(page: (from: number, to: number) => PromiseLike<{ dat
     }
 }
 
-/** Throws on any database error: callers must show an error, never 0. */
-export async function loadUserBreaches(supabase: SupabaseClient, userId: string): Promise<UserBreaches> {
+/**
+ * Throws on any database error: callers must show an error, never 0.
+ * `signup` is the check of the sign-up address (lib/signup-breach-check), when no connected inbox covers it.
+ */
+export async function loadUserBreaches(supabase: SupabaseClient, userId: string, signup: InboxCheck | null = null): Promise<UserBreaches> {
     const [links, owned, gmail, outlook] = await Promise.all([
         fetchAll<BreachLink>((from, to) =>
             supabase
@@ -139,16 +161,17 @@ export async function loadUserBreaches(supabase: SupabaseClient, userId: string)
     if (outlook.error) throw outlook.error;
 
     const ownedIds = new Set(owned.filter((s) => s.status !== "deleted").map((s) => s.service_id));
-    const mine = ownedBreachLinks(links, ownedIds).map((l) => ({
+    const mine = withoutCopies(ownedBreachLinks(links, ownedIds).map((l) => ({
         ...l,
         breach: Array.isArray(l.breach) ? l.breach[0] ?? null : l.breach,
         service: Array.isArray(l.service) ? l.service[0] ?? null : l.service,
-    }));
+    })));
 
     const inboxes: InboxCheck[] = [
         ...(gmail.data ?? []).map((g) => ({ email: g.gmail_address, last_breach_check_at: g.last_breach_check_at, breach_check_error: g.breach_check_error, breach_check_failed_at: g.breach_check_failed_at })),
         ...(outlook.data ?? []).map((o) => ({ email: o.outlook_address, last_breach_check_at: o.last_breach_check_at, breach_check_error: o.breach_check_error, breach_check_failed_at: o.breach_check_failed_at })),
     ];
+    if (signup && !inboxes.some((i) => i.email?.toLowerCase() === signup.email?.toLowerCase())) inboxes.push(signup);
 
     return { links: mine, count: countBreaches(mine), check: breachCheckStatus(inboxes) };
 }
@@ -167,6 +190,8 @@ export function breachCountLabel(count: number | null, check: BreachCheckStatus)
 export interface InboxBreach {
     id: string;
     email: string;
+    /** False for the sign-up address when that inbox isn't connected, so we can't look for the account */
+    connected: boolean;
     breach: BreachLink["breach"];
 }
 
@@ -175,24 +200,30 @@ type EmailBreachRow = { id: string; email: string; breach_id: string; breach: Br
 /**
  * Breaches HIBP lists for the user's connected addresses that aren't already shown against one of
  * their accounts: "Your email was in the X breach. We didn't find this account in your inbox."
- * Leaves out addresses no longer connected and domains the user hid (lib/excluded-domains).
+ * Also covers the user's confirmed sign-up address, connected or not.
+ * Leaves out other addresses no longer connected and domains the user hid (lib/excluded-domains).
  */
 export function inboxOnlyBreaches(
     rows: EmailBreachRow[],
-    linkedBreachIds: Set<string>,
+    /** breachKey of every breach already shown against an account */
+    linkedBreaches: Set<string>,
     connectedEmails: Set<string>,
     isHidden: (domain: string | null | undefined) => boolean,
+    signupEmail: string | null = null,
 ): InboxBreach[] {
     const out: InboxBreach[] = [];
     const seen = new Set<string>();
     for (const r of rows) {
         const breach = Array.isArray(r.breach) ? r.breach[0] ?? null : r.breach;
         const email = r.email.toLowerCase();
-        if (!breach || linkedBreachIds.has(r.breach_id) || !connectedEmails.has(email) || isHidden(breach.domain)) continue;
-        const key = `${email}:${r.breach_id}`;
+        const connected = connectedEmails.has(email);
+        if (!connected && email !== signupEmail?.toLowerCase()) continue;
+        const id = breachKey({ breach_id: r.breach_id, breach });
+        if (!breach || linkedBreaches.has(id) || isHidden(breach.domain)) continue;
+        const key = `${email}:${id}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        out.push({ id: r.id, email, breach });
+        out.push({ id: r.id, email, connected, breach });
     }
     return out.sort((a, b) => (b.breach?.breach_date ?? "").localeCompare(a.breach?.breach_date ?? ""));
 }
@@ -203,6 +234,7 @@ export async function loadInboxBreaches(
     userId: string,
     linked: UserBreaches,
     isHidden: (domain: string | null | undefined) => boolean,
+    signupEmail: string | null = null,
 ): Promise<InboxBreach[]> {
     const rows = await fetchAll<EmailBreachRow>((from, to) =>
         supabase
@@ -222,5 +254,5 @@ export async function loadInboxBreaches(
         ...(gmail.data ?? []).map((g: { gmail_address: string }) => g.gmail_address.toLowerCase()),
         ...(outlook.data ?? []).map((o: { outlook_address: string }) => o.outlook_address.toLowerCase()),
     ]);
-    return inboxOnlyBreaches(rows, new Set(linked.links.map((l) => l.breach_id)), connected, isHidden);
+    return inboxOnlyBreaches(rows, new Set(linked.links.map(breachKey)), connected, isHidden, signupEmail);
 }

@@ -2,6 +2,7 @@ import { createClient } from "@/utils/supabase/server";
 import { loadPrivacyScore } from "@/lib/privacy-score";
 import { isPaidPlan, FREE_SHADOW_PROFILE_PREVIEW } from "@/lib/plans";
 import { getUserPlan, resolvePlan } from "@/lib/entitlements";
+import { isSensitiveProfile } from "@/lib/sensitive-sites";
 import { pickPreviewIds, upgradeRequired } from "@/lib/free-preview";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -102,7 +103,7 @@ export async function DELETE(req: NextRequest) {
   }
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     const supabase = await createClient();
     const {
@@ -174,10 +175,16 @@ export async function GET() {
       (breachLinks ?? []).map((b) => b.shadow_profile_id)
     );
 
-    const enrichedProfiles = (profiles ?? []).map((p) => ({
+    const allProfiles = (profiles ?? []).map((p) => ({
       ...p,
       has_breach: breachedProfileIds.has(p.id),
+      is_sensitive: isSensitiveProfile(p.profile_url),
     }));
+    // Adult and dating matches stay out of the list and every count until the user asks for them.
+    // They aren't part of the free preview or the upgrade offer.
+    const enrichedProfiles = allProfiles.filter((p) => !p.is_sensitive);
+    const sensitiveProfiles = allProfiles.filter((p) => p.is_sensitive);
+    const showSensitive = new URL(req.url).searchParams.get("sensitive") === "1";
 
     const criticalCount = enrichedProfiles.filter(
       (p) => p.has_breach || p.risk_level >= 4
@@ -201,7 +208,8 @@ export async function GET() {
       : Math.max(0, enrichedProfiles.length - FREE_SHADOW_PROFILE_PREVIEW);
 
     return NextResponse.json({
-      profiles: visibleProfiles,
+      profiles: showSensitive ? [...visibleProfiles, ...sensitiveProfiles] : visibleProfiles,
+      sensitiveCount: sensitiveProfiles.length,
       totalCount: enrichedProfiles.length,
       hiddenCount,
       criticalCount,
