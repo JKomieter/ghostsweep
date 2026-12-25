@@ -2,6 +2,7 @@
 
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { connectInboxUrl } from "@/lib/connect-inbox";
 import AccountSelect from "./account_select";
 import { Loader2, Clock, RefreshCw } from "lucide-react";
 import { GmailLogo, OutLookLogo } from "@/svgs";
@@ -248,13 +249,13 @@ export default function SweepDialog({
                   <div>
                     <p className="text-xs font-medium text-cyan-700 dark:text-cyan-300 mb-2">Connect more accounts:</p>
                     <div className="flex flex-wrap gap-2">
-                      <a href="/api/google/oauth/start" onClick={onStartConnectAction}>
+                      <a href={connectInboxUrl("gmail")} onClick={onStartConnectAction}>
                         <Button size="sm" variant="outline" disabled={isConnecting} className="inline-flex items-center gap-1.5 border-foreground/20 text-xs">
                           <GmailLogo className="h-3.5 w-3.5" />
                           {isConnecting ? "Connecting..." : "Add Gmail"}
                         </Button>
                       </a>
-                      <a href="/api/microsoft/oauth" onClick={onStartConnectAction}>
+                      <a href={connectInboxUrl("outlook")} onClick={onStartConnectAction}>
                         <Button size="sm" variant="outline" disabled={isConnecting} className="inline-flex items-center gap-1.5 border-foreground/20 text-xs">
                           <OutLookLogo className="h-3.5 w-3.5" />
                           {isConnecting ? "Connecting..." : "Add Outlook"}
@@ -272,7 +273,7 @@ export default function SweepDialog({
                       </p>
                       <div className="flex flex-wrap gap-2">
                         {gmailAccounts.map(acc => (
-                          <a key={acc.id} href="/api/google/oauth/start" onClick={onStartConnectAction}>
+                          <a key={acc.id} href={connectInboxUrl("gmail")} onClick={onStartConnectAction}>
                             <Button size="sm" variant="ghost" disabled={isConnecting} className="h-7 text-[10px] text-foreground/60 hover:text-foreground hover:bg-foreground/10 gap-1">
                               <RefreshCw className="h-3 w-3" />
                               {acc.gmail_address.split('@')[0]}@...
@@ -280,7 +281,7 @@ export default function SweepDialog({
                           </a>
                         ))}
                         {microsoftAccounts.map(acc => (
-                          <a key={acc.id} href="/api/microsoft/oauth" onClick={onStartConnectAction}>
+                          <a key={acc.id} href={connectInboxUrl("outlook")} onClick={onStartConnectAction}>
                             <Button size="sm" variant="ghost" disabled={isConnecting} className="h-7 text-[10px] text-foreground/60 hover:text-foreground hover:bg-foreground/10 gap-1">
                               <RefreshCw className="h-3 w-3" />
                               {acc.outlook_address.split('@')[0]}@...
@@ -316,7 +317,7 @@ export default function SweepDialog({
                 </div>
               ) : (
                 <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
-                  <a href="/api/google/oauth/start" onClick={onStartConnectAction}>
+                  <a href={connectInboxUrl("gmail")} onClick={onStartConnectAction}>
                     <Button size="sm" disabled={isConnecting} className="w-full sm:w-auto min-w-[130px] bg-red-600 hover:bg-red-700 text-white inline-flex items-center gap-1.5">
                       {isConnecting ? (
                         <>
@@ -331,7 +332,7 @@ export default function SweepDialog({
                       )}
                     </Button>
                   </a>
-                  <a href="/api/microsoft/oauth" onClick={onStartConnectAction}>
+                  <a href={connectInboxUrl("outlook")} onClick={onStartConnectAction}>
                     <Button size="sm" disabled={isConnecting} className="w-full sm:w-auto min-w-[130px] bg-primary hover:bg-primary/90 text-primary-foreground inline-flex items-center gap-1.5">
                       {isConnecting ? (
                         <>

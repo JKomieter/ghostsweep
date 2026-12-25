@@ -9,6 +9,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { connectInboxUrl } from "@/lib/connect-inbox";
 import { Badge } from "@/components/ui/badge";
 import {
     AlertDialog,
@@ -224,7 +225,7 @@ export default function ConnectEmailModal({
                         {/* Actions */}
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                             <div className="flex flex-wrap gap-2">
-                                <a href="/api/google/oauth/start">
+                                <a href={connectInboxUrl("gmail")}>
                                     <Button
                                         size="sm"
                                         disabled={loading || removing}
@@ -235,7 +236,7 @@ export default function ConnectEmailModal({
                                     </Button>
                                 </a>
 
-                                <a href="/api/microsoft/oauth">
+                                <a href={connectInboxUrl("outlook")}>
                                     <Button
                                         size="sm"
                                         disabled={loading || removing}

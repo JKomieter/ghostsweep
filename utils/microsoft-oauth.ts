@@ -30,6 +30,14 @@ export function grantsMailSend(scope: string | null | undefined): boolean {
     return (scope ?? "").split(/\s+/).some((s) => /(^|\/)Mail\.Send$/i.test(s));
 }
 
+/**
+ * Whether the token response lets us read the inbox (Mail.Read, or Mail.ReadWrite which includes it).
+ * No scope at all means everything asked for was granted (RFC 6749, 5.1).
+ */
+export function grantsMailRead(scope: string | null | undefined): boolean {
+    return !scope || scope.split(/\s+/).some((s) => /(^|\/)Mail\.Read(Write)?$/i.test(s));
+}
+
 /** A same-site path to come back to after the send flow. Anything else falls back to the dashboard. */
 export function safeReturnTo(path: string | null | undefined): string {
     if (!path || !path.startsWith("/") || path.startsWith("//") || path.includes("\\") || /[\r\n]/.test(path)) return "/dashboard";

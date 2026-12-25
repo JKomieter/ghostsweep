@@ -1,6 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button";
+import { connectInboxUrl } from "@/lib/connect-inbox";
 import { logout } from "@/utils/client-logout";
 import { Logo } from "@/svgs";
 import { useQuery } from "@tanstack/react-query";
@@ -187,13 +188,13 @@ export default function Header() {
                                 <DropdownMenuContent align="end" className="w-48">
                                     <DropdownMenuLabel className="text-xs text-muted-foreground">Connect Email Account</DropdownMenuLabel>
                                     <DropdownMenuSeparator />
-                                    <a href="/api/google/oauth/start">
+                                    <a href={connectInboxUrl("gmail")}>
                                         <DropdownMenuItem className="cursor-pointer">
                                             <GmailLogo className="mr-2 h-4 w-4" />
                                             Add Gmail
                                         </DropdownMenuItem>
                                     </a>
-                                    <a href="/api/microsoft/oauth">
+                                    <a href={connectInboxUrl("outlook")}>
                                         <DropdownMenuItem className="cursor-pointer">
                                             <OutLookLogo className="mr-2 h-4 w-4" />
                                             Add Outlook

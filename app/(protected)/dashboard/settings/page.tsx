@@ -8,6 +8,7 @@ import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { connectInboxUrl } from "@/lib/connect-inbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import Input from "@/components/ui/input";
 import {
@@ -345,7 +346,7 @@ export default function SettingsPage() {
                             aria-label={`Reconnect ${address}`}
                             title="Reconnect"
                             onClick={() =>
-                                (window.location.href = type === "gmail" ? "/api/google/oauth/start" : "/api/microsoft/authorize")
+                                (window.location.href = connectInboxUrl(type === "gmail" ? "gmail" : "outlook"))
                             }
                         >
                             <RefreshCw className="h-4 w-4" />

@@ -8,6 +8,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { connectInboxUrl } from "@/lib/connect-inbox";
 import { ShieldCheck, Eye, ChevronRight, Loader2 } from "lucide-react";
 import { useState } from "react";
 
@@ -45,12 +46,12 @@ export default function ConnectAccountModal({
 
     const handleConnectGoogle = () => {
         setConnecting("google");
-        window.location.href = "/api/google/oauth/start";
+        window.location.href = connectInboxUrl("gmail");
     };
 
     const handleConnectMicrosoft = () => {
         setConnecting("microsoft");
-        window.location.href = "/api/microsoft/oauth";
+        window.location.href = connectInboxUrl("outlook");
     };
 
     const providers = [

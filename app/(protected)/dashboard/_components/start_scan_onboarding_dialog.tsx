@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { connectInboxUrl } from "@/lib/connect-inbox";
 import { Spinner } from "@/components/ui/spinner";
 import { Shield } from "lucide-react";
 import { GmailLogo, OutLookLogo } from "@/svgs";
@@ -39,8 +40,10 @@ export default function StartScanOnboardingDialog() {
     });
 
     // Don't interrupt checkout (new users who picked a paid plan land straight on billing)
-    const onBilling = usePathname().startsWith("/dashboard/billing");
-    const shouldShow = Boolean(data?.shouldShowPopup) && !dismissed && !onBilling;
+    // or someone already on the connect page
+    const pathname = usePathname();
+    const busy = pathname.startsWith("/dashboard/billing") || pathname.startsWith("/dashboard/connect");
+    const shouldShow = Boolean(data?.shouldShowPopup) && !dismissed && !busy;
 
     // 2) Open 2s after we know we should show
     React.useEffect(() => {
@@ -84,7 +87,7 @@ export default function StartScanOnboardingDialog() {
                 <div className="space-y-4">
                     <ol className="rounded-lg border border-foreground/10 bg-foreground/5 p-4 space-y-3 text-sm">
                         {[
-                            { title: "Connect Gmail or Outlook", text: "Sign in on Google's or Microsoft's own permission screen and allow access." },
+                            { title: "Connect Gmail or Outlook", text: "Sign in on Google's or Microsoft's own permission screen and allow GhostSweep to read your email." },
                             { title: "Start your scan", text: "You'll come straight back here with your inbox selected. One click starts it." },
                             { title: "See what has your data", text: "Forgotten accounts, breaches and hidden value, ranked by risk." },
                         ].map((step, i) => (
@@ -107,13 +110,13 @@ export default function StartScanOnboardingDialog() {
 
                     {/* Actions */}
                     <div className="flex flex-col gap-2">
-                        <a href="/api/google/oauth/start" onClick={() => setIsConnecting(true)}>
+                        <a href={connectInboxUrl("gmail")} onClick={() => setIsConnecting(true)}>
                             <Button disabled={isConnecting} className="bg-foreground text-background hover:bg-foreground/90 w-full gap-2">
                                 {isConnecting ? <Spinner /> : <GmailLogo className="h-4 w-4" />}
                                 Connect Gmail
                             </Button>
                         </a>
-                        <a href="/api/microsoft/oauth" onClick={() => setIsConnecting(true)}>
+                        <a href={connectInboxUrl("outlook")} onClick={() => setIsConnecting(true)}>
                             <Button disabled={isConnecting} variant="outline" className="w-full gap-2 border-foreground/15">
                                 <OutLookLogo className="h-4 w-4" />
                                 Connect Outlook

@@ -5,8 +5,9 @@ import { type NextRequest, NextResponse } from "next/server";
 import { clearOAuthStateCookie, oauthStateMatches } from "@/utils/oauth-state";
 import { safeError } from "@/utils/safe-error";
 import { isFirstInboxConnection } from "@/utils/first-inbox";
-import { GMAIL_SEND_COOKIE, grantsGmailSend } from "@/utils/google-oauth";
+import { GMAIL_SEND_COOKIE, grantsGmailRead, grantsGmailSend } from "@/utils/google-oauth";
 import { safeReturnTo } from "@/utils/microsoft-oauth";
+import { connectInboxUrl } from "@/lib/connect-inbox";
 
 // The state cookies are single-use: cleared on every response, whatever the outcome
 export async function GET(request: NextRequest) {
@@ -70,11 +71,7 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
         return sendFlowRedirect(request, sendFlow.returnTo, "denied");
     }
     if (searchParams.get("error") || !code) {
-        const url = request.nextUrl.clone()
-        url.pathname = '/dashboard'
-        url.search = ''
-        url.searchParams.set('google_oauth_error', 'denied');
-        return NextResponse.redirect(url)
+        return NextResponse.redirect(new URL(connectInboxUrl("gmail", "denied"), request.nextUrl.origin));
     }
 
     try {
@@ -113,6 +110,12 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
             .select("user_id, refresh_token_encrypted")
             .eq("gmail_address", userInfo.email!)
             .single();
+
+        // Signed in but didn't allow reading: every scan would fail, so don't save it (or replace a token that
+        // works). Show them which permission to allow instead. The send flow reports its own result below.
+        if (!grantsGmailRead(tokens.scope) && !(sendFlow && existingAccount)) {
+            return NextResponse.redirect(new URL(connectInboxUrl("gmail", "missing"), request.nextUrl.origin));
+        }
 
         let error = null;
         let isFirstInbox = false;

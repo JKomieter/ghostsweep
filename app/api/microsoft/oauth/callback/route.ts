@@ -1,8 +1,9 @@
 import { createClient } from '@/utils/supabase/server';
 import { clearOAuthStateCookie, oauthStateMatches } from "@/utils/oauth-state";
-import { MICROSOFT_SEND_COOKIE, grantsMailSend, microsoftRedirectUri, safeReturnTo } from "@/utils/microsoft-oauth";
+import { MICROSOFT_SEND_COOKIE, grantsMailRead, grantsMailSend, microsoftRedirectUri, safeReturnTo } from "@/utils/microsoft-oauth";
 import { encryptToken } from '@/utils/token_crypto';
 import { isFirstInboxConnection } from '@/utils/first-inbox';
+import { connectInboxUrl } from '@/lib/connect-inbox';
 import { NextRequest, NextResponse } from 'next/server';
 
 const MICROSOFT_TOKEN_URL = 'https://login.microsoftonline.com/common/oauth2/v2.0/token';
@@ -67,11 +68,7 @@ async function handleCallback(req: NextRequest): Promise<NextResponse> {
     if (error) {
         console.error('OAuth error:', error);
         if (sendFlow) return sendFlowRedirect(req, sendFlow.returnTo, "denied");
-        const url = req.nextUrl.clone();
-        url.pathname = '/dashboard';
-        url.search = '';
-        url.searchParams.set('microsoft_oauth_error', 'denied');
-        return NextResponse.redirect(url);
+        return NextResponse.redirect(new URL(connectInboxUrl('outlook', 'denied'), req.nextUrl.origin));
     }
 
     if (!code) {
@@ -142,6 +139,12 @@ async function handleCallback(req: NextRequest): Promise<NextResponse> {
             .select('user_id')
             .eq('outlook_address', email)
             .single();
+
+        // Signed in but didn't allow reading: every scan would fail, so don't save it (or replace a token that
+        // works). Show them which permission to allow instead. The send flow reports its own result below.
+        if (!grantsMailRead(tokens.scope) && !(sendFlow && existingAccount)) {
+            return NextResponse.redirect(new URL(connectInboxUrl('outlook', 'missing'), req.nextUrl.origin));
+        }
 
         let error = null;
         let isFirstInbox = false;
