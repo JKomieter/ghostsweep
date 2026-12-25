@@ -3,8 +3,8 @@
  * them, edit this list. A slug that isn't published is skipped and the newest post takes its place.
  */
 export const FEATURED_POST_SLUGS = [
+    "how-to-find-all-accounts-linked-to-your-email",
     "forgotten-online-store-account-credit-card",
-    "how-to-check-if-your-email-was-in-a-data-breach",
     "find-unused-gift-cards-forgotten-subscriptions-inbox",
 ];
 
