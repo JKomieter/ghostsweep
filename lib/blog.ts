@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { createServerClient } from "@supabase/ssr";
+import { FEATURED_POST_SLUGS, pickFeatured } from "@/lib/featured-posts";
 
 /**
  * Blog data access.
@@ -87,23 +88,22 @@ export const getBlogPage = unstable_cache(
     { revalidate: REVALIDATE_SECONDS, tags: [BLOG_CACHE_TAG] }
 );
 
-/** The N most recent published posts (used on the homepage). */
-export const getLatestPosts = unstable_cache(
+/** The homepage's posts: the hand-picked ones, topped up with the newest if any aren't published. */
+export const getFeaturedPosts = unstable_cache(
     async (limit: number = 3): Promise<BlogPostSummary[]> => {
-        const { data, error } = await publicClient()
-            .from("blog_posts")
-            .select(LIST_COLUMNS)
-            .eq("status", "published")
-            .order("published_at", { ascending: false })
-            .limit(limit);
+        const published = () => publicClient().from("blog_posts").select(LIST_COLUMNS).eq("status", "published");
+        const [featured, latest] = await Promise.all([
+            published().in("slug", FEATURED_POST_SLUGS),
+            // Enough to fill every card even when the newest posts are featured ones
+            published().order("published_at", { ascending: false }).limit(limit + FEATURED_POST_SLUGS.length),
+        ]);
 
-        if (error) {
-            console.error("[blog] Failed to fetch latest posts:", error);
-            return [];
-        }
-        return (data ?? []) as BlogPostSummary[];
+        const error = featured.error ?? latest.error;
+        if (error) console.error("[blog] Failed to fetch featured posts:", error);
+        return pickFeatured((featured.data ?? []) as BlogPostSummary[], (latest.data ?? []) as BlogPostSummary[], limit);
     },
-    ["blog-latest"],
+    // The list is part of the key, so editing it shows straight after a deploy
+    ["blog-featured", ...FEATURED_POST_SLUGS],
     { revalidate: REVALIDATE_SECONDS, tags: [BLOG_CACHE_TAG] }
 );
 
