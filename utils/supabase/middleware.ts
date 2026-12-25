@@ -31,6 +31,7 @@ const publicRoutes = [
     "/api/teaser-scan",
     "/api/scan/teaser",
     "/api/marketing/stats",
+    "/api/blog_views", // adds one to an article's view total
     "/api/cron", // authenticated by CRON_SECRET, not a user session
     "/share", // public results card that friends open
     "/api/og",

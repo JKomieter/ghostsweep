@@ -23,7 +23,7 @@ test("the API stays closed unless listed as public", () => {
     for (const p of ["/api/dashboard/accounts", "/api/microsoft/oauth", "/api/marketing/live-feed", "/api/stripe/checkout_sessions", "/api/unknown"]) {
         assert.equal(requiresLogin(p), true, p);
     }
-    for (const p of ["/api/auth/callback", "/api/auth/confirm", "/api/webhooks/stripe", "/api/marketing/stats", "/api/og", "/api/unsubscribe/one-click"]) {
+    for (const p of ["/api/auth/callback", "/api/auth/confirm", "/api/webhooks/stripe", "/api/marketing/stats", "/api/blog_views", "/api/og", "/api/unsubscribe/one-click"]) {
         assert.equal(requiresLogin(p), false, p);
     }
 });
