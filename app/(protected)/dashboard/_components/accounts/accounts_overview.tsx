@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import type { ScoreFactor } from "@/lib/risk-score";
+import { scoreLevel, type ScoreFactor } from "@/lib/risk-score";
 import { breachCountLabel, type BreachCheckStatus } from "@/lib/breaches";
 
 export type OverviewFilter = "all" | "breached" | "unused" | "deleted";
 
 interface AccountsOverviewProps {
-    /** null when it couldn't be worked out (breaches didn't load): shown as "—", never a made-up number */
+    /** null when it couldn't be worked out (breaches didn't load) or there are no accounts to score: shown as "—", never a made-up number */
     privacyScore: number | null;
     factors?: ScoreFactor[] | null;
     totalCount: number;
@@ -23,9 +23,10 @@ interface AccountsOverviewProps {
 
 function scoreTone(score: number | null) {
     if (score === null) return { text: "text-foreground/45", stroke: "stroke-foreground/20", word: "Unavailable" };
-    if (score < 50) return { text: "text-red-600 dark:text-red-400", stroke: "stroke-red-500", word: "At risk" };
-    if (score < 75) return { text: "text-amber-700 dark:text-amber-400", stroke: "stroke-amber-500", word: "Fair" };
-    return { text: "text-primary", stroke: "stroke-primary", word: "Good" };
+    const word = scoreLevel(score);
+    if (word === "At risk") return { text: "text-red-600 dark:text-red-400", stroke: "stroke-red-500", word };
+    if (word === "Fair") return { text: "text-amber-700 dark:text-amber-400", stroke: "stroke-amber-500", word };
+    return { text: "text-primary", stroke: "stroke-primary", word };
 }
 
 /** Thin ring that fills to the score. */
@@ -77,6 +78,7 @@ export default function AccountsOverview({
 }: AccountsOverviewProps) {
     const [open, setOpen] = useState(false);
     const tone = scoreTone(privacyScore);
+    const nothingToScore = privacyScore === null && totalCount + deletedCount === 0;
     // Never show 0 for a check that failed or never ran
     const breached =
         breachedCount === null ? "—" : breachCheck ? breachCountLabel(breachedCount, breachCheck) : breachedCount;
@@ -96,9 +98,11 @@ export default function AccountsOverview({
                     <ScoreRing score={privacyScore} />
                     <div className="min-w-0 space-y-2">
                         <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Privacy Score</p>
-                        <p className={`text-xl font-semibold tracking-tight ${tone.text}`}>{tone.word}</p>
+                        <p className={`text-xl font-semibold tracking-tight ${tone.text}`}>{nothingToScore ? "No score yet" : tone.word}</p>
                         <p className="text-sm leading-relaxed text-foreground/60">
-                            {privacyScore === null
+                            {nothingToScore
+                                ? "Connect an inbox or add accounts to get your score."
+                                : privacyScore === null
                                 ? "We couldn't work out your score right now."
                                 : "Goes up as you delete accounts you don't use, starting with breached ones."}
                         </p>

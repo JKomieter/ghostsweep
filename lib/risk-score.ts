@@ -243,6 +243,11 @@ export function privacyScore(accounts: ScoredAccount[]): PrivacyScore {
     return { score, factors };
 }
 
+/** What a score means, the same words and cut-offs on every screen, in the PDF report and in emails */
+export function scoreLevel(score: number): "At risk" | "Fair" | "Good" {
+    return score < 50 ? "At risk" : score < 75 ? "Fair" : "Good";
+}
+
 // --- Wiring helpers ------------------------------------------------------------------------------
 
 /** service_id -> the breaches linked to it (lib/breaches loadUserBreaches links) */

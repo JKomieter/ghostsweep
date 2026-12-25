@@ -15,6 +15,7 @@ import ShadowOnboardingModal from "./shadow-onboarding-modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { PageShell, PageHeader, Panel, EmptyState, SectionLabel } from "@/components/app/surface";
+import { scoreLevel } from "@/lib/risk-score";
 import { UpgradeTrigger, usePaywall, UpgradeRequiredError, throwIfUpgradeRequired } from "../../_components/upgrade_paywall";
 
 type ShadowData = {
@@ -23,11 +24,8 @@ type ShadowData = {
   hiddenCount: number;
   sensitiveCount: number;
   criticalCount: number;
-  securityScore: {
-    score: number;
-    vulnerability_score: number;
-    last_calculated_at: string;
-  } | null;
+  /** null when there are no accounts to score yet */
+  privacyScore: number | null;
   selectors: {
     id: number;
     selector_type: string;
@@ -218,7 +216,7 @@ export default function IdentityShadowClient() {
   const hiddenCount = data?.hiddenCount ?? 0;
   const criticalCount = data?.criticalCount ?? 0;
   const sensitiveCount = data?.sensitiveCount ?? 0;
-  const score = data?.securityScore;
+  const score = data?.privacyScore ?? null;
 
   const { data: planData } = useQuery<{ current_plan: "free" | "buster" | "pro" }>({
     queryKey: ["plan"],
@@ -228,13 +226,14 @@ export default function IdentityShadowClient() {
       return res.json();
     },
   });
-  const scoreTone = !score
-    ? "text-foreground/45"
-    : score.score >= 70
-    ? "text-primary"
-    : score.score >= 40
-    ? "text-amber-700 dark:text-amber-400"
-    : "text-red-600 dark:text-red-400";
+  const scoreTone =
+    score === null
+      ? "text-foreground/45"
+      : {
+          Good: "text-primary",
+          Fair: "text-amber-700 dark:text-amber-400",
+          "At risk": "text-red-600 dark:text-red-400",
+        }[scoreLevel(score)];
 
   return (
     <PageShell>
@@ -285,28 +284,22 @@ export default function IdentityShadowClient() {
             )}
           </div>
 
-          {/* Security Score */}
+          {/* Privacy Score */}
           <div className="flex flex-col justify-between gap-6 bg-card p-5 sm:p-6">
             <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">
-              Security Score
+              Privacy Score
             </span>
             {isLoading ? (
               <Skeleton className="h-9 w-20" />
             ) : (
               <span className="space-y-1">
-                {score ? (
+                {score !== null ? (
                   <span className={`block text-3xl font-semibold tracking-tight tabular-nums ${scoreTone}`}>
-                    {score.score}
+                    {score}
                     <span className="text-base font-medium text-foreground/40"> / 100</span>
                   </span>
                 ) : (
                   <span className="block text-base font-medium text-foreground/55">Not yet calculated</span>
-                )}
-                {score?.vulnerability_score != null && (
-                  <span className="flex items-center gap-1.5 text-xs text-foreground/50">
-                    <ShieldAlert className="h-3.5 w-3.5" />
-                    Vulnerability: <span className="tabular-nums">{score.vulnerability_score}</span>
-                  </span>
                 )}
               </span>
             )}

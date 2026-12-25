@@ -183,7 +183,7 @@ export async function GET() {
 
   const payload: ProgressResponse = {
     // Live, from the accounts still open; none when breaches didn't load (it would be wrong)
-    privacyScore: breaches.error
+    privacyScore: breaches.error || accounts.length === 0
       ? null
       : computePrivacyScore(accounts.filter((r) => !closed(r)).map((r) => scoredAccount(riskInputOf(r, r.services, breachMap)))).score,
     month: {
