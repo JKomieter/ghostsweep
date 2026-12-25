@@ -23,6 +23,7 @@ import HCaptcha from '@hcaptcha/react-hcaptcha'
 
 // ✅ add your supabase client import (adjust path to your project)
 import { consumePendingPlanPath, rememberPendingPlan } from "@/lib/pending-plan";
+import { referralCodeFromRef, signupSourceFromRef } from "@/lib/signup-source";
 import { PASSWORD_RULES } from "@/utils/password-policy";
 import { trackFunnel } from "@/lib/analytics";
 
@@ -58,7 +59,8 @@ function ContinueWithGoogleButton({ label, intent }: { label: string; intent: "s
         trackFunnel({ name: "google_auth_started", props: { intent } });
         try {
             // Started server-side so the PKCE verifier and session cookies are HttpOnly
-            window.location.href = "/api/auth/google";
+            const source = signupSourceFromRef(new URLSearchParams(window.location.search).get("ref"));
+            window.location.href = source ? `/api/auth/google?ref=${source}` : "/api/auth/google";
         } catch (err) {
             console.error(err);
             toast.error("Google sign-in failed. Please try again.");
@@ -338,10 +340,10 @@ function SignUpForm({
         e.preventDefault();
         setErrorMessage(null);
 
+        const ref = new URLSearchParams(window.location.search).get("ref");
         if (typeof window !== "undefined") {
             try {
-                const params = new URLSearchParams(window.location.search);
-                const referralCode = params.get("ref");
+                const referralCode = referralCodeFromRef(ref);
                 if (referralCode) {
                     localStorage.setItem("referral_code", referralCode);
                 }
@@ -368,7 +370,7 @@ function SignUpForm({
         setIsLoading(true);
 
         try {
-            const result = await signup({ email, password, captchaToken });
+            const result = await signup({ email, password, captchaToken, ref });
             captchaRef.current?.resetCaptcha()
             setCaptchaToken(null);
             if (!result.success) {
@@ -669,7 +671,7 @@ function BrandPanel() {
 
 function LoginContent() {
     const searchParams = useSearchParams();
-    const referralCode = searchParams.get("ref");
+    const referralCode = referralCodeFromRef(searchParams.get("ref"));
     const emailParam = searchParams.get("email");
     const hasReferral = Boolean(referralCode);
     const hasEmailParam = Boolean(emailParam);

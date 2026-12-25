@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Check, Lock } from "lucide-react";
 import { ANNUAL_MONTHLY_EQUIVALENT, ANNUAL_SAVINGS_PERCENT, BUSTER_REFUND_NOTE, CHECKOUT_REASSURANCE, FREE_PLAN, PAID_PLANS } from "@/lib/plans";
 import { trackFunnel } from "@/lib/analytics";
+import type { SignupSource } from "@/lib/signup-source";
 import { CONTAINER, SECTION, SectionHeading } from "./marketing-layout";
 
 const SIGNUP_HREF = "/login?mode=signup";
@@ -54,7 +55,15 @@ function PlanButton({ href, primary, children }: { href: string; primary?: boole
 }
 
 /** The pricing section: the homepage's #pricing and the /pricing page (where its heading is the h1). */
-export default function PricingSection({ headingAs = "h2" }: { headingAs?: "h1" | "h2" }) {
+export default function PricingSection({
+    headingAs = "h2",
+    signupRef,
+}: {
+    headingAs?: "h1" | "h2";
+    /** Landing pages: adds ref= to the sign-up links (lib/signup-source.ts) */
+    signupRef?: SignupSource;
+}) {
+    const refParam = signupRef ? `&ref=${signupRef}` : "";
     // Annual first, shown per month: annual subscribers stay far longer than monthly ones, and
     // leading with the yearly total put people off
     const [billing, setBilling] = useState<Billing>("annual");
@@ -97,7 +106,7 @@ export default function PricingSection({ headingAs = "h2" }: { headingAs?: "h1" 
                         <p className="mt-1 text-sm text-foreground/55">See what&apos;s out there.</p>
                         <PlanPrice price={FREE_PLAN.price} note={FREE_PLAN.note} />
                         <PlanFeatures items={FREE_PLAN.features.filter((f) => !f.locked).map((f) => f.text)} />
-                        <PlanButton href={SIGNUP_HREF}>Start free</PlanButton>
+                        <PlanButton href={`${SIGNUP_HREF}${refParam}`}>Start free</PlanButton>
                     </div>
 
                     {/* Buster — one-off */}
@@ -106,7 +115,7 @@ export default function PricingSection({ headingAs = "h2" }: { headingAs?: "h1" 
                         <p className="mt-1 text-sm text-foreground/55">One full cleanup, paid once.</p>
                         <PlanPrice price={buster.price} note={buster.note} />
                         <PlanFeatures items={buster.features} />
-                        <PlanButton href="/login?mode=signup&plan=buster">{buster.cta}</PlanButton>
+                        <PlanButton href={`/login?mode=signup&plan=buster${refParam}`}>{buster.cta}</PlanButton>
                         <p className="mt-3 text-xs leading-relaxed text-foreground/45">{BUSTER_REFUND_NOTE}</p>
                     </div>
 
@@ -138,7 +147,7 @@ export default function PricingSection({ headingAs = "h2" }: { headingAs?: "h1" 
                         <p className="mt-1 text-sm text-foreground/55">Unlimited deletions, automatic follow-ups and a monthly ghost report.</p>
                         <PlanPrice price={proPrice.price} period={proPrice.period} note={proPrice.note} alt={proPrice.alt} />
                         <PlanFeatures items={proFeatures} />
-                        <PlanButton primary href={`/login?mode=signup&plan=${billing}`}>{pro.cta}</PlanButton>
+                        <PlanButton primary href={`/login?mode=signup&plan=${billing}${refParam}`}>{pro.cta}</PlanButton>
                     </div>
                 </div>
 
