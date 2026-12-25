@@ -153,8 +153,8 @@ export async function GET(req: NextRequest) {
   // sensitive data, how long unused, age. Live, so deleting accounts moves the score right away.
   const breachMap = breachesByService(userBreaches);
   const riskById = new Map(allAccounts.map((us) => [us.id, accountRisk(riskInputOf(us, us.services, breachMap))]));
-  const score = breachesRes.error
-    ? null // without breaches the score would be wrong, so don't show one
+  const score = breachesRes.error || allAccounts.length === 0
+    ? null // without breaches the score would be wrong, and without accounts there's nothing to score
     : computePrivacyScore(activeAccountsList.map((us) => scoredAccount(riskInputOf(us, us.services, breachMap))));
   const privacyScore = score?.score ?? null;
 
@@ -336,7 +336,7 @@ export async function GET(req: NextRequest) {
     previewCount: isFree ? FREE_ACCOUNT_PREVIEW : null,
     locked, // free only: what the preview hides, counted
     privacyScore,
-    // How the score is made and how to raise it (null when breaches couldn't be loaded)
+    // How the score is made and how to raise it (null when there's no score)
     privacyScoreFactors: score?.factors ?? null,
     totalCount: totalCount || 0,
     breachedCount: breachesRes.error ? null : breachedCount,

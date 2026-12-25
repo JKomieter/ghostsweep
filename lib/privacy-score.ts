@@ -18,8 +18,12 @@ type Row = {
     services: { category: string | null; domain: string | null } | { category: string | null; domain: string | null }[] | null;
 };
 
-/** Throws on database errors (a score without breaches would be wrong). */
-export async function loadPrivacyScore(supabase: SupabaseClient, userId: string, now = new Date()): Promise<PrivacyScore> {
+/**
+ * Throws on database errors (a score without breaches would be wrong).
+ * null when the user has no accounts to score: 100 would read as an all-clear.
+ * Mirrored in ghostsweep-orchestration/src/privacy-score.ts (PDF report, scan email): keep the two in step.
+ */
+export async function loadPrivacyScore(supabase: SupabaseClient, userId: string, now = new Date()): Promise<PrivacyScore | null> {
     const [rows, deletions, breaches] = await Promise.all([
         fetchAllRows<Row>((from, to) =>
             supabase
@@ -36,7 +40,9 @@ export async function loadPrivacyScore(supabase: SupabaseClient, userId: string,
     ]);
     const closed = new Set(deletions.map((d) => d.user_service_id));
     const map = breachesByService(breaches.links);
+    const accounts = rows.filter((r) => isAccountRow(r, r.services));
+    if (accounts.length === 0) return null;
     return privacyScore(
-        rows.filter((r) => isAccountRow(r, r.services) && !closed.has(r.id)).map((r) => scoredAccount(riskInputOf(r, r.services, map), now)),
+        accounts.filter((r) => !closed.has(r.id)).map((r) => scoredAccount(riskInputOf(r, r.services, map), now)),
     );
 }

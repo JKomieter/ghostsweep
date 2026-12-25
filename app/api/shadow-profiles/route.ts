@@ -139,22 +139,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
     }
 
-    // Security score: the live Privacy Score (lib/risk-score), the same number as the Accounts page.
-    // The vulnerability score still comes from the daily job.
-    const [{ data: storedScore }, liveScore] = await Promise.all([
-      supabase
-        .from("user_security_scores")
-        .select("vulnerability_score, last_calculated_at")
-        .eq("user_id", user.id)
-        .maybeSingle(),
-      loadPrivacyScore(supabase, user.id).catch((err) => {
-        console.error("shadow-profiles: privacy score failed:", err);
-        return null;
-      }),
-    ]);
-    const securityScore = liveScore
-      ? { score: liveScore.score, vulnerability_score: storedScore?.vulnerability_score ?? null, last_calculated_at: new Date().toISOString() }
-      : null;
+    // The live Privacy Score (lib/risk-score), the same number as the Accounts page
+    const liveScore = await loadPrivacyScore(supabase, user.id).catch((err) => {
+      console.error("shadow-profiles: privacy score failed:", err);
+      return null;
+    });
 
     // Fetch user selectors
     const { data: selectors } = await supabase
@@ -213,7 +202,7 @@ export async function GET(req: NextRequest) {
       totalCount: enrichedProfiles.length,
       hiddenCount,
       criticalCount,
-      securityScore: securityScore ?? null,
+      privacyScore: liveScore?.score ?? null,
       selectors: selectors ?? [],
       isPremium,
     });
