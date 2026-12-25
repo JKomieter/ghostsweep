@@ -60,7 +60,7 @@ test("breaches for a connected inbox show once, unless already linked to an acco
         { id: "5", email: "me@gmail.com", breach_id: "d", breach: [breach("d", "mysite.com", "2023-01-01")] },
         { id: "6", email: "old@gmail.com", breach_id: "e", breach: breach("e", "e.com", "2023-01-01") },
     ];
-    const out = inboxOnlyBreaches(rows, new Set(["c"]), new Set(["me@gmail.com"]), (d) => d === "mysite.com");
+    const out = inboxOnlyBreaches(rows, new Set(["name:c"]), new Set(["me@gmail.com"]), (d) => d === "mysite.com");
     assert.deepEqual(out.map((b) => b.breach.id), ["b", "a"]);
     assert.equal(out[1].email, "me@gmail.com");
 });

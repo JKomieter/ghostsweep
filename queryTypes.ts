@@ -142,7 +142,7 @@ export interface UserBreachesQueryResult {
     /** Whether the breach check ran (lib/breaches.ts) */
     check: BreachCheckStatus;
     /** Breaches for a connected address where we didn't find the account (lib/breaches.ts loadInboxBreaches) */
-    inboxBreaches?: { id: string; email: string; breach: Breach | null }[];
+    inboxBreaches?: { id: string; email: string; connected: boolean; breach: Breach | null }[];
     inboxBreachesError?: boolean;
     gated: boolean;
     currentPlan: Plan

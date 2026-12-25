@@ -222,7 +222,9 @@ export default function Breaches() {
                             <TableRow className="hover:bg-transparent">
                                 <TableCell colSpan={6} className="h-32 text-center text-sm text-foreground/55">
                                     {inboxBreaches.length > 0
-                                        ? "None of your breaches matched an account we found. They're listed below."
+                                        ? inboxBreaches.some((ib) => ib.connected)
+                                            ? "None of your breaches matched an account we found. They're listed below."
+                                            : "Your email's breaches are listed below. Connect your inbox to find the accounts behind them."
                                         : check?.state === "ok"
                                         ? "No breaches found for your accounts"
                                         : check?.state === "failed"
@@ -235,7 +237,7 @@ export default function Breaches() {
                 </Table>
             </div>
 
-            {/* Breaches for a connected address where we didn't find the account in the inbox */}
+            {/* Breaches for a connected address, or the sign-up address, where we didn't find the account in the inbox */}
             {!gated && (inboxBreaches.length > 0 || userBreachesQueryResult?.inboxBreachesError) && (
                 <div className="border-t border-border">
                     <p className="px-5 pb-1 pt-5 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50 sm:px-6">Your email in other breaches</p>
@@ -253,7 +255,7 @@ export default function Breaches() {
                                                 {ib.email} was in the <span className="font-medium">{name}</span> breach{b?.breach_date ? ` (${formatDate(b.breach_date)})` : ""}.
                                             </p>
                                             <p className="text-sm text-foreground/55">
-                                                We didn&apos;t find this account in your inbox.{(b?.data_classes ?? []).length ? ` Exposed: ${(b?.data_classes ?? []).slice(0, 3).join(", ").toLowerCase()}.` : ""}
+                                                {ib.connected ? "We didn't find this account in your inbox." : "Connect this inbox to see if you still have the account."}{(b?.data_classes ?? []).length ? ` Exposed: ${(b?.data_classes ?? []).slice(0, 3).join(", ").toLowerCase()}.` : ""}
                                             </p>
                                         </div>
                                         <Button
