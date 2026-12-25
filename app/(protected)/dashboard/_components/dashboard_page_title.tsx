@@ -7,6 +7,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { toast } from "sonner";
 import { Loader2, AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { connectInboxUrl, isMissingReadPermission, providerFromScanError } from "@/lib/connect-inbox";
 import { PageHeader, Panel, Pill } from "@/components/app/surface";
 import SweepDialog from "./sweep_dialog";
 import ScanFeedbackPrompt from "./scan_feedback_prompt";
@@ -115,7 +116,6 @@ export default function DashboardTitle() {
         const account = params.get('account');
 
         const describeError = (reason: string, provider: string) => {
-            if (reason === 'denied') return `${provider} access wasn't granted, so we can't scan that inbox yet. Try again and allow access on the permission screen.`;
             if (reason === 'already_linked') return `That ${provider} inbox is already connected to a different GhostSweep account. Sign in to that account, or connect a different inbox.`;
             return `There was an issue connecting your ${provider} account. Please try again.`;
         };
@@ -216,6 +216,9 @@ export default function DashboardTitle() {
     const inboxStatuses = latestSweep?.inboxes ?? [];
     const failedSweep = latestSweep?.status === "failed";
     const needsReconnect = failedSweep && isReconnectError(latestSweep?.errorMessage);
+    const missingRead = needsReconnect && isMissingReadPermission(latestSweep?.errorMessage);
+    const failedProvider = providerFromScanError(latestSweep?.errorMessage);
+    const failedProviderName = failedProvider === "outlook" ? "Outlook" : "Gmail";
 
     // Set default selected email when accounts load
     useEffect(() => {
@@ -293,19 +296,17 @@ export default function DashboardTitle() {
             setLastNotifiedStatus(sweepKey);
 
             if (isReconnectError(latestSweep.errorMessage)) {
-                toast.error("Account reconnection required", {
-                    description: "Your email access has expired. Please reconnect your account to continue.",
+                const provider = providerFromScanError(latestSweep.errorMessage);
+                const missingRead = isMissingReadPermission(latestSweep.errorMessage);
+                toast.error(missingRead ? "We can't read your inbox yet" : "Account reconnection required", {
+                    description: missingRead
+                        ? "GhostSweep wasn't given permission to read your email. Reconnect and allow it to scan."
+                        : "Your email access has expired. Please reconnect your account to continue.",
                     duration: 10000,
                     action: {
                         label: "Reconnect",
                         onClick: () => {
-                            // Redirect to appropriate OAuth based on error message
-                            if (latestSweep.errorMessage?.toLowerCase().includes('outlook') || 
-                                latestSweep.errorMessage?.toLowerCase().includes('microsoft')) {
-                                window.location.href = "/api/microsoft/oauth";
-                            } else {
-                                window.location.href = "/api/google/oauth/start";
-                            }
+                            window.location.href = connectInboxUrl(provider, missingRead ? "missing" : undefined);
                         },
                     },
                 });
@@ -557,13 +558,13 @@ export default function DashboardTitle() {
                             </p>
                         </div>
                         <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
-                            <a href="/api/google/oauth/start" onClick={() => setIsConnecting(true)}>
+                            <a href={connectInboxUrl("gmail")} onClick={() => setIsConnecting(true)}>
                                 <Button disabled={isConnecting} className="w-full gap-2">
                                     <GmailLogo className="h-4 w-4" />
                                     Connect Gmail
                                 </Button>
                             </a>
-                            <a href="/api/microsoft/oauth" onClick={() => setIsConnecting(true)}>
+                            <a href={connectInboxUrl("outlook")} onClick={() => setIsConnecting(true)}>
                                 <Button disabled={isConnecting} variant="outline" className="w-full gap-2 bg-card">
                                     <OutLookLogo className="h-4 w-4" />
                                     Connect Outlook
@@ -691,30 +692,34 @@ export default function DashboardTitle() {
                 </Panel>
             )}
 
-            {/* Access expired: the fix is reconnecting the inbox */}
+            {/* Access expired, or never allowed: the fix is reconnecting the inbox */}
             {needsReconnect && (
                 <Panel tone="warning">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-start gap-3">
                             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
                             <div className="space-y-1">
-                                <p className="font-medium text-foreground">Reconnect your inbox</p>
+                                <p className="font-medium text-foreground">
+                                    {missingRead ? `We can't read your ${failedProviderName} yet` : "Reconnect your inbox"}
+                                </p>
                                 <p className="text-sm text-foreground/60">
-                                    Your email access has expired. Reconnect your account to keep scanning.
+                                    {missingRead
+                                        ? "GhostSweep wasn't given permission to read your email, so the scan couldn't run. Reconnect and allow it on the permission screen."
+                                        : "Your email access has expired. Reconnect your account to keep scanning."}
                                 </p>
                             </div>
                         </div>
                         <div className="ml-8 flex flex-wrap gap-2 sm:ml-0">
-                            {gmailData?.accounts && gmailData.accounts.length > 0 && (
-                                <a href="/api/google/oauth/start">
+                            {!(missingRead && failedProvider === "outlook") && gmailData?.accounts && gmailData.accounts.length > 0 && (
+                                <a href={connectInboxUrl("gmail", missingRead ? "missing" : undefined)}>
                                     <Button variant="outline" className="gap-2 bg-card">
                                         <RefreshCw className="h-4 w-4" />
                                         Reconnect Gmail
                                     </Button>
                                 </a>
                             )}
-                            {microsoftData?.accounts && microsoftData.accounts.length > 0 && (
-                                <a href="/api/microsoft/oauth">
+                            {!(missingRead && failedProvider === "gmail") && microsoftData?.accounts && microsoftData.accounts.length > 0 && (
+                                <a href={connectInboxUrl("outlook", missingRead ? "missing" : undefined)}>
                                     <Button variant="outline" className="gap-2 bg-card">
                                         <RefreshCw className="h-4 w-4" />
                                         Reconnect Outlook
@@ -760,7 +765,7 @@ export default function DashboardTitle() {
     );
 }
 
-/** A failed scan whose fix is reconnecting the inbox (expired or revoked access). */
+/** A failed scan whose fix is reconnecting the inbox (expired or revoked access, or never allowed to read). */
 function isReconnectError(message: string | null | undefined): boolean {
     const m = message?.toLowerCase() ?? "";
     return ["token", "expired", "revoked", "oauth", "reconnect", "permission"].some((w) => m.includes(w));

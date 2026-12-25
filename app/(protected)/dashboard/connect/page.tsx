@@ -1,0 +1,139 @@
+import { redirect } from "next/navigation";
+import { AlertTriangle, Check, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { PageHeader, PageShell, Panel } from "@/components/app/surface";
+import { GmailLogo, OutLookLogo } from "@/svgs";
+import type { InboxProvider } from "@/lib/connect-inbox";
+
+type PageProps = { searchParams: Promise<{ provider?: string | string[]; problem?: string | string[] }> };
+
+// `permission` is the provider's own wording, so people can match it to what's on the screen.
+const PROVIDERS = {
+    gmail: {
+        name: "Gmail",
+        company: "Google",
+        startUrl: "/api/google/oauth/start",
+        Logo: GmailLogo,
+        permission: "View your email messages and settings",
+        hasBox: true,
+        steps: [
+            "Choose the Gmail account you want to scan.",
+            <>
+                If you see a box next to <strong className="font-semibold text-foreground">View your email messages and settings</strong>,
+                tick it. Google may leave it empty.
+            </>,
+            "Press Continue. You'll come straight back to GhostSweep.",
+        ],
+        note: null,
+    },
+    outlook: {
+        name: "Outlook",
+        company: "Microsoft",
+        startUrl: "/api/microsoft/oauth",
+        Logo: OutLookLogo,
+        permission: "Read your mail",
+        hasBox: false,
+        steps: [
+            "Choose the Outlook account you want to scan.",
+            <>
+                Look for <strong className="font-semibold text-foreground">Read your mail</strong> in the list of permissions.
+            </>,
+            "Accept the request. You'll come straight back to GhostSweep.",
+        ],
+        note: "Work or school account? If Microsoft says you need approval, your IT admin has to allow GhostSweep first.",
+    },
+} as const;
+
+/** The step before Google's or Microsoft's permission screen, and where people land if they missed it. */
+export default async function ConnectInboxPage({ searchParams }: PageProps) {
+    const { provider, problem } = await searchParams;
+    if (provider !== "gmail" && provider !== "outlook") redirect("/dashboard");
+
+    const { name, company, startUrl, Logo, permission, hasBox, steps, note } = PROVIDERS[provider satisfies InboxProvider];
+    const failed = problem === "missing" || problem === "denied";
+
+    return (
+        <PageShell narrow>
+            {failed && (
+                <div role="alert">
+                    <Panel tone="danger">
+                        <div className="flex items-start gap-3">
+                            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600 dark:text-red-400" />
+                            <div className="space-y-1">
+                                <p className="font-medium text-foreground">
+                                    {problem === "missing" ? `We can't read your ${name} yet` : `${name} wasn't connected`}
+                                </p>
+                                <p className="text-sm text-foreground/60">
+                                    {problem === "missing"
+                                        ? `You signed in, but GhostSweep wasn't given permission to read your email, so a scan can't run. Try again and allow it this time.`
+                                        : `${company}'s permission screen was closed or declined. If that wasn't on purpose, try again and allow access.`}
+                                </p>
+                            </div>
+                        </div>
+                    </Panel>
+                </div>
+            )}
+
+            <PageHeader
+                eyebrow={`Connect ${name}`}
+                title="Allow GhostSweep to read your email"
+                description={`${company} asks for your permission on the next screen. Without it, we can't scan your inbox.`}
+            />
+
+            <Panel>
+                <div className="space-y-6">
+                    {/* A picture of the provider's permission row, not a control */}
+                    <figure className="space-y-2">
+                        <div
+                            aria-hidden="true"
+                            className="flex select-none items-center gap-4 rounded-lg border-2 border-primary bg-primary/[0.05] p-4"
+                        >
+                            <Logo className="h-6 w-6 shrink-0" />
+                            <span className="min-w-0 flex-1 font-medium text-foreground">{permission}</span>
+                            {hasBox && (
+                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-primary text-primary-foreground">
+                                    <Check className="h-4 w-4" strokeWidth={3} />
+                                </span>
+                            )}
+                        </div>
+                        <figcaption className="text-xs text-foreground/55">
+                            Example only. Look for this permission on {company}&apos;s screen.
+                        </figcaption>
+                    </figure>
+
+                    <ol className="space-y-3">
+                        {steps.map((step, i) => (
+                            <li key={i} className="flex items-start gap-3 text-sm leading-relaxed text-foreground/70">
+                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+                                    {i + 1}
+                                </span>
+                                <span>{step}</span>
+                            </li>
+                        ))}
+                    </ol>
+
+                    {note && <p className="text-sm text-foreground/60">{note}</p>}
+
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                        <Button asChild className="gap-2">
+                            <a href={startUrl}>
+                                <Logo className="h-4 w-4" />
+                                {failed ? `Try again with ${company}` : `Continue to ${company}`}
+                            </a>
+                        </Button>
+                        <Button asChild variant="ghost" className="text-foreground/60">
+                            {/* A full load, so a Connect button left in its "Connecting…" state resets */}
+                            <a href="/dashboard">Not now</a>
+                        </Button>
+                    </div>
+                </div>
+            </Panel>
+
+            <p className="flex items-start gap-2 text-sm text-foreground/60">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                We look for sign-up, receipt and security emails and keep only what we find, never full messages. This permission
+                can&apos;t change or delete your email, and you can disconnect anytime in Settings.
+            </p>
+        </PageShell>
+    );
+}
