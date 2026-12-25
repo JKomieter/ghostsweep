@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import HomePageClient from "./_components/home-page-client";
-import LatestBlogs from "./_components/latest-blogs";
+import FeaturedBlogs from "./_components/featured-blogs";
 
-// Statically render the homepage and refresh it (and its latest posts) hourly.
+// Statically render the homepage and refresh it (and its featured posts) hourly.
 export const revalidate = 3600;
 
 const title = "Find Old Accounts Linked to Your Email | GhostSweep";
@@ -28,5 +28,5 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-    return <HomePageClient latestBlogs={<LatestBlogs />} />;
+    return <HomePageClient featuredBlogs={<FeaturedBlogs />} />;
 }

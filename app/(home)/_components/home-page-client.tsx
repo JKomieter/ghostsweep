@@ -912,7 +912,7 @@ function StickyMobileCTA() {
 // ─── Page ──────────────────────────────────────────────────────
 // Story order: the promise and a personal result, the real product, what it does, how it
 // works, a live try, why it's safe, who built it, the price, then questions and a last ask.
-export default function HomePageClient({ latestBlogs }: { latestBlogs?: React.ReactNode }) {
+export default function HomePageClient({ featuredBlogs }: { featuredBlogs?: React.ReactNode }) {
     return (
         <main className="min-h-screen bg-background">
             <script
@@ -944,7 +944,7 @@ export default function HomePageClient({ latestBlogs }: { latestBlogs?: React.Re
             <PricingSection />
             <TestimonialsSection />
             <FAQSection />
-            {latestBlogs}
+            {featuredBlogs}
             <FinalCTA />
 
             <SiteFooter />

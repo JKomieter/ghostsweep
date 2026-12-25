@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { getLatestPosts } from "@/lib/blog";
+import { getFeaturedPosts } from "@/lib/blog";
 import { BlogPostCard } from "@/components/blog-post-card";
 
-/** Server component: the 3 most recent posts, rendered into the homepage. */
-export default async function LatestBlogs() {
-    const posts = await getLatestPosts(3);
+/** Server component: 3 hand-picked posts (lib/featured-posts.ts), rendered into the homepage. */
+export default async function FeaturedBlogs() {
+    const posts = await getFeaturedPosts(3);
     if (posts.length === 0) return null;
 
     return (
@@ -14,7 +14,7 @@ export default async function LatestBlogs() {
                 <div className="mb-10 flex flex-col gap-4 sm:mb-12 sm:flex-row sm:items-end sm:justify-between">
                     <div className="space-y-3">
                         <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">From the blog</p>
-                        <h2 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Latest privacy insights</h2>
+                        <h2 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Good places to start</h2>
                     </div>
                     <Link
                         href="/blogs"
