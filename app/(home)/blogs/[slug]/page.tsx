@@ -2,6 +2,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getPostBySlug, formatBlogDate } from "@/lib/blog";
+import { BlogViewCounter } from "@/components/blog-view-counter";
 import { blogPostingSchema, BLOG_AUTHOR } from "@/lib/blog-schema";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
@@ -188,6 +189,7 @@ export default async function BlogPostPage(rawParams: PageParams) {
 
     return (
         <main className="min-h-screen bg-background">
+            <BlogViewCounter slug={slug} />
             <script
                 type="application/ld+json"
                 // "<" is escaped so post text can't close the script tag
