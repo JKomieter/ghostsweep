@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { connectInboxUrl, isMissingReadPermission, providerFromScanError } from "@/lib/connect-inbox";
 import { PageHeader, Panel, Pill } from "@/components/app/surface";
 import SweepDialog from "./sweep_dialog";
+import { PROGRESS_QUERY_KEY } from "./next_step_plan";
 import ScanFeedbackPrompt from "./scan_feedback_prompt";
 import { useState } from "react";
 import * as pixel from "@/lib/meta-pixels";
@@ -246,9 +247,12 @@ export default function DashboardTitle() {
             setCompletedSweep({ id: latestSweep.sweepId, servicesFound: latestSweep.accountsTotal ?? 0 });
 
             Promise.all([
+                // The totals and the cleanup plan: without these the page still shows zeros after a first scan
+                queryClient.invalidateQueries({ queryKey: ["dashboard-overview"] }),
+                queryClient.invalidateQueries({ queryKey: PROGRESS_QUERY_KEY }),
+                queryClient.invalidateQueries({ queryKey: ["accounts"] }),
                 queryClient.invalidateQueries({ queryKey: ["user_services"] }),
                 queryClient.invalidateQueries({ queryKey: ["user_breaches"] }),
-                queryClient.invalidateQueries({ queryKey: ["metrics"] }),
                 queryClient.invalidateQueries({ queryKey: ["deletion_requests"] }),
                 queryClient.invalidateQueries({ queryKey: ["notifications", "latest"] }),
                 queryClient.invalidateQueries({ queryKey: ["plan"] }),

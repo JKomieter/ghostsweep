@@ -51,7 +51,7 @@ import { BUSTER_SCAN_CREDITS, PAID_PLANS, isPaidPlan, planDisplayName, scanCredi
 import { usePaywall } from "../_components/upgrade_paywall";
 import CancelFlowDialog from "../_components/cancel_flow_dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { DELETE_REASONS, DELETE_REASON_DETAILS_MAX, deleteReasonText, type DeleteReasonId } from "@/lib/delete-reasons";
+import { DELETE_REASONS, DELETE_REASON_DETAILS_MAX, deleteReasonQuestion, deleteReasonText, type DeleteReasonId } from "@/lib/delete-reasons";
 
 
 // Type definitions
@@ -107,6 +107,10 @@ export default function SettingsPage() {
         setDeleteEmailConfirm("");
         setDeleteReason(null);
         setDeleteReasonDetails("");
+    };
+    const closeDeleteAccountDialog = () => {
+        setDeleteAccountDialogOpen(false);
+        resetDeleteAccountForm();
     };
     
     // Account to disconnect
@@ -860,24 +864,57 @@ export default function SettingsPage() {
                                         name="delete-reason"
                                         value={r.id}
                                         checked={deleteReason === r.id}
-                                        onChange={() => setDeleteReason(r.id)}
+                                        onChange={() => {
+                                            setDeleteReason(r.id);
+                                            setDeleteReasonDetails("");
+                                        }}
                                         className="accent-red-500"
                                     />
                                     {r.label}
                                 </label>
                             ))}
                         </div>
-                        {deleteReason === "other" && (
+                        {deleteReasonQuestion(deleteReason) && (
                             <Textarea
                                 id="delete-reason-details"
                                 value={deleteReasonDetails}
                                 onChange={(e) => setDeleteReasonDetails(e.target.value)}
                                 maxLength={DELETE_REASON_DETAILS_MAX}
-                                placeholder="Tell us what we could have done better"
+                                placeholder={deleteReasonQuestion(deleteReason) ?? undefined}
+                                aria-label={deleteReasonQuestion(deleteReason) ?? undefined}
                                 className="border-border bg-background"
-                                autoFocus
+                                autoFocus={deleteReason === "other"}
                             />
                         )}
+                        {/* One other way to fix it, for the reasons that have one. Deleting stays one step away. */}
+                        {deleteReason === "too_expensive" && planData && !isPaid && (
+                            <LeavingAlternative
+                                text={`The ${PAID_PLANS.buster.name} is ${PAID_PLANS.buster.price} once, with no subscription. It unlocks everything your scan found.`}
+                                action="See the Buster Pass"
+                                onClick={() => (window.location.href = "/dashboard/billing?plan=buster")}
+                            />
+                        )}
+                        {deleteReason === "too_expensive" && isSubscriber && (
+                            <LeavingAlternative
+                                text="You can cancel your subscription and keep a free account."
+                                action="Cancel subscription instead"
+                                onClick={() => {
+                                    closeDeleteAccountDialog();
+                                    setCancelFlowOpen(true);
+                                }}
+                            />
+                        )}
+                        {deleteReason === "privacy" && (
+                            <LeavingAlternative
+                                text="You can disconnect your inbox in Settings and we lose access. The breach check and username search work without it. You can also delete everything we found."
+                                action="Delete scanned data instead"
+                                onClick={() => {
+                                    closeDeleteAccountDialog();
+                                    setDeleteDataDialogOpen(true);
+                                }}
+                            />
+                        )}
+                        <p className="text-xs text-muted-foreground">We keep your reason, without your name or email.</p>
                     </fieldset>
                     <div className="py-4">
                         <label className="text-sm text-muted-foreground mb-2 block">
@@ -916,5 +953,17 @@ export default function SettingsPage() {
                 onOpenChangeAction={setConnectAccountModalOpen} 
             />
         </PageShell>
+    );
+}
+
+/** Something that may solve the reason for leaving, shown under it in the delete dialog. */
+function LeavingAlternative({ text, action, onClick }: { text: string; action: string; onClick: () => void }) {
+    return (
+        <div className="space-y-2 rounded-md border border-border bg-muted/30 p-3 text-sm">
+            <p className="text-foreground/70">{text}</p>
+            <button type="button" onClick={onClick} className="font-medium text-primary underline-offset-4 hover:underline">
+                {action}
+            </button>
+        </div>
     );
 }

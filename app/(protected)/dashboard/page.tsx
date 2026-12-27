@@ -11,7 +11,7 @@ import TeaserHandoffBanner from "./_components/teaser_handoff_banner";
 import SignupExposureCard from "./_components/signup_exposure_card";
 import { PageShell } from "@/components/app/surface";
 
-// The plan comes before any offer: show people what to do next, then (one at a time) what an
+// The plan comes before the totals and any offer: show people what to do next, then (one at a time) what an
 // upgrade adds. The plan and the teaser decide between them which offer shows (lib/next-steps).
 export default function DashboardPage() {
     return (
@@ -19,8 +19,8 @@ export default function DashboardPage() {
             <DashboardPageTitle />
             <TeaserHandoffBanner />
             <SignupExposureCard />
-            <SummaryCards />
             <NextStepPlan />
+            <SummaryCards />
             <FreemiumUpgradeTeaser />
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                 <div className="min-w-0 lg:col-span-2">
