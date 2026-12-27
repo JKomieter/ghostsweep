@@ -195,6 +195,15 @@ export function planDisplayName(plan: string | null | undefined, creditsRemainin
     return "Free";
 }
 
+/**
+ * Whether the plan just bought is on the account yet (Stripe tells us a few seconds after paying).
+ * Annual is stored as "pro", so either counts for both.
+ */
+export function planIsActive(bought: PaidPlanId, current: PlanId): boolean {
+    if (bought === "buster") return current !== "free";
+    return current === "pro" || current === "sentinel";
+}
+
 /** Shape returned by GET /api/plan. */
 export type PlanResponse = {
     current_plan: PlanId;
