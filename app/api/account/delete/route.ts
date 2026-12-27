@@ -82,10 +82,11 @@ export async function POST(request: Request) {
         );
     }
 
-    // Record why they left. The account is already gone, so a failure here is only logged.
+    // Record why they left, and nothing that says who they were.
+    // The account is already gone, so a failure here is only logged.
     const { error: reasonError } = await createAdminClient()
         .from("deleted_users")
-        .insert({ email: user.email ?? null, reason });
+        .insert({ reason });
     if (reasonError) {
         console.error("Error saving delete reason:", reasonError.message);
     }
