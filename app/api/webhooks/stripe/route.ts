@@ -4,6 +4,7 @@ import { NextResponse } from "next/server"
 import { createClient } from "@/utils/supabase/server"
 import Stripe from "stripe"
 import * as Sentry from "@sentry/nextjs"
+import { otherSubscriptionPaidUntil } from "@/lib/checkout-guard";
 import stripe from "@/lib/stripe"
 import { PAID_PLANS, planPriceCents } from "@/lib/plans"
 import { createAdminClient } from "@/utils/supabase/admin"
@@ -291,6 +292,21 @@ export async function POST(req: Request) {
 
         if (error || !data?.userId) {
           reportWebhookError("Subscription deleted but no user found", error, event, { customerId })
+          break
+        }
+
+        // They may be paying for another subscription: keep the plan, on that one's renewal date.
+        // If Stripe can't be asked, this throws and Stripe sends the event again.
+        const paidUntil = await otherSubscriptionPaidUntil(stripe, customerId, subscription.id)
+        if (paidUntil) {
+          const { error: keepError } = await supabase.functions.invoke("update-subscription", {
+            body: { userId: data.userId, stripeCustomerId: customerId, renewsAt: paidUntil },
+            headers: { "x-ghostsweep-secret": process.env.FUNCTION_SECRET! }
+          })
+          if (keepError) {
+            reportWebhookError("update-subscription failed", keepError, event, { userId: data.userId, customerId })
+          }
+          console.log(`ℹ️ User ${data.userId} keeps their plan: another subscription is active`)
           break
         }
 

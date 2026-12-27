@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const { subscriptionBlock, closeOlderCheckouts } = await import("../lib/checkout-guard.ts");
+const { subscriptionBlock, closeOlderCheckouts, otherSubscriptionPaidUntil } = await import("../lib/checkout-guard.ts");
 
 /** Stripe, in memory: open checkouts and subscriptions of one customer. */
 function fakeStripe({ statuses = [], open = [], paid = [] } = {}) {
@@ -59,4 +59,26 @@ test("checkout checks Stripe before creating a session and closes older ones aft
     const create = src.indexOf("stripe.checkout.sessions.create(");
     const close = src.indexOf("await closeOlderCheckouts(");
     assert.ok(check > 0 && check < create && create < close);
+});
+
+const sub = (id, status, end) => ({ id, status, items: { data: [{ current_period_end: Date.parse(end) / 1000 }] } });
+const withSubs = (...data) => ({ subscriptions: { list: async () => ({ data }) } });
+
+test("ending a duplicate keeps the plan, on the remaining subscription's date", async () => {
+    const stripe = withSubs(sub("old", "active", "2027-01-19T15:00:00Z"), sub("kept", "active", "2027-01-19T22:00:00Z"));
+    assert.equal(await otherSubscriptionPaidUntil(stripe, "c", "old"), "2027-01-19T22:00:00.000Z");
+    assert.equal(await otherSubscriptionPaidUntil(withSubs(sub("kept", "past_due", "2027-02-01T00:00:00Z")), "c", "old"), "2027-02-01T00:00:00.000Z");
+});
+
+test("ending the only subscription still downgrades", async () => {
+    assert.equal(await otherSubscriptionPaidUntil(withSubs(), "c", "old"), null);
+    assert.equal(await otherSubscriptionPaidUntil(withSubs(sub("old", "active", "2027-01-19T00:00:00Z")), "c", "old"), null);
+    assert.equal(await otherSubscriptionPaidUntil(withSubs(sub("x", "incomplete", "2027-01-19T00:00:00Z"), sub("y", "unpaid", "2027-01-19T00:00:00Z")), "c", "old"), null);
+});
+
+test("the webhook looks for another subscription before downgrading", () => {
+    const src = readFileSync(new URL("../app/api/webhooks/stripe/route.ts", import.meta.url), "utf8");
+    const ended = src.slice(src.indexOf('case "customer.subscription.deleted"'));
+    const look = ended.indexOf("await otherSubscriptionPaidUntil(");
+    assert.ok(look > 0 && look < ended.indexOf("'downgrade-user-subscription'"));
 });
