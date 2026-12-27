@@ -7,6 +7,7 @@ import { resolvePlan } from '@/lib/entitlements';
 import { BUSTER_REFUND_NOTE, NO_REFUND_NOTE } from '@/lib/plans';
 import { createAdminClient } from '@/utils/supabase/admin';
 import { REFERRAL_COUPON, busterCreditCents, busterCreditCoupon, referralApplies } from '@/lib/checkout-discounts';
+import { closeOlderCheckouts, subscriptionBlock } from '@/lib/checkout-guard';
 import type Stripe from 'stripe';
 import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
@@ -162,11 +163,20 @@ export async function POST(req: NextRequest) {
             }
         }
 
+        // Our row can be behind Stripe (the webhook comes after the payment), so ask Stripe too
+        if (stripeCustomerId) {
+            const blocked = await subscriptionBlock(stripe, stripeCustomerId);
+            if (blocked) return NextResponse.json({ error: blocked }, { status: 400 });
+        }
+
         // Create Stripe customer if needed
         if (!stripeCustomerId) {
             const customer = await stripe.customers.create({
                 email: user.email,
                 metadata: { supabase_user_id: user.id },
+            }, {
+                // Two tabs at once get the same customer, not one each
+                idempotencyKey: `customer-${user.id}-${Math.floor(Date.now() / 600_000)}`,
             });
             stripeCustomerId = customer.id;
 
@@ -237,6 +247,15 @@ export async function POST(req: NextRequest) {
 
         if (!session.url) {
             throw new Error("Failed to create checkout session URL");
+        }
+
+        // Only this checkout can be paid now. If an older one couldn't be closed, it may have just been paid.
+        if (!(await closeOlderCheckouts(stripe, stripeCustomerId, session))) {
+            const blocked = await subscriptionBlock(stripe, stripeCustomerId);
+            if (blocked) {
+                await stripe.checkout.sessions.expire(session.id);
+                return NextResponse.json({ error: blocked }, { status: 400 });
+            }
         }
 
         // Remember the checkout, so one reminder goes out if it isn't paid (backend lifecycle job).
