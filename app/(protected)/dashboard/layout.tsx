@@ -4,6 +4,7 @@ import StartScanOnboardingDialog from "./_components/start_scan_onboarding_dialo
 import { DashboardProvider } from "./_components/dashboard-provider"
 import PendingPlanRedirect from "./_components/pending-plan-redirect"
 import OutlookSendResult from "./_components/deletion_requests/outlook_send_result"
+import PaymentFailedBanner from "./_components/payment_failed_banner"
 
 export const metadata: Metadata = {
     title: "Dashboard | GhostSweep Account Management",
@@ -34,6 +35,7 @@ export default function DashboardLayout({
                 <PendingPlanRedirect />
                 <OutlookSendResult />
                 <Header />
+                <PaymentFailedBanner />
                 {children}
                 <StartScanOnboardingDialog />
             </main>

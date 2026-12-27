@@ -10,6 +10,7 @@ import { PAID_PLANS, type PaidPlanId } from "@/lib/plans";
 import { ArrowUpRight, Check, Info, X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import ReadyRequests from "../../_components/deletion_requests/ready_requests";
 import { PageShell, Panel, Pill, DetailList, SectionLabel } from "@/components/app/surface";
 
 type StatusTone = "success" | "neutral" | "danger";
@@ -155,6 +156,9 @@ export default async function SuccessPage({
                         )}
                     </p>
                 </header>
+
+                {/* The first thing to do with the plan, ready to approve */}
+                {isSuccess && trackedPlan && <ReadyRequests bought={trackedPlan} />}
 
                 {/* CTAs */}
                 <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
