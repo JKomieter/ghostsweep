@@ -19,6 +19,15 @@ export function billingPathForPlan(plan: string | null | undefined): string | nu
     return tab ? `/dashboard/billing?plan=${tab}` : null;
 }
 
+/**
+ * The plan the billing page opens on. Monthly unless the link asked for another one, so nobody pays for a
+ * whole year without having picked it.
+ */
+export function billingTab(plan: string | null | undefined): "buster" | "pro" | "sentinel" {
+    const tab = plan ? PLAN_TO_BILLING_TAB[plan.toLowerCase()] : undefined;
+    return tab === "buster" || tab === "sentinel" ? tab : "pro";
+}
+
 /** Store the plan from the URL, or clear any stale one if the visitor arrived without a plan. */
 export function rememberPendingPlan(plan: string | null) {
     try {

@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useCheckout } from "@/hooks/use-checkout";
-import { ANNUAL_MONTHLY_EQUIVALENT, ANNUAL_SAVINGS_PERCENT, BUSTER_REFUND_NOTE, CHECKOUT_REASSURANCE, FREE_ACCOUNT_PREVIEW, PAID_PLANS, type PaidPlanId, type PlanResponse } from "@/lib/plans";
+import { ANNUAL_MONTHLY_EQUIVALENT, ANNUAL_SAVINGS_PERCENT, BUSTER_REFUND_NOTE, CHECKOUT_REASSURANCE, FREE_ACCOUNT_PREVIEW, PAID_PLANS, PERSONAL_USE_NOTE, type PaidPlanId, type PlanResponse } from "@/lib/plans";
 import { trackFunnel } from "@/lib/analytics";
 import { scanHeadline } from "@/lib/scan-pitch";
 
@@ -229,6 +229,8 @@ function UpgradePaywall({ reason, onClose }: { reason: PaywallReason | null; onC
 
                 <p className="text-center text-xs text-foreground/50">
                     {CHECKOUT_REASSURANCE}
+                    <br />
+                    {PERSONAL_USE_NOTE}
                 </p>
             </DialogContent>
         </Dialog>
