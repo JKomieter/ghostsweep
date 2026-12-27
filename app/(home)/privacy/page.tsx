@@ -97,7 +97,7 @@ export default function PrivacyPolicyPage() {
                         control.
                     </p>
                     <p className="text-xs text-foreground/50 mt-4">
-                        Last updated: Dec 25, 2026
+                        Last updated: Dec 27, 2026
                     </p>
                 </header>
 
@@ -405,7 +405,8 @@ export default function PrivacyPolicyPage() {
                             <li>Disconnect your email to revoke access.</li>
                             <li>
                                 Request full account deletion (removes profile,
-                                subscriptions, and history).
+                                subscriptions, and history). We keep the reason you
+                                gave for leaving, without your name or email.
                             </li>
                         </ul>
                     </Section>

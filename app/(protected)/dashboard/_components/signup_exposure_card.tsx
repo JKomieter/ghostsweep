@@ -144,11 +144,13 @@ export default function SignupExposureCard() {
                 </CardLink>
             )}
 
-            {profiles && (profiles.scanning || profiles.count > 0) && (
+            {profiles && (
                 <CardLink href="/dashboard/identity-shadow">
                     {profiles.count > 0
                         ? `${plural(profiles.count, "public profile uses", "public profiles use")} a username like yours. See which are yours`
-                        : "Searching public sites for profiles with your username"}
+                        : profiles.scanning
+                          ? "Searching public sites for profiles with your username"
+                          : "Search public sites for a username you use. No inbox needed"}
                 </CardLink>
             )}
 
