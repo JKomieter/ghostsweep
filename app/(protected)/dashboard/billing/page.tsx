@@ -6,9 +6,9 @@ import { createClient } from "@/utils/supabase/server";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import CheckoutForm from "../_components/checkout";
-import { ANNUAL_SAVINGS_PERCENT, PAID_PLANS, scanCreditsLabel } from "@/lib/plans";
+import { ANNUAL_SAVINGS_PERCENT, PAID_PLANS, PERSONAL_USE_NOTE, scanCreditsLabel } from "@/lib/plans";
 import { busterCreditUntil, resolvePlan } from "@/lib/entitlements";
-import { billingPathForPlan } from "@/lib/pending-plan";
+import { billingTab } from "@/lib/pending-plan";
 import TrackFunnelEvent from "@/components/track-funnel-event";
 import Testimonials from "@/components/testimonials";
 import { TESTIMONIALS } from "@/lib/testimonials";
@@ -70,10 +70,8 @@ export default async function BillingPage({ searchParams }: PageProps) {
     const wasCanceled = params?.canceled === "true";
     const creditUntil = busterCreditUntil(sub);
 
-    // Selected tab from URL (?plan=buster|pro|sentinel, or marketing names monthly|annual), default Annual
-    const tabFromUrl = billingPathForPlan(params?.plan)?.split("plan=")[1];
-    const selectedTab: PlanTab =
-        tabFromUrl === "buster" || tabFromUrl === "pro" ? tabFromUrl : "sentinel";
+    // Selected tab from URL (?plan=buster|pro|sentinel, or marketing names monthly|annual), default Monthly
+    const selectedTab: PlanTab = billingTab(params?.plan);
 
     const planConfig = { ...PAID_PLANS[selectedTab], ...PLAN_BADGES[selectedTab] };
     const isOneTime = planConfig.period === "one-time";
@@ -225,7 +223,7 @@ export default async function BillingPage({ searchParams }: PageProps) {
                         aria-label="Plan"
                         className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-muted/40 p-1"
                     >
-                        {(["sentinel", "pro", "buster"] as PlanTab[]).map((tab) => {
+                        {(["pro", "sentinel", "buster"] as PlanTab[]).map((tab) => {
                             const isActive = selectedTab === tab;
                             const p = PAID_PLANS[tab];
                             return (
@@ -245,6 +243,9 @@ export default async function BillingPage({ searchParams }: PageProps) {
                                         {p.price}
                                         {p.period === "one-time" ? "" : p.period}
                                     </span>
+                                    {tab === "sentinel" && (
+                                        <span className="text-xs font-medium text-primary">Save {ANNUAL_SAVINGS_PERCENT}%</span>
+                                    )}
                                 </Link>
                             );
                         })}
@@ -310,6 +311,8 @@ export default async function BillingPage({ searchParams }: PageProps) {
                             </div>
                         </Panel>
                     </div>
+
+                    <p className="text-sm text-foreground/60">{PERSONAL_USE_NOTE}</p>
 
                     <Testimonials testimonials={TESTIMONIALS} compact />
                 </div>

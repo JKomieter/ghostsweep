@@ -31,3 +31,23 @@ test("nav, footer and sitemap point to /pricing", () => {
     assert.match(read("app/(home)/_components/site-footer.tsx"), /href: "\/pricing", label: "Pricing"/);
     assert.match(read("lib/sitemap-entries.ts"), /path: "\/pricing"/);
 });
+
+test("the billing page opens on Monthly unless the link asks for another plan", async () => {
+    const { billingTab } = await import("../lib/pending-plan.ts");
+    assert.equal(billingTab(undefined), "pro");
+    assert.equal(billingTab("nonsense"), "pro");
+    assert.equal(billingTab("monthly"), "pro");
+    assert.equal(billingTab("annual"), "sentinel");
+    assert.equal(billingTab("sentinel"), "sentinel");
+    assert.equal(billingTab("buster"), "buster");
+});
+
+test("everywhere plans are sold says who GhostSweep is for", () => {
+    for (const p of ["app/(home)/_components/pricing-section.tsx", "app/(protected)/dashboard/billing/page.tsx", "app/(protected)/dashboard/_components/upgrade_paywall.tsx"]) {
+        assert.match(read(p), /\{PERSONAL_USE_NOTE\}/, p);
+    }
+});
+
+test("the pricing card's button names the full amount charged, not only the per-month price", () => {
+    assert.match(read("app/(home)/_components/pricing-section.tsx"), /\$\{pro\.cta\}, \$\{pro\.price\}\$\{pro\.period\}/);
+});

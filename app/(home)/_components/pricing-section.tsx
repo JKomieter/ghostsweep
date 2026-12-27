@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Check, Lock } from "lucide-react";
-import { ANNUAL_MONTHLY_EQUIVALENT, ANNUAL_SAVINGS_PERCENT, BUSTER_REFUND_NOTE, CHECKOUT_REASSURANCE, FREE_PLAN, PAID_PLANS } from "@/lib/plans";
+import { ANNUAL_MONTHLY_EQUIVALENT, ANNUAL_SAVINGS_PERCENT, BUSTER_REFUND_NOTE, CHECKOUT_REASSURANCE, FREE_PLAN, PAID_PLANS, PERSONAL_USE_NOTE } from "@/lib/plans";
 import { trackFunnel } from "@/lib/analytics";
 import type { SignupSource } from "@/lib/signup-source";
 import { CONTAINER, SECTION, SectionHeading } from "./marketing-layout";
@@ -25,14 +25,14 @@ function PlanFeatures({ items }: { items: string[] }) {
     );
 }
 
-function PlanPrice({ price, period, note, alt }: { price: string; period?: string; note: string; alt?: string }) {
+function PlanPrice({ price, period, note, alt, strongNote }: { price: string; period?: string; note: string; alt?: string; strongNote?: boolean }) {
     return (
         <>
             <div className="mt-6 flex items-baseline gap-1">
                 <span className="text-4xl font-semibold tracking-tight tabular-nums text-foreground">{price}</span>
                 {period && <span className="text-sm text-foreground/50">{period}</span>}
             </div>
-            <p className="mt-1.5 min-h-5 text-xs text-foreground/50">{note}</p>
+            <p className={`mt-1.5 min-h-5 ${strongNote ? "text-sm font-medium text-foreground" : "text-xs text-foreground/50"}`}>{note}</p>
             {alt && <p className="mt-0.5 text-xs text-foreground/50">{alt}</p>}
         </>
     );
@@ -145,9 +145,9 @@ export default function PricingSection({
                             </div>
                         </div>
                         <p className="mt-1 text-sm text-foreground/55">Unlimited deletions, automatic follow-ups and a monthly ghost report.</p>
-                        <PlanPrice price={proPrice.price} period={proPrice.period} note={proPrice.note} alt={proPrice.alt} />
+                        <PlanPrice price={proPrice.price} period={proPrice.period} note={proPrice.note} alt={proPrice.alt} strongNote={billing === "annual"} />
                         <PlanFeatures items={proFeatures} />
-                        <PlanButton primary href={`/login?mode=signup&plan=${billing}${refParam}`}>{pro.cta}</PlanButton>
+                        <PlanButton primary href={`/login?mode=signup&plan=${billing}${refParam}`}>{`${pro.cta}, ${pro.price}${pro.period}`}</PlanButton>
                     </div>
                 </div>
 
@@ -155,6 +155,7 @@ export default function PricingSection({
                     <Lock className="h-3.5 w-3.5" aria-hidden />
                     {CHECKOUT_REASSURANCE}
                 </p>
+                <p className="mt-2 text-sm text-foreground/50">{PERSONAL_USE_NOTE}</p>
             </div>
         </section>
     );

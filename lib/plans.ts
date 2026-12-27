@@ -67,6 +67,9 @@ export const ANNUAL_MONTHLY_EQUIVALENT = `${usd(Math.floor((PRO_ANNUAL_PRICE / 1
  */
 export const BUSTER_CREDIT_DAYS = 30;
 
+/** Who GhostSweep is for, shown next to the prices so nobody buys it for the wrong job. */
+export const PERSONAL_USE_NOTE = "For your personal inbox and accounts. Not a business security tool.";
+
 /** Shown under every checkout button (homepage pricing and the in-app paywall). */
 export const CHECKOUT_REASSURANCE = "Secure checkout by Stripe · Subscriptions cancel anytime";
 
