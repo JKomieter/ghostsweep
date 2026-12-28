@@ -2,6 +2,7 @@
 // monthly ghost report helpers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 const { consentText, CONSENT_TEXT } = await import("../lib/deletion-requests-v2.ts");
 const { followUpDue } = await import("../lib/deletion-status.ts");
@@ -90,4 +91,14 @@ test("ghost report helpers", () => {
     assert.equal(isQuietMonth({ ...quiet, priceIncreases: [{ service: "Netflix", oldCents: 1549, newCents: 1799, frequency: "monthly" }] }), false);
     assert.equal(reportMonth("2026-11-01"), "November 2026");
     assert.equal(nextReportDate(new Date("2026-12-17T12:00:00Z")).toISOString(), "2027-01-01T00:00:00.000Z");
+});
+
+// Many companies only delete accounts on their own site, so "unlimited deletions" promised too much
+test("plans promise deletion requests by email, not deletions, and daily breach checks, not real-time ones", () => {
+    const files = ["lib/plans.ts", "app/(home)/_components/pricing-section.tsx", "app/(protected)/dashboard/billing/page.tsx"];
+    for (const file of files) {
+        const text = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+        assert.doesNotMatch(text, /unlimited deletions/i, file);
+        assert.doesNotMatch(text, /real-time breach/i, file);
+    }
 });

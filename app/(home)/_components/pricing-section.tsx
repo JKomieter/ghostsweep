@@ -144,7 +144,7 @@ export default function PricingSection({
                                 ))}
                             </div>
                         </div>
-                        <p className="mt-1 text-sm text-foreground/55">Unlimited deletions, automatic follow-ups and a monthly ghost report.</p>
+                        <p className="mt-1 text-sm text-foreground/55">Unlimited deletion requests by email, automatic follow-ups and a monthly ghost report.</p>
                         <PlanPrice price={proPrice.price} period={proPrice.period} note={proPrice.note} alt={proPrice.alt} strongNote={billing === "annual"} />
                         <PlanFeatures items={proFeatures} />
                         <PlanButton primary href={`/login?mode=signup&plan=${billing}${refParam}`}>{`${pro.cta}, ${pro.price}${pro.period}`}</PlanButton>

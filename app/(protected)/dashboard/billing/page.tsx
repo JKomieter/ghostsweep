@@ -158,12 +158,12 @@ export default async function BillingPage({ searchParams }: PageProps) {
                     {/* Buster upsell */}
                     {isBuster && (
                         <Panel
-                            title="Want unlimited deletions and scans?"
+                            title="Want unlimited deletion requests and scans?"
                             description={`Upgrade to ${PAID_PLANS.pro.name} or ${PAID_PLANS.sentinel.name}.`}
                         >
                             <div className="space-y-5">
                                 <p className="text-sm leading-relaxed text-foreground/65">
-                                    Unlimited deletion requests with automatic follow-ups, unlimited scans, and a monthly ghost report.
+                                    Unlimited deletion requests by email with automatic follow-ups, unlimited scans, and a monthly ghost report.
                                 </p>
                                 {creditUntil && (
                                     <p className="rounded-lg bg-primary/[0.06] px-4 py-3 text-sm text-foreground/80">

@@ -131,7 +131,7 @@ export const PAID_PLANS: Record<PaidPlanId, PaidPlan> = {
         price: usd(PRO_MONTHLY_PRICE),
         period: "/mo",
         note: "Cancel anytime",
-        description: "Unlimited deletions, automatic follow-ups and a monthly ghost report.",
+        description: "Unlimited deletion requests by email, automatic follow-ups and a monthly ghost report.",
         mode: "subscription",
         cta: "Start Pro Monthly",
         features: [
@@ -141,7 +141,7 @@ export const PAID_PLANS: Record<PaidPlanId, PaidPlan> = {
             "Deletion report (PDF): every request and reply, as proof",
             "Monthly ghost report: new accounts, breaches, price rises and more",
             "Unlimited inbox connections",
-            "Real-time breach alerts",
+            "Daily breach checks",
             "Weekly shadow web re-scan",
             "One-click newsletter unsubscribe",
         ],
