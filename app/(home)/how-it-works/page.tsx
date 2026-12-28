@@ -33,7 +33,7 @@ export default function HowItWorksPage() {
             {
                 "@type": "HowToStep",
                 name: "We scan everywhere",
-                text: "Your inbox reveals hidden accounts. Our shadow scanner searches the web for profiles tied to your identity. Breach databases are checked in real-time.",
+                text: "Your inbox reveals hidden accounts. Our shadow scanner searches the web for profiles tied to your identity. Your email is checked against known data breaches.",
             },
             {
                 "@type": "HowToStep",
@@ -88,7 +88,7 @@ export default function HowItWorksPage() {
             details: [
                 "Inbox scan discovers services from years of sign-ups",
                 "Shadow scanner checks hundreds of services across the web",
-                "Real-time breach detection on every discovered account",
+                "Your email checked against known data breaches",
             ],
         },
         {

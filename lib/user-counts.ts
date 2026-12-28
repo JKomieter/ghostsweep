@@ -8,6 +8,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isAccountRow, unusedCutoff } from "@/lib/account-risk";
+import { countDeletionMix, type DeletionMix, type DeletionMixRow } from "@/lib/deletion-mix";
 
 export interface ServiceCountRow {
     id: string;
@@ -64,19 +65,20 @@ export async function fetchAllRows<T>(page: (from: number, to: number) => Promis
 }
 
 /** Throws on database errors: show an error, never a 0. */
-export async function loadUserServiceCounts(supabase: SupabaseClient, userId: string, now = new Date()): Promise<UserServiceCounts> {
+export async function loadUserServiceCounts(supabase: SupabaseClient, userId: string, now = new Date()): Promise<UserServiceCounts & { deletionMix: DeletionMix }> {
     const [rows, deletions] = await Promise.all([
-        fetchAllRows<ServiceCountRow>((from, to) =>
+        fetchAllRows<DeletionMixRow>((from, to) =>
             supabase
                 .from("user_services")
-                .select("id, is_spam, is_account, source, is_whitelisted, status, last_seen_at, services!inner ( category, domain )")
+                .select("id, is_spam, is_account, source, is_whitelisted, status, last_seen_at, email_provider, services!inner ( category, domain, service_deletion_playbooks ( deletion_url, deletion_email, verified_at, email_status ) )")
                 .eq("user_id", userId)
                 .order("id")
-                .range(from, to) as unknown as PromiseLike<{ data: ServiceCountRow[] | null; error: unknown }>,
+                .range(from, to) as unknown as PromiseLike<{ data: DeletionMixRow[] | null; error: unknown }>,
         ),
         fetchAllRows<{ user_service_id: string }>((from, to) =>
             supabase.from("deletion_requests").select("user_service_id").eq("user_id", userId).order("id").range(from, to),
         ),
     ]);
-    return countUserServices(rows, new Set(deletions.map((d) => d.user_service_id)), now);
+    const requested = new Set(deletions.map((d) => d.user_service_id));
+    return { ...countUserServices(rows, requested, now), deletionMix: countDeletionMix(rows, requested) };
 }

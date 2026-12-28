@@ -75,6 +75,8 @@ export async function GET() {
     newsletters: counts.newsletters,
     /** Accounts (same as the Accounts page) */
     accounts: counts.accounts,
+    /** How those accounts get deleted, shown before someone pays */
+    deletionMix: counts.deletionMix,
     recent,
   });
 }

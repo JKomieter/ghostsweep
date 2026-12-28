@@ -6,7 +6,8 @@ import { createClient } from "@/utils/supabase/server";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import CheckoutForm from "../_components/checkout";
-import { ANNUAL_SAVINGS_PERCENT, PAID_PLANS, PERSONAL_USE_NOTE, scanCreditsLabel } from "@/lib/plans";
+import DeletionMixNote from "../_components/deletion_mix_note";
+import { ANNUAL_SAVINGS_PERCENT, BUSTER_DELETION_REQUESTS, PAID_PLANS, PERSONAL_USE_NOTE, scanCreditsLabel } from "@/lib/plans";
 import { busterCreditUntil, resolvePlan } from "@/lib/entitlements";
 import { billingTab } from "@/lib/pending-plan";
 import TrackFunnelEvent from "@/components/track-funnel-event";
@@ -300,6 +301,7 @@ export default async function BillingPage({ searchParams }: PageProps) {
                                         {isOneTime ? " (one-time)" : " " + planConfig.period}
                                     </p>
                                 </div>
+                                <DeletionMixNote busterRequests={selectedTab === "buster" ? BUSTER_DELETION_REQUESTS : undefined} />
                                 <CheckoutForm plan={selectedTab} />
                                 <div className="flex items-start gap-2.5 border-t border-border pt-4">
                                     <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground/40" />
