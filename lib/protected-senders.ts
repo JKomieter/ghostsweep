@@ -114,3 +114,18 @@ export function protectedReason(sender: SenderInfo | null | undefined): Protecte
     }
     return null;
 }
+
+/**
+ * Invoicing and card-reader tools. They are financial, but what most people get from them is an invoice or
+ * receipt from a business they paid (or a scammer who signed up), so on their own they aren't an account.
+ */
+export const INVOICE_TOOLS = [
+    "bill.com", "joistapp.com", "joist.com", "freshbooks.com", "waveapps.com", "getjobber.com", "housecallpro.com",
+    "honeybook.com", "invoicesimple.com", "meliopayments.com", "hellobonsai.com", "xero.com", "square.com", "squareup.com",
+];
+
+/** Protected from Newsletters, but an account only when the scan found evidence: shipping carriers and invoice tools */
+export function needsAccountEvidence(sender: SenderInfo | null | undefined): boolean {
+    // intuit.com sends QuickBooks invoices to anyone, and TurboTax mail to its users
+    return protectedReason(sender) === "shipping" || matchesDomain(hostOf(sender?.domain), [...INVOICE_TOOLS, "intuit.com"]);
+}

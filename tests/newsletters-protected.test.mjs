@@ -30,3 +30,15 @@ test("counts: a protected sender moves from newsletters to accounts", () => {
     assert.equal(c.accounts, 2);
     assert.equal(c.newsletters, 1);
 });
+
+test("an invoice or receipt from a billing tool isn't an account without evidence", () => {
+    const row = (is_account) => ({ is_spam: false, is_account, status: null });
+    for (const domain of ["squareup.com", "bill.com", "sg-co.joistapp.com", "intuit.com"]) {
+        const service = { domain, category: "Financial & Payments" };
+        assert.equal(isAccountRow(row(false), service), false, domain);
+        assert.equal(isAccountRow(row(true), service), true, domain);
+        assert.equal(isAccountRow({ ...row(false), status: "deleted" }, service), true, domain);
+    }
+    // A bank stays listed whatever the scan thought
+    assert.equal(isAccountRow(row(false), { domain: "chase.com", category: "Financial & Payments" }), true);
+});
