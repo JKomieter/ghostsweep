@@ -324,3 +324,14 @@
   .skeleton-shimmer::after { animation: none; }
   .animate-content-in { animation: none; }
 }
+
+/* A sideways-scrolling box: a soft shadow on each side that still has content to scroll to */
+.scroll-hint-x {
+  --hint: color-mix(in srgb, var(--foreground) 18%, transparent);
+  background:
+    linear-gradient(to right, var(--background) 40%, transparent) left / 40px 100% local,
+    linear-gradient(to left, var(--background) 40%, transparent) right / 40px 100% local,
+    linear-gradient(to right, var(--hint), transparent) left / 16px 100% scroll,
+    linear-gradient(to left, var(--hint), transparent) right / 16px 100% scroll;
+  background-repeat: no-repeat;
+}

@@ -148,7 +148,7 @@ export default async function BlogPostPage(rawParams: PageParams) {
                         ? "noopener noreferrer"
                         : undefined
                 }
-                className="text-emerald-600 dark:text-emerald-400 underline underline-offset-4 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors"
+                className="break-words text-emerald-600 dark:text-emerald-400 underline underline-offset-4 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors"
                 {...rest}
             >
                 {children}
@@ -169,6 +169,27 @@ export default async function BlogPostPage(rawParams: PageParams) {
         pre: (props) => (
             <pre
                 className="my-6 overflow-x-auto rounded-xl bg-foreground/3 border border-foreground/5 p-4 text-[13px] font-mono text-foreground/70"
+                {...props}
+            />
+        ),
+        // Wide tables scroll sideways on phones instead of squeezing their columns; a shadow shows there is more
+        table: (props) => (
+            <div className="scroll-hint-x my-6 overflow-x-auto rounded-xl border border-foreground/10">
+                <table
+                    className="w-full border-collapse text-left text-sm text-foreground/65"
+                    {...props}
+                />
+            </div>
+        ),
+        th: (props) => (
+            <th
+                className="min-w-24 sm:min-w-0 border-b border-foreground/10 bg-foreground/3 px-3 py-3 align-bottom font-medium text-foreground"
+                {...props}
+            />
+        ),
+        td: (props) => (
+            <td
+                className="min-w-24 sm:min-w-0 border-t border-foreground/5 px-3 py-3 align-top leading-relaxed"
                 {...props}
             />
         ),
