@@ -50,3 +50,10 @@ test("the Blog schema is on the index only, not on every post", () => {
     assert.doesNotMatch(read("app/(home)/blogs/layout.tsx"), /ld\+json/);
     assert.match(read("app/(home)/blogs/page.tsx"), /"@type": "Blog"/);
 });
+
+test("tables in a post are styled, and scroll on their own when too wide for a phone", () => {
+    const page = read("app/(home)/blogs/[slug]/page.tsx");
+    assert.match(page, /table: \(props\) => \(\s*<div className="[^"]*scroll-hint-x[^"]*overflow-x-auto/);
+    assert.match(read("app/globals.css"), /\.scroll-hint-x \{/);
+    for (const cell of ["th", "td"]) assert.match(page, new RegExp(`${cell}: \\(props\\) => \\(\\s*<${cell}\\s+className="[^"]*px-3`), cell);
+});
