@@ -10,6 +10,7 @@ import { scanHeadline } from "@/lib/scan-pitch";
 import { planMakesUpgradeOffer } from "@/lib/next-steps";
 import type { ProgressResponse } from "@/app/api/dashboard/progress/route";
 import { PROGRESS_QUERY_KEY } from "./next_step_plan";
+import DeletionMixNote from "./deletion_mix_note";
 import { UpgradeTrigger } from "./upgrade_paywall";
 
 type PlanData = PlanResponse;
@@ -197,7 +198,8 @@ export default function FreemiumUpgradeTeaser() {
                     </thead>
                     <tbody className="divide-y divide-border border-t border-border">
                         {[
-                            ["History", "2 years", "5 years"],
+                            ["Accounts", "Up to 20 years", "Up to 20 years"],
+                            ["Gift cards and subscriptions", "2 years", "5 years"],
                             ["Results", "Preview", "Everything unlocked"],
                         ].map(([label, free, pro]) => (
                             <tr key={label}>
@@ -209,6 +211,8 @@ export default function FreemiumUpgradeTeaser() {
                     </tbody>
                 </table>
             </div>
+
+            <DeletionMixNote className="mx-6 mb-6 sm:mx-8 sm:mb-8" />
 
             {/* One recommended plan, straight to Stripe checkout; the rest are in the upgrade dialog */}
             <div className="flex flex-col gap-4 border-t border-border bg-muted/30 px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
@@ -223,7 +227,7 @@ export default function FreemiumUpgradeTeaser() {
                     {pendingPlan !== RECOMMENDED.id && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />}
                 </button>
                 <div className="space-y-1 text-sm text-foreground/55 sm:text-right">
-                    <p>{RECOMMENDED.price} billed yearly. Unlimited deletion requests, follow-ups and breach alerts.</p>
+                    <p>{RECOMMENDED.price} billed yearly. Unlimited deletion requests by email, follow-ups and daily breach checks.</p>
                     <UpgradeTrigger reason="generic" className="font-medium text-foreground/70 underline decoration-foreground/25 underline-offset-4 hover:text-foreground">
                         Compare plans: monthly or a one-time pass
                     </UpgradeTrigger>

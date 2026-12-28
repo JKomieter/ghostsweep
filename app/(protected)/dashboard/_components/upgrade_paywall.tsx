@@ -12,6 +12,7 @@ import { useCheckout } from "@/hooks/use-checkout";
 import { ANNUAL_MONTHLY_EQUIVALENT, ANNUAL_SAVINGS_PERCENT, BUSTER_REFUND_NOTE, CHECKOUT_REASSURANCE, FREE_ACCOUNT_PREVIEW, PAID_PLANS, PERSONAL_USE_NOTE, type PaidPlanId, type PlanResponse } from "@/lib/plans";
 import { trackFunnel } from "@/lib/analytics";
 import { scanHeadline } from "@/lib/scan-pitch";
+import DeletionMixNote from "./deletion_mix_note";
 
 export type PaywallReason = "report" | "accounts" | "value" | "deletions" | "ghost_report" | "generic";
 
@@ -30,7 +31,7 @@ const COPY: Record<PaywallReason, { title: string; subtitle: string }> = {
         subtitle: "Unlock every code, PIN and redemption link your scan found.",
     },
     deletions: {
-        title: "Delete every account, not just a few",
+        title: "Send unlimited deletion requests",
         subtitle: "Pro sends unlimited deletion requests from your own Gmail or Outlook, follows up automatically when a company goes quiet, and gives you a PDF record of every request.",
     },
     ghost_report: {
@@ -39,7 +40,7 @@ const COPY: Record<PaywallReason, { title: string; subtitle: string }> = {
     },
     generic: {
         title: "Finish cleaning up your digital footprint",
-        subtitle: "Unlock everything your scan found and the one-click tools to remove it.",
+        subtitle: "Unlock everything your scan found and the tools to clean it up.",
     },
 };
 
@@ -109,7 +110,7 @@ function UpgradePaywall({ reason, onClose }: { reason: PaywallReason | null; onC
                   subtitle:
                       reason === "deletions"
                           ? COPY.deletions.subtitle
-                          : `Unlock everything, let us send the deletion requests for you, and get an alert the day a new breach hits. From ${ANNUAL_MONTHLY_EQUIVALENT}.`,
+                          : `Unlock everything, let us email deletion requests for you, and get daily breach checks. From ${ANNUAL_MONTHLY_EQUIVALENT}.`,
               }
             : null;
     const copy =
@@ -121,7 +122,7 @@ function UpgradePaywall({ reason, onClose }: { reason: PaywallReason | null; onC
             : reason === "accounts" && accountsFound > FREE_ACCOUNT_PREVIEW
               ? {
                     title: `${accountsFound.toLocaleString()} accounts hold your data. You've seen ${FREE_ACCOUNT_PREVIEW}.`,
-                    subtitle: "Unlock the full list, see which ones were breached, and let us send the deletion requests for you.",
+                    subtitle: "Unlock the full list, see which ones were breached, and let us email deletion requests for you.",
                 }
               : personal ?? COPY[reason ?? "generic"];
 
@@ -184,6 +185,8 @@ function UpgradePaywall({ reason, onClose }: { reason: PaywallReason | null; onC
                         </div>
                     </div>
                 )}
+
+                {open && <DeletionMixNote />}
 
                 {busterCreditUntil && (
                     <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/[0.06] px-4 py-2.5 text-sm text-emerald-800 dark:text-emerald-300">
