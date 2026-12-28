@@ -1,7 +1,7 @@
 // Shared rules for what counts as an account and which accounts are risky, so the dashboard
 // cards, the Risk Snapshot and the Accounts page all report the same numbers.
 
-import { protectedReason } from "@/lib/protected-senders";
+import { needsAccountEvidence, protectedReason } from "@/lib/protected-senders";
 
 /** No email from a service for this long and we call the account unused. */
 export const UNUSED_AFTER_DAYS = 365;
@@ -27,7 +27,8 @@ function one(service: ServiceJoin): ServiceFields | null {
  * - Otherwise the scan must have found account evidence (is_account): a one-off email, a parcel
  *   tracker or a review request isn't an account. Rows the user already acted on (status) or added
  *   from an import or a breach (source) count whatever the scan thought.
- * - Shipping carriers are protected from Newsletters, but only count with that evidence.
+ * - Shipping carriers and invoice tools (Square, BILL, QuickBooks) are protected from Newsletters, but only
+ *   count with that evidence.
  * Select is_account, status, source and services.domain for this check.
  */
 export function isAccountRow(
@@ -36,13 +37,14 @@ export function isAccountRow(
 ): boolean {
     const s = one(service);
     const reason = protectedReason(s);
-    if (reason && reason !== "shipping") return true;
+    const evidenceOnly = needsAccountEvidence(s);
+    if (reason && !evidenceOnly) return true;
     const evidence =
         row.is_account !== false
         || (row.status != null && row.status !== "unsubscribed")
         || (row.source != null && row.source !== "gmail");
     if (!evidence) return false;
-    if (reason === "shipping") return true;
+    if (reason && evidenceOnly) return true;
     return row.is_spam !== true && (s?.category ?? null) !== "Newsletter";
 }
 
