@@ -23,6 +23,7 @@ import HCaptcha from '@hcaptcha/react-hcaptcha'
 
 // ✅ add your supabase client import (adjust path to your project)
 import { consumePendingPlanPath, rememberPendingPlan } from "@/lib/pending-plan";
+import { takeSignupEmail } from "@/lib/signup-email";
 import { referralCodeFromRef, signupSourceFromRef } from "@/lib/signup-source";
 import { PASSWORD_RULES } from "@/utils/password-policy";
 import { trackFunnel } from "@/lib/analytics";
@@ -680,6 +681,13 @@ function LoginContent() {
         hasReferral || hasEmailParam || wantsSignup ? "signup" : "signin"
     );
     const [email, setEmail] = useState(emailParam ?? "");
+
+    // Typed into the breach check or username search before signing up (never in the link)
+    useEffect(() => {
+        const typed = takeSignupEmail();
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- browser storage, only readable after mount
+        if (typed) setEmail(typed);
+    }, []);
 
     const planParam = searchParams.get("plan");
     const authError =

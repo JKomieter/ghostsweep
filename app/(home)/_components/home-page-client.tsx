@@ -34,6 +34,8 @@ import { TESTIMONIALS } from "@/lib/testimonials";
 import { CONTAINER, EYEBROW, SECTION, SectionHeading, container } from "./marketing-layout";
 import PricingSection from "./pricing-section";
 import { softwareApplicationSchema } from "@/lib/software-schema";
+import { rememberSignupEmail } from "@/lib/signup-email";
+import { BreachCheckNote } from "./breach-check-note";
 import { trackFunnel } from "@/lib/analytics";
 import { Pill } from "@/components/app/surface";
 
@@ -337,7 +339,6 @@ function Hero() {
         setEmail("");
     };
 
-    const signupWithEmail = `/login?email=${encodeURIComponent(checkedEmail)}`;
     const leakedData = Array.from(
         new Set(breaches.flatMap((b) => b.DataClasses ?? []))
     ).slice(0, 5);
@@ -401,9 +402,7 @@ function Hero() {
                                         </button>
                                     </div>
                                 </form>
-                                <p className="mt-3 text-xs text-foreground/50">
-                                    Free · No sign-up · We don&apos;t store what you type
-                                </p>
+                                <BreachCheckNote className="mt-3" />
 
                                 <Link
                                     href={SIGNUP_HREF}
@@ -464,8 +463,11 @@ function Hero() {
                                 </div>
                                 <div className="border-t border-border bg-foreground/[0.015] p-5 sm:p-6">
                                     <Link
-                                        href={signupWithEmail}
-                                        onClick={() => trackFunnel({ name: "homepage_cta_clicked", props: { placement: "hero_breach_result" } })}
+                                        href={SIGNUP_HREF}
+                                        onClick={() => {
+                                            rememberSignupEmail(checkedEmail);
+                                            trackFunnel({ name: "homepage_cta_clicked", props: { placement: "hero_breach_result" } });
+                                        }}
                                         className="flex w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                                     >
                                         <GmailLogo className="h-4 w-4 shrink-0" aria-hidden />
@@ -491,8 +493,11 @@ function Hero() {
                                 <p className="mb-4 text-sm text-foreground/75">{errorMsg}</p>
                                 <div className="flex flex-col gap-2 sm:flex-row">
                                     <Link
-                                        href={signupWithEmail}
-                                        onClick={() => trackFunnel({ name: "homepage_cta_clicked", props: { placement: "hero_breach_error" } })}
+                                        href={SIGNUP_HREF}
+                                        onClick={() => {
+                                            rememberSignupEmail(checkedEmail);
+                                            trackFunnel({ name: "homepage_cta_clicked", props: { placement: "hero_breach_error" } });
+                                        }}
                                         className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-primary py-2.5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
                                     >
                                         Connect inbox (free)

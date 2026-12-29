@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import ServiceLogo from "@/components/service-logo";
+import { rememberSignupEmail } from "@/lib/signup-email";
 import { trackFunnel } from "@/lib/analytics";
 import { saveTeaserHandoff } from "@/lib/teaser-handoff";
 
@@ -350,12 +351,11 @@ export default function TeaserScan({
 
   const canScan = username.trim().length > 0;
   const hiddenCount = Math.max(0, results.length - VISIBLE_COUNT);
-  const loginHref = email.trim()
-    ? `/login?email=${encodeURIComponent(email.trim())}`
-    : "/login?mode=signup";
+  const loginHref = "/login?mode=signup";
 
   // Keep what this scan found so the dashboard can pick it up after sign-up
   const onSignupClick = (placement: string) => {
+    rememberSignupEmail(email);
     trackFunnel({ name: "teaser_signup_clicked", props: { profiles_found: foundCount, placement } });
     if (username.trim() && foundCount > 0) {
       saveTeaserHandoff({

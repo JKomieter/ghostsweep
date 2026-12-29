@@ -1,16 +1,6 @@
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, Lock } from "lucide-react";
-
-function isEmail(input: string): boolean {
-    return /\S+@\S+\.\S+/.test(input);
-}
-
-export function signupHrefFor(query: string): string {
-    const trimmed = query.trim();
-    return isEmail(trimmed)
-        ? `/login?mode=signup&email=${encodeURIComponent(trimmed)}`
-        : "/login?mode=signup";
-}
+import { emailFrom, rememberSignupEmail } from "@/lib/signup-email";
 
 type BreachSignupCtaProps = {
     query: string;
@@ -24,7 +14,7 @@ export function BreachSignupCta({
     breachCount,
     hiddenCount = 0,
 }: BreachSignupCtaProps) {
-    const subject = isEmail(query.trim()) ? "Your email" : "This domain";
+    const subject = emailFrom(query) ? "Your email" : "This domain";
     const breachLabel = `${breachCount.toLocaleString()} ${breachCount === 1 ? "breach" : "breaches"}`;
 
     return (
@@ -52,7 +42,8 @@ export function BreachSignupCta({
                 </div>
 
                 <Link
-                    href={signupHrefFor(query)}
+                    href="/login?mode=signup"
+                    onClick={() => rememberSignupEmail(query)}
                     className="group inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                     Connect inbox (free)
