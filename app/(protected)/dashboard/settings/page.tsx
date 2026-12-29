@@ -39,6 +39,8 @@ import {
     Plus,
 } from "lucide-react";
 import Link from "next/link";
+import { logout } from "@/utils/client-logout";
+import { REAUTH_REQUIRED_CODE } from "@/utils/reauth-code";
 import EmailPreferencesSection from "./_components/email-preferences-section";
 import HiddenSitesSection from "./_components/hidden-sites-section";
 import { fetchCurrentUser } from "@/hooks/use-get-user";
@@ -51,7 +53,7 @@ import { BUSTER_SCAN_CREDITS, PAID_PLANS, isPaidPlan, planDisplayName, scanCredi
 import { usePaywall } from "../_components/upgrade_paywall";
 import CancelFlowDialog from "../_components/cancel_flow_dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { DELETE_REASONS, DELETE_REASON_DETAILS_MAX, deleteReasonQuestion, deleteReasonText, type DeleteReasonId } from "@/lib/delete-reasons";
+import { DELETE_REASONS, DELETE_REASON_DETAILS_MAX, deleteConfirmHint, deleteReasonQuestion, type DeleteReasonId } from "@/lib/delete-reasons";
 
 
 // Type definitions
@@ -102,11 +104,13 @@ export default function SettingsPage() {
     const [deleteEmailConfirm, setDeleteEmailConfirm] = useState("");
     const [deleteReason, setDeleteReason] = useState<DeleteReasonId | null>(null);
     const [deleteReasonDetails, setDeleteReasonDetails] = useState("");
-    const deleteReasonValid = deleteReasonText(deleteReason, deleteReasonDetails) !== null;
+    const [deleteNeedsSignIn, setDeleteNeedsSignIn] = useState(false);
+    const deleteHint = deleteConfirmHint(deleteEmailConfirm, userEmail);
     const resetDeleteAccountForm = () => {
         setDeleteEmailConfirm("");
         setDeleteReason(null);
         setDeleteReasonDetails("");
+        setDeleteNeedsSignIn(false);
     };
     const closeDeleteAccountDialog = () => {
         setDeleteAccountDialogOpen(false);
@@ -261,12 +265,17 @@ export default function SettingsPage() {
 
             if (!res.ok) {
                 const body = await res.json().catch(() => ({}));
+                if (body.code === REAUTH_REQUIRED_CODE) {
+                    setDeleteNeedsSignIn(true);
+                    return false;
+                }
                 throw new Error(body.error || "Failed to delete account");
             }
 
-            return res.json();
+            return true;
         },
-        onSuccess: () => {
+        onSuccess: (deleted) => {
+            if (!deleted) return;
             toast.success("Account deleted successfully");
             window.location.href = "/";
         },
@@ -847,7 +856,7 @@ export default function SettingsPage() {
                     </AlertDialogHeader>
                     <fieldset className="space-y-2 pt-2">
                         <legend className="text-sm text-muted-foreground mb-2">
-                            Why are you leaving?
+                            Why are you leaving? (optional)
                         </legend>
                         <div className="space-y-1.5">
                             {DELETE_REASONS.map((r) => (
@@ -914,10 +923,10 @@ export default function SettingsPage() {
                                 }}
                             />
                         )}
-                        <p className="text-xs text-muted-foreground">We keep your reason, without your name or email.</p>
+                        <p className="text-xs text-muted-foreground">We keep your reason, and any reports or feedback you sent us, without your name or email.</p>
                     </fieldset>
                     <div className="py-4">
-                        <label className="text-sm text-muted-foreground mb-2 block">
+                        <label htmlFor="delete-email-confirm" className="text-sm text-muted-foreground mb-2 block">
                             Type your email <span className="font-mono text-foreground">{userEmail}</span> to confirm:
                         </label>
                         <Input
@@ -927,15 +936,33 @@ export default function SettingsPage() {
                             placeholder={userEmail}
                             className="border-border bg-background"
                         />
+                        <p aria-live="polite" className="mt-2 min-h-4 text-xs text-muted-foreground">
+                            {deleteHint}
+                        </p>
                     </div>
+                    {deleteNeedsSignIn && (
+                        <div role="alert" className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] p-3">
+                            <p className="text-xs text-amber-800 dark:text-amber-300">
+                                Your account hasn&apos;t been deleted yet. For your security, this needs a recent sign-in.
+                                Sign in again, then come back here within 15 minutes.
+                            </p>
+                            <Button size="sm" variant="outline" onClick={() => logout({ scope: "local" })}>
+                                Sign in again
+                            </Button>
+                        </div>
+                    )}
                     <AlertDialogFooter>
                         <AlertDialogCancel onClick={resetDeleteAccountForm}>
                             Cancel
                         </AlertDialogCancel>
                         <AlertDialogAction
-                            onClick={() => deleteAccountMutation.mutate()}
+                            onClick={(e) => {
+                                // Stay open: the answer (progress, or "sign in again") shows in this dialog
+                                e.preventDefault();
+                                deleteAccountMutation.mutate();
+                            }}
                             className="bg-red-600 text-white hover:bg-red-700"
-                            disabled={deleteEmailConfirm !== userEmail || !deleteReasonValid || deleteAccountMutation.isPending}
+                            disabled={deleteHint !== null || deleteAccountMutation.isPending}
                         >
                             {deleteAccountMutation.isPending ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />

@@ -406,7 +406,8 @@ export default function PrivacyPolicyPage() {
                             <li>
                                 Request full account deletion (removes profile,
                                 subscriptions, and history). We keep the reason you
-                                gave for leaving, without your name or email.
+                                gave for leaving and any reports or feedback you sent
+                                us, without your name, email or account ID.
                             </li>
                         </ul>
                     </Section>
