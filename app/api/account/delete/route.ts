@@ -5,6 +5,7 @@ import { revokeGoogleTokens } from "@/utils/google_revoke";
 import { hasRecentAuthentication, reauthRequiredResponse } from "@/utils/recent-auth";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { deleteReasonText } from "@/lib/delete-reasons";
+import { anonymiseReports } from "@/lib/anonymise-reports";
 
 export async function POST(request: Request) {
     const supabase = await createClient();
@@ -27,10 +28,8 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json().catch(() => null);
+    // Optional: nobody has to explain themselves to leave
     const reason = deleteReasonText(body?.reason, body?.details);
-    if (!reason) {
-        return NextResponse.json({ error: "Please tell us why you're leaving." }, { status: 400 });
-    }
 
     console.log("Deleting user ID:", user.id);
 
@@ -65,6 +64,9 @@ export async function POST(request: Request) {
     }
 
     await Promise.all((gmailAccounts ?? []).map((account) => revokeGoogleTokens(account)));
+
+    // Keep what they reported, without who they are
+    await anonymiseReports(createAdminClient(), user);
 
     // Delete user from Supabase
     const { error } =await supabase.functions.invoke("delete-user", {

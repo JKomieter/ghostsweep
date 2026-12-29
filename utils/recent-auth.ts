@@ -6,8 +6,9 @@ export { REAUTH_REQUIRED_CODE };
 
 // Sensitive account changes (password change, account deletion) need the user to have actually
 // signed in recently, not just to hold a long-lived session that has been silently refreshed.
-// Matches Supabase Auth's "Secure password change" window.
-export const RECENT_AUTH_MAX_AGE_SECONDS = 60;
+// Long enough to sign in, find the setting and fill in the form (60 seconds wasn't: people couldn't delete
+// their account), short enough to protect someone who leaves a computer signed in.
+export const RECENT_AUTH_MAX_AGE_SECONDS = 15 * 60;
 
 
 /**
