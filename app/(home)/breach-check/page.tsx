@@ -15,6 +15,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Input from "@/components/ui/input";
 import { toast } from "sonner";
 import { BreachSignupCta } from "../_components/breach-signup-cta";
+import { BreachCheckNote } from "../_components/breach-check-note";
 
 function sanitizeHtml(dirty: string): string {
     // No DOM to sanitize with (server render): fail closed by escaping everything as plain text
@@ -170,6 +171,7 @@ export default function BreachCheckPage() {
                                 )}
                             </Button>
                         </form>
+                        <BreachCheckNote />
 
                         {status === "error" && error && (
                             <Alert
