@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation";
 import { AlertTriangle, Check, ShieldCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { PageHeader, PageShell, Panel } from "@/components/app/surface";
 import { GmailLogo, OutLookLogo } from "@/svgs";
 import type { InboxProvider } from "@/lib/connect-inbox";
+import { isFirstInboxConnection } from "@/utils/first-inbox";
+import { createClient } from "@/utils/supabase/server";
+import ConnectActions from "./connect-actions";
 
 type PageProps = { searchParams: Promise<{ provider?: string | string[]; problem?: string | string[] }> };
 
@@ -51,6 +53,11 @@ export default async function ConnectInboxPage({ searchParams }: PageProps) {
 
     const { name, company, startUrl, Logo, permission, hasBox, steps, note } = PROVIDERS[provider satisfies InboxProvider];
     const failed = problem === "missing" || problem === "denied";
+
+    // Only for counting: reconnecting an inbox isn't a new user deciding whether to connect
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    const firstInbox = user ? await isFirstInboxConnection(supabase, user.id) : false;
 
     return (
         <PageShell narrow>
@@ -114,18 +121,15 @@ export default async function ConnectInboxPage({ searchParams }: PageProps) {
 
                     {note && <p className="text-sm text-foreground/60">{note}</p>}
 
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                        <Button asChild className="gap-2">
-                            <a href={startUrl}>
-                                <Logo className="h-4 w-4" />
-                                {failed ? `Try again with ${company}` : `Continue to ${company}`}
-                            </a>
-                        </Button>
-                        <Button asChild variant="ghost" className="text-foreground/60">
-                            {/* A full load, so a Connect button left in its "Connecting…" state resets */}
-                            <a href="/dashboard">Not now</a>
-                        </Button>
-                    </div>
+                    <ConnectActions
+                        provider={provider}
+                        problem={failed ? problem : null}
+                        firstInbox={firstInbox}
+                        startUrl={startUrl}
+                    >
+                        <Logo className="h-4 w-4" />
+                        {failed ? `Try again with ${company}` : `Continue to ${company}`}
+                    </ConnectActions>
                 </div>
             </Panel>
 

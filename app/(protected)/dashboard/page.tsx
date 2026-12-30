@@ -9,6 +9,7 @@ import ShareResultsCard from "./_components/share_results_card";
 import ReferralShareCta from "./_components/referral_share_cta";
 import TeaserHandoffBanner from "./_components/teaser_handoff_banner";
 import SignupExposureCard from "./_components/signup_exposure_card";
+import ExampleScanResult from "./_components/example_scan_result";
 import ReadyRequests from "./_components/deletion_requests/ready_requests";
 import { PageShell } from "@/components/app/surface";
 
@@ -20,6 +21,7 @@ export default function DashboardPage() {
             <DashboardPageTitle />
             <TeaserHandoffBanner />
             <SignupExposureCard />
+            <ExampleScanResult />
             <ReadyRequests />
             <NextStepPlan />
             <SummaryCards />

@@ -53,7 +53,7 @@ export async function GET() {
         const connected = await connectedEmails(supabase, user.id);
         const due = needsSignupCheck(user, connected);
         // The card is for people who haven't connected an inbox yet; after that the dashboard has more to say
-        if (connected.length > 0) return NextResponse.json({ show: false, due });
+        if (connected.length > 0) return NextResponse.json({ show: false, due, connected: true });
 
         const email = confirmedEmail(user);
         const status = readSignupCheck(user)?.status ?? null;
@@ -65,7 +65,7 @@ export async function GET() {
         const others = await loadInboxBreaches(supabase, user.id, linked, (d) => isExcluded(d, hidden), email);
         const mine = [...linked.links.filter((l) => l.email?.toLowerCase() === email), ...others].flatMap((b) => (b.breach ? [b.breach] : []));
 
-        return NextResponse.json({ show: email !== null, due, email, status, exposure: summarizeExposure(mine), profiles });
+        return NextResponse.json({ show: email !== null, due, connected: false, email, status, exposure: summarizeExposure(mine), profiles });
     } catch (err) {
         console.error("signup-breach-check: couldn't load:", err);
         return NextResponse.json({ error: "Couldn't load your breach check" }, { status: 500 });
