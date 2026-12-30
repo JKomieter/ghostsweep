@@ -101,7 +101,10 @@ export default function NextStepPlan() {
 
     if (status !== "success" || !data || !plan) return null;
 
-    const setup = data.checklist.filter((c) => (c.key === "connect" || c.key === "sweep") && c.done < c.total);
+    // No inbox yet: the connect step at the top of the page is the only thing to do
+    if (data.checklist.some((c) => c.key === "connect" && c.done < c.total)) return null;
+
+    const setup = data.checklist.filter((c) => c.key === "sweep" && c.done < c.total);
     const extras = data.checklist.filter((c) => (c.key === "value" || c.key === "newsletters") && c.total > 0 && c.done < c.total);
     const win = winMessage(data.month);
     const offer = planMakesUpgradeOffer(plan);
@@ -112,7 +115,7 @@ export default function NextStepPlan() {
     const title = setup.length > 0 ? "Let's get started" : plan.done ? "Your plan is done" : "Your next step";
     const summary =
         setup.length > 0
-            ? "Two quick steps and we'll build your cleanup plan."
+            ? "Run your first scan and we'll build your cleanup plan."
             : plan.total === 0
               ? "We didn't find any risky accounts. We'll keep watching for new ones."
               : plan.done

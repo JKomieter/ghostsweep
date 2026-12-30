@@ -12,6 +12,13 @@ export function connectInboxUrl(provider: InboxProvider, problem?: ConnectProble
     return `/dashboard/connect?${params}`;
 }
 
+/** The inbox someone most likely has, from their address. null: not a Gmail or Microsoft address. */
+export function likelyProvider(email: string | null | undefined): InboxProvider | null {
+    const domain = email?.split("@")[1]?.toLowerCase() ?? "";
+    if (/^(gmail|googlemail)\.com$/.test(domain)) return "gmail";
+    return /^(outlook|hotmail|live|msn)\.[a-z.]+$/.test(domain) ? "outlook" : null;
+}
+
 /** Which inbox a failed scan's message is about. The messages name Gmail or Outlook. */
 export function providerFromScanError(message: string | null | undefined): InboxProvider {
     return /outlook|microsoft/i.test(message ?? "") ? "outlook" : "gmail";

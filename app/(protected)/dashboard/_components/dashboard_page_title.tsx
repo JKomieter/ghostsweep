@@ -9,6 +9,8 @@ import { Loader2, AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { connectInboxUrl, isMissingReadPermission, providerFromScanError } from "@/lib/connect-inbox";
 import { PageHeader, Panel, Pill } from "@/components/app/surface";
+import ConnectInboxButtons from "./connect_inbox_buttons";
+import { useSignupCheck } from "./use_signup_check";
 import SweepDialog from "./sweep_dialog";
 import { PROGRESS_QUERY_KEY } from "./next_step_plan";
 import ScanFeedbackPrompt from "./scan_feedback_prompt";
@@ -104,6 +106,8 @@ export default function DashboardTitle() {
     const [sweepLongNotified, setSweepLongNotified] = useState(false);
     const [completedSweep, setCompletedSweep] = useState<{ id: string; servicesFound: number } | null>(null);
     const queryClient = useQueryClient();
+    const signupCheck = useSignupCheck();
+    const exposureCardAbsent = signupCheck.data ? !signupCheck.data.show : signupCheck.failureCount > 0;
     const [isCancelling, setIsCancelling] = useState(false);
     const [selectedEmail, setSelectedEmail] = useState<string>("");
     const [selectedProvider, setSelectedProvider] = useState<"gmail" | "outlook" | null>(null);
@@ -548,8 +552,8 @@ export default function DashboardTitle() {
                 }
             />
 
-            {/* First-run guidance: stays until the first scan, unlike the one-time onboarding popup */}
-            {accountsLoaded && !connectedEmail && (
+            {/* The breach result has its own connect step, so this is for when that card isn't there */}
+            {accountsLoaded && !connectedEmail && exposureCardAbsent && (
                 <Panel tone="success">
                     <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
                         <div className="space-y-2">
@@ -561,20 +565,7 @@ export default function DashboardTitle() {
                                 We scan for sign-ups, receipts and gift cards. We never change your email or keep full messages, and you can disconnect anytime.
                             </p>
                         </div>
-                        <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
-                            <a href={connectInboxUrl("gmail")} onClick={() => setIsConnecting(true)}>
-                                <Button disabled={isConnecting} className="w-full gap-2">
-                                    <GmailLogo className="h-4 w-4" />
-                                    Connect Gmail
-                                </Button>
-                            </a>
-                            <a href={connectInboxUrl("outlook")} onClick={() => setIsConnecting(true)}>
-                                <Button disabled={isConnecting} variant="outline" className="w-full gap-2 bg-card">
-                                    <OutLookLogo className="h-4 w-4" />
-                                    Connect Outlook
-                                </Button>
-                            </a>
-                        </div>
+                        <ConnectInboxButtons placement="first_run" />
                     </div>
                 </Panel>
             )}

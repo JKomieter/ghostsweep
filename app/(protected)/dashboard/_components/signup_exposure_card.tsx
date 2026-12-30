@@ -2,22 +2,13 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, ChevronRight, Loader2, ShieldAlert, ShieldCheck } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ChevronRight, Loader2, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/utils/format_date";
-import type { ExposureSummary, SignupCheckStatus } from "@/lib/signup-breach-check";
+import ConnectInboxButtons from "./connect_inbox_buttons";
+import { SIGNUP_CHECK_QUERY_KEY, useSignupCheck } from "./use_signup_check";
 
-type SignupCheck = {
-    show: boolean;
-    due: boolean;
-    email?: string | null;
-    status?: SignupCheckStatus | null;
-    exposure?: ExposureSummary;
-    profiles?: { count: number; scanning: boolean } | null;
-};
-
-const QUERY_KEY = ["signup-breach-check"];
 const SHOWN = 4;
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
@@ -27,17 +18,7 @@ const list = (items: string[]) => (items.length < 2 ? items.join("") : `${items.
 // with is in, and what to do first. Also starts the check when it's due (once per visit).
 export default function SignupExposureCard() {
     const queryClient = useQueryClient();
-    const { data } = useQuery<SignupCheck>({
-        queryKey: QUERY_KEY,
-        queryFn: async () => {
-            const res = await fetch("/api/signup-breach-check");
-            if (!res.ok) throw new Error("Couldn't load your breach check");
-            return res.json();
-        },
-        refetchOnWindowFocus: false,
-        // The username search that starts at sign-up takes a minute or so
-        refetchInterval: (q) => (q.state.data?.show && q.state.data.profiles?.scanning ? 10_000 : false),
-    });
+    const { data } = useSignupCheck();
 
     const check = useMutation({
         mutationFn: async (force: boolean) => {
@@ -50,7 +31,7 @@ export default function SignupExposureCard() {
             if (!res.ok) throw new Error(body.error || "Couldn't check for breaches. Please try again.");
         },
         onSettled: () => {
-            queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+            queryClient.invalidateQueries({ queryKey: SIGNUP_CHECK_QUERY_KEY });
             queryClient.invalidateQueries({ queryKey: ["user_breaches"] });
         },
     });
@@ -118,6 +99,12 @@ export default function SignupExposureCard() {
                               ? "That covers breaches made public so far. We'll check again from time to time when you visit."
                               : "We'll look up your address in Have I Been Pwned's list of known breaches."}
                 </p>
+                {check.isError && <p className="text-sm text-foreground/60">{check.error.message}</p>}
+                {!checking && status !== "ok" && (
+                    <Button variant="outline" className="mt-2 bg-card" onClick={() => mutate(true)}>
+                        {status === "cleared" || !status ? "Check my email" : "Try again"}
+                    </Button>
+                )}
                 {found && failed && <p className="text-sm text-amber-700 dark:text-amber-400">We couldn&apos;t check for newer breaches just now. These are from the last check.</p>}
             </div>
 
@@ -144,6 +131,20 @@ export default function SignupExposureCard() {
                 </CardLink>
             )}
 
+            {/* The one next step, straight after the result */}
+            <div className="space-y-5 border-t border-border bg-primary/[0.05] p-6 sm:p-8">
+                <div className="space-y-2">
+                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-primary">Step 2 of 3</p>
+                    <h3 className="text-xl font-semibold tracking-tight text-foreground">Now find the accounts you&apos;ve forgotten</h3>
+                    <p className="max-w-2xl text-foreground/60">
+                        {found ? "Breach lists only show companies that were hacked. " : ""}
+                        Your inbox shows who else has your details. We never change your email or keep full messages, and you can
+                        disconnect anytime.
+                    </p>
+                </div>
+                <ConnectInboxButtons email={email} placement="breach_result" />
+            </div>
+
             {profiles && (
                 <CardLink href="/dashboard/identity-shadow">
                     {profiles.count > 0
@@ -154,26 +155,6 @@ export default function SignupExposureCard() {
                 </CardLink>
             )}
 
-            <div className="flex flex-col gap-4 border-t border-border bg-muted/30 px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-                <p className="max-w-xl text-sm text-foreground/65">
-                    {check.isError
-                        ? check.error.message
-                        : `Next, connect your inbox to find the accounts you've forgotten${found ? ", including any at these companies" : ""}. Nothing is sent or deleted unless you approve it.`}
-                </p>
-                <div className="flex shrink-0 flex-wrap gap-2">
-                    {!checking && status !== "ok" && (
-                        <Button variant="outline" className="bg-card" onClick={() => mutate(true)}>
-                            {status === "cleared" || !status ? "Check my email" : "Try again"}
-                        </Button>
-                    )}
-                    <Button asChild className="group gap-2">
-                        <Link href="/dashboard/settings">
-                            Connect inbox
-                            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                        </Link>
-                    </Button>
-                </div>
-            </div>
             <p className="border-t border-border px-6 py-3 text-xs text-foreground/50 sm:px-8">
                 Breach data from{" "}
                 <a href="https://haveibeenpwned.com" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">

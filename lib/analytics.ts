@@ -2,7 +2,8 @@
 
 // Full funnel tracking, from the homepage teaser to purchase:
 //   (homepage_cta_clicked / hero_breach_check_completed) → teaser_scan_started →teaser_scan_completed → teaser_signup_clicked
-//   → signup_submitted / google_auth_started → inbox_first_connected → sweep_started → sweep_completed
+//   → signup_submitted / google_auth_started → connect_prompt_clicked → connect_page_opened → connect_continued (or connect_skipped)
+//   → inbox_first_connected → sweep_started → sweep_completed
 //   → paywall_opened → checkout_started → purchase_completed (or checkout_canceled).
 // Events go to Vercel Analytics (funnel/drop-off) and the matching Meta / Reddit Pixel standard event (ad optimisation).
 // Props carry counts and labels only, never emails, usernames or other personal data.
@@ -21,6 +22,11 @@ export type FunnelEvent =
     | { name: "teaser_signup_clicked"; props: { profiles_found: number; placement: string } }
     | { name: "signup_submitted"; props: { method: "email" } }
     | { name: "google_auth_started"; props: { intent: "signin" | "signup" } }
+    // Where people stop before connecting. `after` is why they're back on the page: "denied" or "missing" (lib/connect-inbox)
+    | { name: "connect_prompt_clicked"; props: { provider: "gmail" | "outlook"; placement: string } }
+    | { name: "connect_page_opened"; props: { provider: "gmail" | "outlook"; after: "none" | "denied" | "missing"; first_inbox: boolean } }
+    | { name: "connect_continued"; props: { provider: "gmail" | "outlook"; first_inbox: boolean } }
+    | { name: "connect_skipped"; props: { provider: "gmail" | "outlook"; first_inbox: boolean } }
     // The user's first inbox ever (set by the OAuth callbacks): our "real signup" for ad optimisation
     | { name: "inbox_first_connected"; props: { provider: "gmail" | "outlook" } }
     | { name: "sweep_started"; props: { provider: string } }
