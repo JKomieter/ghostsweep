@@ -44,6 +44,12 @@ const nextConfig: NextConfig = {
   // The marketing pages used to live under /home. Keep old links (emails, search results, bookmarks) working.
   async redirects() {
     return [
+      // Two older guides that answered the same question as this one. The /home lines come first so old
+      // links get there in one step.
+      { source: '/home/blogs/how-to-find-all-your-online-accounts', destination: '/blogs/find-accounts-linked-to-email-address', permanent: true },
+      { source: '/home/blogs/how-to-find-every-online-account-you-have-ever-created', destination: '/blogs/find-accounts-linked-to-email-address', permanent: true },
+      { source: '/blogs/how-to-find-all-your-online-accounts', destination: '/blogs/find-accounts-linked-to-email-address', permanent: true },
+      { source: '/blogs/how-to-find-every-online-account-you-have-ever-created', destination: '/blogs/find-accounts-linked-to-email-address', permanent: true },
       { source: '/home/breach_check', destination: '/breach-check', permanent: true },
       { source: '/breach_check', destination: '/breach-check', permanent: true },
       { source: '/home', destination: '/', permanent: true },
