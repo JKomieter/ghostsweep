@@ -6,8 +6,9 @@ import type { InboxProvider } from "@/lib/connect-inbox";
 import { isFirstInboxConnection } from "@/utils/first-inbox";
 import { createClient } from "@/utils/supabase/server";
 import ConnectActions from "./connect-actions";
+import NoGmailInbox from "./no-gmail-inbox";
 
-type PageProps = { searchParams: Promise<{ provider?: string | string[]; problem?: string | string[] }> };
+type PageProps = { searchParams: Promise<{ provider?: string | string[]; problem?: string | string[]; choose?: string | string[] }> };
 
 // `permission` is the provider's own wording, so people can match it to what's on the screen.
 const PROVIDERS = {
@@ -48,7 +49,7 @@ const PROVIDERS = {
 
 /** The step before Google's or Microsoft's permission screen, and where people land if they missed it. */
 export default async function ConnectInboxPage({ searchParams }: PageProps) {
-    const { provider, problem } = await searchParams;
+    const { provider, problem, choose } = await searchParams;
     if (provider !== "gmail" && provider !== "outlook") redirect("/dashboard");
 
     const { name, company, startUrl, Logo, permission, hasBox, steps, note } = PROVIDERS[provider satisfies InboxProvider];
@@ -58,6 +59,8 @@ export default async function ConnectInboxPage({ searchParams }: PageProps) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     const firstInbox = user ? await isFirstInboxConnection(supabase, user.id) : false;
+
+    if (provider === "gmail" && problem === "no_inbox") return <NoGmailInbox firstInbox={firstInbox} />;
 
     return (
         <PageShell narrow>
@@ -125,7 +128,8 @@ export default async function ConnectInboxPage({ searchParams }: PageProps) {
                         provider={provider}
                         problem={failed ? problem : null}
                         firstInbox={firstInbox}
-                        startUrl={startUrl}
+                        // Their last account had no inbox: ask Google to show the account list
+                        startUrl={provider === "gmail" && choose === "1" ? `${startUrl}?choose=1` : startUrl}
                     >
                         <Logo className="h-4 w-4" />
                         {failed ? `Try again with ${company}` : `Continue to ${company}`}

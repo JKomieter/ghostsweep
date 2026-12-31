@@ -5,7 +5,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { clearOAuthStateCookie, oauthStateMatches } from "@/utils/oauth-state";
 import { safeError } from "@/utils/safe-error";
 import { isFirstInboxConnection } from "@/utils/first-inbox";
-import { GMAIL_SEND_COOKIE, grantsGmailRead, grantsGmailSend } from "@/utils/google-oauth";
+import { GMAIL_SEND_COOKIE, grantsGmailRead, grantsGmailSend, hasGmailInbox } from "@/utils/google-oauth";
 import { safeReturnTo } from "@/utils/microsoft-oauth";
 import { connectInboxUrl } from "@/lib/connect-inbox";
 
@@ -115,6 +115,12 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
         // works). Show them which permission to allow instead. The send flow reports its own result below.
         if (!grantsGmailRead(tokens.scope) && !(sendFlow && existingAccount)) {
             return NextResponse.redirect(new URL(connectInboxUrl("gmail", "missing"), request.nextUrl.origin));
+        }
+
+        // A Google account that uses a Yahoo or iCloud address: allowed, but there's no Gmail inbox to scan.
+        // Say so now, before they start a scan or pay for one.
+        if (!sendFlow && !(await hasGmailInbox(tokens.access_token))) {
+            return NextResponse.redirect(new URL(connectInboxUrl("gmail", "no_inbox"), request.nextUrl.origin));
         }
 
         let error = null;

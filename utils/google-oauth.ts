@@ -31,3 +31,21 @@ export function allowGmailSendUrl(address: string, returnTo: string): string {
     const params = new URLSearchParams({ purpose: "send", login_hint: address, return_to: returnTo });
     return `/api/google/oauth/start?${params}`;
 }
+
+/**
+ * Whether this Google account has a Gmail inbox. One made with a Yahoo or iCloud address doesn't, and Google
+ * then answers every Gmail request with "Mail service not enabled". Only that answer counts as no: a slow or
+ * failing check must not stop someone from connecting a real inbox.
+ */
+export async function hasGmailInbox(accessToken: string | null | undefined): Promise<boolean> {
+    if (!accessToken) return true;
+    try {
+        const res = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/profile", {
+            headers: { Authorization: `Bearer ${accessToken}` },
+            signal: AbortSignal.timeout(5000),
+        });
+        return res.ok || !/mail service not enabled/i.test(await res.text());
+    } catch {
+        return true;
+    }
+}
