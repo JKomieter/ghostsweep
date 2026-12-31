@@ -85,7 +85,7 @@ export default function PrivacyPolicyPage() {
             <div className="mx-auto max-w-3xl px-6 pt-24 pb-20 sm:pt-32">
                 {/* Header */}
                 <header className="mb-16">
-                    <p className="text-sm uppercase tracking-[0.2em] text-foreground/50 mb-4">
+                    <p className="text-sm uppercase tracking-[0.2em] text-foreground/60 mb-4">
                         Privacy Policy
                     </p>
                     <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-foreground mb-6">
@@ -96,7 +96,7 @@ export default function PrivacyPolicyPage() {
                         explains what we collect, how we protect it, and how you stay in
                         control.
                     </p>
-                    <p className="text-xs text-foreground/50 mt-4">
+                    <p className="text-xs text-foreground/60 mt-4">
                         Last updated: Dec 27, 2026
                     </p>
                 </header>
@@ -106,7 +106,7 @@ export default function PrivacyPolicyPage() {
                     <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-6">
                         <ShieldCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400 mb-3" />
                         <p className="text-sm font-medium text-foreground mb-1">
-                            Zero-storage scanning
+                            We keep what we find, not your full emails
                         </p>
                         <p className="text-xs text-foreground/65 leading-relaxed">
                             Email bodies are scanned transiently to find value. Never
@@ -136,7 +136,7 @@ export default function PrivacyPolicyPage() {
                 </div>
 
                 {/* Policy sections */}
-                <div className="space-y-12 text-sm text-foreground/50 leading-relaxed">
+                <div className="space-y-12 text-sm text-foreground/60 leading-relaxed">
                     <Section title="1. Who we are">
                         <p>GhostSweep is a web application that helps you:</p>
                         <ul className="list-disc pl-5 space-y-1.5">
@@ -167,7 +167,7 @@ export default function PrivacyPolicyPage() {
                     <Section title="2. Information we collect">
                         <div className="space-y-6">
                             <div>
-                                <h3 className="text-xs font-medium uppercase tracking-widest text-foreground/55 mb-2">
+                                <h3 className="text-xs font-medium uppercase tracking-widest text-foreground/60 mb-2">
                                     2.1 Account information
                                 </h3>
                                 <p>
@@ -187,7 +187,7 @@ export default function PrivacyPolicyPage() {
                             </div>
 
                             <div>
-                                <h3 className="text-xs font-medium uppercase tracking-widest text-foreground/55 mb-2">
+                                <h3 className="text-xs font-medium uppercase tracking-widest text-foreground/60 mb-2">
                                     2.2 Email connection (Google & Microsoft OAuth)
                                 </h3>
                                 <p className="mb-4">
@@ -230,7 +230,7 @@ export default function PrivacyPolicyPage() {
                             </div>
 
                             <div>
-                                <h3 className="text-xs font-medium uppercase tracking-widest text-foreground/55 mb-2">
+                                <h3 className="text-xs font-medium uppercase tracking-widest text-foreground/60 mb-2">
                                     2.3 Sweep summaries and service data
                                 </h3>
                                 <p className="mb-2">We store:</p>
@@ -262,7 +262,7 @@ export default function PrivacyPolicyPage() {
                             </div>
 
                             <div>
-                                <h3 className="text-xs font-medium uppercase tracking-widest text-foreground/55 mb-2">
+                                <h3 className="text-xs font-medium uppercase tracking-widest text-foreground/60 mb-2">
                                     2.4 Deletion requests and tracking
                                 </h3>
                                 <p className="mb-2">
@@ -294,7 +294,7 @@ export default function PrivacyPolicyPage() {
                             </div>
 
                             <div>
-                                <h3 className="text-xs font-medium uppercase tracking-widest text-foreground/55 mb-2">
+                                <h3 className="text-xs font-medium uppercase tracking-widest text-foreground/60 mb-2">
                                     2.5 Payment information
                                 </h3>
                                 <p>
@@ -305,7 +305,7 @@ export default function PrivacyPolicyPage() {
                             </div>
 
                             <div>
-                                <h3 className="text-xs font-medium uppercase tracking-widest text-foreground/55 mb-2">
+                                <h3 className="text-xs font-medium uppercase tracking-widest text-foreground/60 mb-2">
                                     2.6 Usage and diagnostic data
                                 </h3>
                                 <p>
@@ -522,7 +522,7 @@ export default function PrivacyPolicyPage() {
                                     support@ghostsweep.com
                                 </a>
                             </p>
-                            <p className="text-xs text-foreground/50 mt-2">
+                            <p className="text-xs text-foreground/60 mt-2">
                                 Please avoid sending sensitive information (passwords,
                                 card numbers) by email.
                             </p>
@@ -534,7 +534,7 @@ export default function PrivacyPolicyPage() {
                 <div className="mt-16 pt-8 border-t border-foreground/5">
                     <Link
                         href="/"
-                        className="inline-flex items-center gap-2 text-sm text-foreground/55 hover:text-foreground transition"
+                        className="inline-flex items-center gap-2 text-sm text-foreground/60 hover:text-foreground transition"
                     >
                         <ArrowRight className="h-3.5 w-3.5 rotate-180" />
                         Back to GhostSweep

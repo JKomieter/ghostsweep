@@ -46,7 +46,7 @@ const FAQS = [
     },
     {
         q: "Is GhostSweep safe to use with my email?",
-        a: "Yes. GhostSweep has passed CASA Tier 2, the security assessment Google requires for apps that read Gmail. We use transient, RAM-only processing — your raw email data is never stored, never sold, never shared. You can revoke access at any time from GhostSweep or your Google/Microsoft account.",
+        a: "Yes. GhostSweep has passed CASA Tier 2, the security assessment Google requires for apps that read Gmail. We read your emails in memory and keep what we find, not your full emails. We never sell your data. You can revoke access at any time from GhostSweep or your Google/Microsoft account.",
     },
     {
         q: "Is it really free to start?",
@@ -126,7 +126,7 @@ function SocialProofStats() {
     if (!stats) return null;
 
     return (
-        <p className="mt-8 text-sm text-foreground/55">
+        <p className="mt-8 text-sm text-foreground/60">
             <span className="font-semibold text-foreground">
                 <CountUp value={stats.scansCompleted} />
             </span>{" "}
@@ -208,7 +208,7 @@ function AccessPanel() {
                         key={f.label}
                         className="grid grid-cols-1 gap-1 px-5 py-4 text-sm sm:grid-cols-[8rem_1fr] sm:gap-4 sm:px-6"
                     >
-                        <dt className="text-foreground/50">{f.label}</dt>
+                        <dt className="text-foreground/60">{f.label}</dt>
                         <dd className="text-foreground">{f.value}</dd>
                     </div>
                 ))}
@@ -351,7 +351,7 @@ function Hero() {
 
                     <h1 className="text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.025em] text-foreground sm:text-6xl">
                         Find every account{" "}
-                        <span className="text-foreground/40">you forgot you made.</span>
+                        <span className="text-foreground/60">you forgot you made.</span>
                     </h1>
 
                     <p className="mt-5 max-w-xl text-base leading-relaxed text-foreground/60 sm:mt-7 sm:text-lg">
@@ -369,7 +369,7 @@ function Hero() {
                                     </label>
                                     <div className="flex flex-col items-stretch gap-2 rounded-lg border border-border bg-card p-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-primary/10 sm:flex-row">
                                         <div className="flex flex-1 items-center gap-2.5 px-3">
-                                            <Mail className="h-4 w-4 shrink-0 text-foreground/35" aria-hidden />
+                                            <Mail className="h-4 w-4 shrink-0 text-foreground/60" aria-hidden />
                                             <input
                                                 id="hero-email"
                                                 type="email"
@@ -473,13 +473,13 @@ function Hero() {
                                         Find every account linked to this email
                                         <ArrowRight className="h-4 w-4 shrink-0" />
                                     </Link>
-                                    <p className="mt-2.5 text-center text-xs text-foreground/50">
+                                    <p className="mt-2.5 text-center text-xs text-foreground/60">
                                         Free with Gmail or Outlook · Never changes your inbox · Revoke anytime
                                     </p>
                                     <button
                                         type="button"
                                         onClick={reset}
-                                        className="mt-3 w-full rounded-sm text-xs text-foreground/55 transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                                        className="mt-3 w-full rounded-sm text-xs text-foreground/60 transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                                     >
                                         Check a different email
                                     </button>
@@ -514,16 +514,16 @@ function Hero() {
                         )}
                     </div>
 
-                    <div className="mt-8 flex flex-col gap-3 border-t border-border pt-6 text-sm text-foreground/55 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
+                    <div className="mt-8 flex flex-col gap-3 border-t border-border pt-6 text-sm text-foreground/60 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
                         <span className="inline-flex items-center gap-2">
-                            <ShieldCheck className="h-4 w-4 shrink-0 text-foreground/40" aria-hidden />
+                            <ShieldCheck className="h-4 w-4 shrink-0 text-foreground/60" aria-hidden />
                             Never changes your inbox · Full emails never kept · Never sold
                         </span>
                         <a
                             href="#shadow-scan"
                             className="inline-flex items-center gap-2 rounded-sm transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                         >
-                            <Fingerprint className="h-4 w-4 shrink-0 text-foreground/40" aria-hidden />
+                            <Fingerprint className="h-4 w-4 shrink-0 text-foreground/60" aria-hidden />
                             Scan a username instead
                         </a>
                     </div>
@@ -645,7 +645,7 @@ function HowItWorksSection() {
                         <li key={step.num} className="border-t border-foreground/80 pt-5 dark:border-foreground/60">
                             <div className="mb-6 flex items-center justify-between">
                                 <span className="text-sm font-semibold tabular-nums text-foreground">{step.num}</span>
-                                <step.icon className="h-4 w-4 text-foreground/35" aria-hidden />
+                                <step.icon className="h-4 w-4 text-foreground/60" aria-hidden />
                             </div>
                             <h3 className="mb-2 text-lg font-semibold tracking-tight text-foreground">{step.title}</h3>
                             <p className="text-sm leading-relaxed text-foreground/60">{step.description}</p>
@@ -696,11 +696,11 @@ function PrivacySection() {
                     <h2 className="text-3xl font-semibold leading-[1.1] tracking-tight text-foreground sm:text-5xl">
                         We see your shadow.
                         <br />
-                        <span className="text-foreground/40">Never your secrets.</span>
+                        <span className="text-foreground/60">Never your secrets.</span>
                     </h2>
                     <p className="mt-5 max-w-lg text-base leading-relaxed text-foreground/60 sm:text-lg">
-                        GhostSweep uses transient, RAM-only processing. Your raw email data is never
-                        stored, never sold, never shared. Privacy isn't a feature. It's the architecture.
+                        GhostSweep reads your emails in memory. We keep what we find, not your full emails,
+                        and we never sell your data. Privacy isn't a feature. It's the architecture.
                     </p>
 
                     <ul className="mt-10 divide-y divide-border border-y border-border">
@@ -763,7 +763,7 @@ function FAQSection() {
                     <h2 className="text-3xl font-semibold leading-[1.1] tracking-tight text-foreground sm:text-5xl">
                         Common questions
                     </h2>
-                    <p className="mt-5 text-sm leading-relaxed text-foreground/55">
+                    <p className="mt-5 text-sm leading-relaxed text-foreground/60">
                         Something else?{" "}
                         <a href="mailto:support@ghostsweep.com" className="font-medium text-primary underline-offset-4 hover:underline">
                             support@ghostsweep.com
@@ -775,7 +775,7 @@ function FAQSection() {
                         <details key={faq.q} className="group py-1 [&_summary::-webkit-details-marker]:hidden">
                             <summary className="flex cursor-pointer list-none items-center justify-between gap-6 rounded-sm py-5 text-left text-base font-medium text-foreground transition-colors hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
                                 {faq.q}
-                                <ChevronDown className="h-4 w-4 shrink-0 text-foreground/40 transition-transform duration-200 group-open:rotate-180" aria-hidden />
+                                <ChevronDown className="h-4 w-4 shrink-0 text-foreground/60 transition-transform duration-200 group-open:rotate-180" aria-hidden />
                             </summary>
                             <p className="max-w-2xl pb-6 text-sm leading-relaxed text-foreground/60">{faq.a}</p>
                         </details>
@@ -812,7 +812,7 @@ function FounderSection() {
                         <figcaption className="mt-7 flex flex-col items-center gap-4 sm:flex-row sm:justify-center md:justify-start">
                             <div>
                                 <p className="text-sm font-semibold text-foreground">Joel Komieter</p>
-                                <p className="text-sm text-foreground/55">Founder & Engineer</p>
+                                <p className="text-sm text-foreground/60">Founder & Engineer</p>
                             </div>
                             <span className="hidden h-8 w-px bg-border sm:block" aria-hidden />
                             <div className="flex items-center gap-5">
@@ -824,7 +824,7 @@ function FounderSection() {
                                     href="https://www.linkedin.com/in/joelkomieter"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1.5 rounded-sm text-sm text-foreground/55 transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                                    className="inline-flex items-center gap-1.5 rounded-sm text-sm text-foreground/60 transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                                 >
                                     <Linkedin className="h-3.5 w-3.5" aria-hidden />
                                     LinkedIn
@@ -845,7 +845,7 @@ function FinalCTA() {
             <div className={`${container("max-w-3xl")} text-center`}>
                 <h2 className="text-4xl font-semibold leading-[1.05] tracking-[-0.02em] text-foreground sm:text-6xl">
                     Your digital life is messier than you think.{" "}
-                    <span className="text-foreground/40">Clean it up.</span>
+                    <span className="text-foreground/60">Clean it up.</span>
                 </h2>
                 <p className="mx-auto mt-6 max-w-lg text-base leading-relaxed text-foreground/60 sm:text-lg">
                     One scan shows every forgotten account, shadow profile, breach risk,
@@ -856,7 +856,7 @@ function FinalCTA() {
                         Get my free scan
                     </PrimaryCTA>
                 </div>
-                <p className="mt-6 text-xs text-foreground/50">
+                <p className="mt-6 text-xs text-foreground/60">
                     CASA Tier 2 verified · Never changes your inbox · Full emails never kept · Never sold
                 </p>
             </div>
@@ -891,7 +891,7 @@ function StickyMobileCTA() {
                     Start free scan
                     <ArrowRight className="h-4 w-4" />
                 </Link>
-                <p className="mt-1.5 text-center text-[11px] text-foreground/50">
+                <p className="mt-1.5 text-center text-xs text-foreground/60">
                     Free · No credit card · Revoke anytime
                 </p>
             </div>

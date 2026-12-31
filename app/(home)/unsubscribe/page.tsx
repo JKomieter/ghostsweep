@@ -25,7 +25,7 @@ export default async function UnsubscribePage({ searchParams }: PageProps) {
                             <h1 className="text-lg font-semibold tracking-tight text-foreground">
                                 Manage emails
                             </h1>
-                            <p className="text-xs text-foreground/55">GhostSweep</p>
+                            <p className="text-xs text-foreground/60">GhostSweep</p>
                         </div>
                     </div>
 
@@ -37,7 +37,7 @@ export default async function UnsubscribePage({ searchParams }: PageProps) {
 
                     <UnsubscribeClient initialEmail={email} initialList={list} token={token} />
 
-                    <p className="mt-6 text-[11px] text-foreground/50 leading-relaxed">
+                    <p className="mt-6 text-xs text-foreground/60 leading-relaxed">
                         If this wasn&apos;t you, you can safely ignore this page. Your
                         account remains secure.
                     </p>

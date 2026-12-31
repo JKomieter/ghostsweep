@@ -134,7 +134,7 @@ export default function HowItWorksPage() {
             <section className="relative isolate overflow-hidden pt-24 pb-20 sm:pt-32 sm:pb-28">
 
                 <div className="mx-auto max-w-3xl px-6 text-center">
-                    <div className="mb-8 inline-flex items-center gap-2 rounded-md border border-foreground/10 bg-foreground/5 px-4 py-1.5 text-xs text-foreground/50">
+                    <div className="mb-8 inline-flex items-center gap-2 rounded-md border border-foreground/10 bg-foreground/5 px-4 py-1.5 text-xs text-foreground/60">
                         <Ghost className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                         How GhostSweep works
                     </div>
@@ -142,10 +142,10 @@ export default function HowItWorksPage() {
                     <h1 className="text-4xl sm:text-6xl font-semibold tracking-tight text-foreground leading-[1.08]">
                         Connect. Discover.
                         <br />
-                        <span className="text-foreground/55">Take control.</span>
+                        <span className="text-foreground/60">Take control.</span>
                     </h1>
 
-                    <p className="mx-auto mt-8 max-w-xl text-lg text-foreground/65 font-light leading-relaxed">
+                    <p className="mx-auto mt-8 max-w-xl text-lg text-foreground/65 font-normal leading-relaxed">
                         Four steps to understanding your entire digital footprint — every account, every shadow profile, every dollar hiding in your inbox.
                     </p>
                 </div>
@@ -164,7 +164,7 @@ export default function HowItWorksPage() {
                                     <step.icon className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
                                 </div>
                                 <div className="flex-1">
-                                    <span className="text-[10px] font-mono text-foreground/50 uppercase tracking-widest">
+                                    <span className="text-[10px] font-mono text-foreground/60 uppercase tracking-widest">
                                         Step {step.num}
                                     </span>
                                     <h2 className="text-xl sm:text-2xl font-semibold text-foreground mt-1 mb-3">
@@ -177,7 +177,7 @@ export default function HowItWorksPage() {
                                         {step.details.map((detail) => (
                                             <li
                                                 key={detail}
-                                                className="flex items-start gap-2.5 text-sm text-foreground/55"
+                                                className="flex items-start gap-2.5 text-sm text-foreground/60"
                                             >
                                                 <CheckCircle className="h-4 w-4 text-emerald-600/60 dark:text-emerald-400/60 mt-0.5 shrink-0" />
                                                 {detail}
@@ -195,7 +195,7 @@ export default function HowItWorksPage() {
             <section className="py-28 border-t border-foreground/5">
                 <div className="mx-auto max-w-4xl px-6">
                     <div className="text-center mb-16">
-                        <p className="text-sm uppercase tracking-[0.2em] text-foreground/50 mb-6">
+                        <p className="text-sm uppercase tracking-[0.2em] text-foreground/60 mb-6">
                             What we find
                         </p>
                         <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground">
@@ -210,14 +210,14 @@ export default function HowItWorksPage() {
                                 title: "Hidden Value",
                                 description:
                                     "Gift card codes, unused rewards points, expiring coupons, and subscriptions you're overpaying for.",
-                                color: "text-amber-700 dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
+                                color: "text-primary bg-primary/10 border-primary/20",
                             },
                             {
                                 icon: Fingerprint,
                                 title: "Shadow Profiles",
                                 description:
                                     "Accounts that exist under your email, phone, or username — often without your knowledge. Found across hundreds of services.",
-                                color: "text-purple-600 dark:text-purple-400 bg-purple-500/10 border-purple-500/20",
+                                color: "text-primary bg-primary/10 border-primary/20",
                             },
                             {
                                 icon: ShieldCheck,
@@ -262,10 +262,10 @@ export default function HowItWorksPage() {
                         </div>
 
                         <p className="text-sm text-foreground/65 leading-relaxed mb-6">
-                            GhostSweep uses transient, RAM-only processing. Your raw email data is never stored, never sold, never shared. Nothing happens automatically — you preview and approve every action.
+                            GhostSweep reads your emails in memory. We keep what we find, not your full emails, and we never sell your data. Nothing happens automatically — you preview and approve every action.
                         </p>
 
-                        <div className="flex flex-wrap gap-6 text-xs text-foreground/55">
+                        <div className="flex flex-wrap gap-6 text-xs text-foreground/60">
                             <span className="flex items-center gap-1.5">
                                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-600/60 dark:text-emerald-400/60" />
                                 CASA Tier 2 Verified

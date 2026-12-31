@@ -59,7 +59,7 @@ export default function UnsubscribeClient({ initialEmail = "", initialList = "pr
   if (done) {
     return (
       <div className="mt-4 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-4">
-        <h2 className="text-sm font-light text-emerald-700 dark:text-emerald-300">
+        <h2 className="text-sm font-normal text-emerald-700 dark:text-emerald-300">
           You&apos;re unsubscribed
         </h2>
         <p className="mt-1 text-xs text-emerald-700/80 dark:text-emerald-300/80">
@@ -67,7 +67,7 @@ export default function UnsubscribeClient({ initialEmail = "", initialList = "pr
             ? `${email} won’t get any more GhostSweep tips, alerts, digests or offers.`
             : "You won’t get any more GhostSweep tips, alerts, digests or offers."}
         </p>
-        <p className="mt-2 text-[11px] text-emerald-700/70 dark:text-emerald-300/70">
+        <p className="mt-2 text-xs text-emerald-700/70 dark:text-emerald-300/70">
           If you have an account, we’ll still send what you can’t do without: sign-in, billing and
           security emails, and the results of a scan you start. You can turn any email back on in{" "}
           <a href="/dashboard/settings#email" className="underline">Settings</a>.
@@ -82,7 +82,7 @@ export default function UnsubscribeClient({ initialEmail = "", initialList = "pr
       <div className="space-y-1.5">
         <label
           htmlFor="email"
-          className="block text-xs font-light text-foreground/60"
+          className="block text-xs font-normal text-foreground/60"
         >
           Email address
         </label>
@@ -109,7 +109,7 @@ export default function UnsubscribeClient({ initialEmail = "", initialList = "pr
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full inline-flex items-center justify-center rounded-lg bg-red-500 px-3 py-2 text-sm font-light text-white hover:bg-red-500/90 disabled:opacity-60 disabled:cursor-not-allowed transition"
+        className="w-full inline-flex items-center justify-center rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60 disabled:cursor-not-allowed transition"
       >
         {isSubmitting ? "Unsubscribing..." : "Unsubscribe from all non-essential emails"}
       </button>

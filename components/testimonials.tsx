@@ -56,7 +56,7 @@ function TestimonialCard({ t, compact }: { t: Testimonial; compact?: boolean }) 
             <blockquote
                 className={cn(
                     "flex-1 text-foreground/85 leading-relaxed",
-                    compact ? "-mt-3 text-sm" : "-mt-4 text-lg sm:text-xl font-light"
+                    compact ? "-mt-3 text-sm" : "-mt-4 text-lg sm:text-xl font-normal"
                 )}
             >
                 <p>{t.quote}</p>
@@ -96,7 +96,7 @@ function TestimonialCard({ t, compact }: { t: Testimonial; compact?: boolean }) 
                     <p className="text-sm text-foreground/60">
                         <TitleLine t={t} />
                         {t.disclosure && (
-                            <span className="text-xs text-foreground/50">
+                            <span className="text-xs text-foreground/60">
                                 <span aria-hidden="true"> · </span>
                                 <span className="sr-only">, </span>
                                 {t.disclosure}

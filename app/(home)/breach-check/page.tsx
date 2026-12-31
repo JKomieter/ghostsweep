@@ -111,7 +111,7 @@ export default function BreachCheckPage() {
             <div className="mx-auto max-w-3xl px-6 pt-24 pb-20 sm:pt-32 space-y-10">
                 {/* Header */}
                 <header className="text-center space-y-5 max-w-2xl mx-auto">
-                    <div className="inline-flex items-center gap-2 rounded-md border border-foreground/10 bg-foreground/5 px-4 py-1.5 text-xs text-foreground/50">
+                    <div className="inline-flex items-center gap-2 rounded-md border border-foreground/10 bg-foreground/5 px-4 py-1.5 text-xs text-foreground/60">
                         <Ghost className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                         Breach Checker
                     </div>
@@ -119,7 +119,7 @@ export default function BreachCheckPage() {
                     <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-foreground leading-[1.08]">
                         Check your exposure.
                     </h1>
-                    <p className="text-base text-foreground/65 font-light leading-relaxed max-w-lg mx-auto">
+                    <p className="text-base text-foreground/65 font-normal leading-relaxed max-w-lg mx-auto">
                         A breached account isn&apos;t just a privacy risk — it&apos;s a
                         financial liability. See if your email or domain appears in
                         known data leaks.
@@ -134,11 +134,11 @@ export default function BreachCheckPage() {
                         </CardTitle>
                         <CardDescription className="text-xs text-foreground/65">
                             Example:{" "}
-                            <code className="text-[11px] bg-foreground/5 px-1.5 py-0.5 rounded">
+                            <code className="text-xs bg-foreground/5 px-1.5 py-0.5 rounded">
                                 you@example.com
                             </code>{" "}
                             or{" "}
-                            <code className="text-[11px] bg-foreground/5 px-1.5 py-0.5 rounded">
+                            <code className="text-xs bg-foreground/5 px-1.5 py-0.5 rounded">
                                 example.com
                             </code>
                         </CardDescription>
@@ -215,7 +215,7 @@ export default function BreachCheckPage() {
                             <h2 className="text-sm font-medium text-foreground">
                                 Breaches found ({breaches.length})
                             </h2>
-                            <p className="text-xs text-foreground/55">
+                            <p className="text-xs text-foreground/60">
                                 Known incidents involving this email or domain.
                             </p>
                         </div>
@@ -278,9 +278,9 @@ export default function BreachCheckPage() {
 
                                         {Array.isArray(breach.DataClasses) &&
                                             breach.DataClasses.length > 0 && (
-                                                <p className="text-[11px] text-foreground/55 mt-3">
+                                                <p className="text-xs text-foreground/60 mt-3">
                                                     Exposed:{" "}
-                                                    <span className="text-foreground/50">
+                                                    <span className="text-foreground/60">
                                                         {breach.DataClasses.join(
                                                             ", "
                                                         )}
@@ -289,7 +289,7 @@ export default function BreachCheckPage() {
                                             )}
 
                                         {typeof pwnCount === "number" && (
-                                            <p className="text-[11px] text-red-600/50 dark:text-red-400/50 mt-1.5">
+                                            <p className="text-xs text-red-600/50 dark:text-red-400/50 mt-1.5">
                                                 ~{pwnCount.toLocaleString()}{" "}
                                                 accounts impacted
                                             </p>

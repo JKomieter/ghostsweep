@@ -168,7 +168,7 @@ function usePrefersReducedMotion() {
     );
 }
 
-const EYEBROW = "text-xs font-medium uppercase tracking-[0.12em] text-foreground/50";
+const EYEBROW = "text-xs font-medium uppercase tracking-[0.12em] text-foreground/60";
 const PANEL = "overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
 
 // ─── Small pieces ──────────────────────────────────────────────
@@ -177,7 +177,7 @@ function ScreenHeader({ title, meta, action }: { title: string; meta: React.Reac
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0 space-y-1">
                 <h3 className="text-xl font-semibold tracking-tight text-foreground">{title}</h3>
-                <p className="text-sm text-foreground/55">{meta}</p>
+                <p className="text-sm text-foreground/60">{meta}</p>
             </div>
             {action && <div className="shrink-0">{action}</div>}
         </div>
@@ -187,7 +187,7 @@ function ScreenHeader({ title, meta, action }: { title: string; meta: React.Reac
 function Logo({ name, domain }: { name: string; domain: string }) {
     return (
         <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background">
-            <ServiceLogo domain={domain} name={name} fallbackClassName="text-foreground/55 text-xs font-semibold" />
+            <ServiceLogo domain={domain} name={name} fallbackClassName="text-foreground/60 text-xs font-semibold" />
         </div>
     );
 }
@@ -196,7 +196,7 @@ function RouteChip({ route }: { route: DeletionRoute }) {
     const Icon = ROUTE_ICON[route];
     return (
         <span
-            className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-border bg-background px-1.5 py-0.5 text-[11px] font-medium text-foreground/60"
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-border bg-background px-1.5 py-0.5 text-xs font-medium text-foreground/60"
             title={DELETION_ROUTE_LABELS[route].title}
         >
             <Icon className="h-3 w-3" aria-hidden />
@@ -247,7 +247,7 @@ function ScoreRing({ score }: { score: number }) {
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
                 <span className={`text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl ${tone.text}`}>{score}</span>
-                <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-foreground/45">of 100</span>
+                <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">of 100</span>
             </div>
         </div>
     );
@@ -265,8 +265,8 @@ function OverviewScreen({ go }: { go: (t: TabId) => void }) {
     const priorities = [
         { icon: AlertTriangle, tone: "text-red-600 dark:text-red-400", text: `${TOTALS.breached} breached accounts are still open`, tab: "accounts" as TabId },
         { icon: Gift, tone: "text-amber-700 dark:text-amber-400", text: "$25 Starbucks gift card expires in 9 days", tab: "value" as TabId },
-        { icon: Fingerprint, tone: "text-foreground/45", text: "Gravatar is exposing your full name", tab: "shadow" as TabId },
-        { icon: MailX, tone: "text-foreground/45", text: `${TOTALS.newsletters} newsletters you never open`, tab: "newsletters" as TabId },
+        { icon: Fingerprint, tone: "text-foreground/60", text: "Gravatar is exposing your full name", tab: "shadow" as TabId },
+        { icon: MailX, tone: "text-foreground/60", text: `${TOTALS.newsletters} newsletters you never open`, tab: "newsletters" as TabId },
     ];
 
     return (
@@ -282,7 +282,7 @@ function OverviewScreen({ go }: { go: (t: TabId) => void }) {
                                 <span className={`block text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl ${s.className ?? "text-foreground"}`}>
                                     {s.value}
                                 </span>
-                                <span className="block text-xs text-foreground/50">{s.hint}</span>
+                                <span className="block text-xs text-foreground/60">{s.hint}</span>
                             </span>
                         </>
                     );
@@ -408,7 +408,7 @@ function AccountsScreen({ lock }: { lock: (r: PaywallReason) => void }) {
                                         <span className={`block text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl ${s.tone && value !== 0 ? s.tone : "text-foreground"}`}>
                                             {value}
                                         </span>
-                                        <span className="block text-xs text-foreground/50">{s.hint}</span>
+                                        <span className="block text-xs text-foreground/60">{s.hint}</span>
                                     </span>
                                 </button>
                             );
@@ -421,16 +421,16 @@ function AccountsScreen({ lock }: { lock: (r: PaywallReason) => void }) {
             <section className={PANEL}>
                 <header className="flex items-baseline gap-2 border-b border-border px-4 py-3 sm:px-5">
                     <h4 className="text-sm font-semibold text-foreground">{FILTER_TITLES[filter]}</h4>
-                    <span className="text-sm tabular-nums text-foreground/45">{totals[filter]}</span>
+                    <span className="text-sm tabular-nums text-foreground/60">{totals[filter]}</span>
                 </header>
 
                 {visible.length === 0 ? (
                     <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
                         <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-foreground/[0.04]">
-                            <Search className="h-5 w-5 text-foreground/40" aria-hidden />
+                            <Search className="h-5 w-5 text-foreground/60" aria-hidden />
                         </div>
                         <p className="text-base font-medium text-foreground">No deletions yet</p>
-                        <p className="mt-1 max-w-sm text-sm text-foreground/55">
+                        <p className="mt-1 max-w-sm text-sm text-foreground/60">
                             Accounts you delete or request deletion for show up here.
                         </p>
                     </div>
@@ -446,17 +446,17 @@ function AccountsScreen({ lock }: { lock: (r: PaywallReason) => void }) {
                                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                                 <span className="truncate text-[15px] font-medium text-foreground">{a.name}</span>
                                                 {a.breached && (
-                                                    <Pill tone="danger" className="text-[11px]" icon={<AlertTriangle className="h-3 w-3" aria-hidden />}>
+                                                    <Pill tone="danger" className="text-xs" icon={<AlertTriangle className="h-3 w-3" aria-hidden />}>
                                                         Breached
                                                     </Pill>
                                                 )}
                                                 {unused && (
-                                                    <Pill tone="warning" className="text-[11px]">
+                                                    <Pill tone="warning" className="text-xs">
                                                         Unused
                                                     </Pill>
                                                 )}
                                             </div>
-                                            <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[13px] text-foreground/50">
+                                            <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[13px] text-foreground/60">
                                                 <span className="truncate">{a.domain}</span>
                                                 <span aria-hidden className="hidden sm:inline">
                                                     ·
@@ -475,7 +475,7 @@ function AccountsScreen({ lock }: { lock: (r: PaywallReason) => void }) {
                                                 type="button"
                                                 onClick={() => lock("delete")}
                                                 aria-label={`Delete ${a.name} account`}
-                                                className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-foreground/55 transition-colors hover:bg-red-500/5 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:text-red-400"
+                                                className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-foreground/60 transition-colors hover:bg-red-500/5 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:text-red-400"
                                             >
                                                 <Trash2 className="h-3.5 w-3.5" aria-hidden />
                                                 <span className="hidden sm:inline">Delete</span>
@@ -494,7 +494,7 @@ function AccountsScreen({ lock }: { lock: (r: PaywallReason) => void }) {
                                         <div className="h-9 w-9 shrink-0 rounded-lg border border-border bg-background" />
                                         <div className="flex-1">
                                             <div className="text-[15px] font-medium text-foreground">{a.name}</div>
-                                            <p className="text-[13px] text-foreground/50">{a.domain}</p>
+                                            <p className="text-[13px] text-foreground/60">{a.domain}</p>
                                         </div>
                                         <Pill tone={RISK_TONE[a.risk]}>{a.risk} risk</Pill>
                                     </div>
@@ -512,10 +512,10 @@ function AccountsScreen({ lock }: { lock: (r: PaywallReason) => void }) {
                 )}
 
                 <footer className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 sm:px-5">
-                    <p className="text-sm tabular-nums text-foreground/55">
-                        {visible.length === 0 ? 0 : `1–${visible.length}`} <span className="text-foreground/40">of</span> {totals[filter]}
+                    <p className="text-sm tabular-nums text-foreground/60">
+                        {visible.length === 0 ? 0 : `1–${visible.length}`} <span className="text-foreground/60">of</span> {totals[filter]}
                     </p>
-                    <p className="text-xs text-foreground/45">Sample data</p>
+                    <p className="text-xs text-foreground/60">Sample data</p>
                 </footer>
             </section>
         </div>
@@ -545,14 +545,14 @@ function ValueScreen({ lock }: { lock: (r: PaywallReason) => void }) {
                         >
                             <div className="min-w-0 flex-1">
                                 <div className="text-[15px] font-medium text-foreground">{v.service}</div>
-                                <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[13px] text-foreground/50">
+                                <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[13px] text-foreground/60">
                                     <span>{v.type}</span>
                                     <span aria-hidden>·</span>
                                     <span className="inline-flex items-center gap-1 font-mono text-xs">
                                         <span className="select-none blur-sm" aria-label="Hidden until you upgrade">
                                             XKCD-4471-QPLM
                                         </span>
-                                        <Lock className="h-3 w-3 text-foreground/40" aria-hidden />
+                                        <Lock className="h-3 w-3 text-foreground/60" aria-hidden />
                                     </span>
                                 </div>
                             </div>
@@ -594,11 +594,11 @@ function NewslettersScreen({ lock }: { lock: (r: PaywallReason) => void }) {
                     return (
                         <li key={n.sender} className="flex items-center gap-4 px-4 py-3.5 sm:px-5">
                             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-background">
-                                <Mail className="h-4 w-4 text-foreground/45" aria-hidden />
+                                <Mail className="h-4 w-4 text-foreground/60" aria-hidden />
                             </div>
                             <div className="min-w-0 flex-1">
-                                <div className={`truncate text-[15px] font-medium ${done ? "text-foreground/45 line-through" : "text-foreground"}`}>{n.sender}</div>
-                                <p className="text-[13px] tabular-nums text-foreground/50">
+                                <div className={`truncate text-[15px] font-medium ${done ? "text-foreground/60 line-through" : "text-foreground"}`}>{n.sender}</div>
+                                <p className="text-[13px] tabular-nums text-foreground/60">
                                     {n.perMonth} emails a month · {n.opened} opened
                                 </p>
                             </div>
@@ -635,7 +635,7 @@ function ShadowScreen({ lock }: { lock: (r: PaywallReason) => void }) {
                 {SHADOWS.slice(0, 4).map((s) => (
                     <li key={s.site} className="flex items-center gap-4 px-4 py-3.5 sm:px-5">
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-background">
-                            <Fingerprint className="h-4 w-4 text-foreground/45" aria-hidden />
+                            <Fingerprint className="h-4 w-4 text-foreground/60" aria-hidden />
                         </div>
                         <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
@@ -644,7 +644,7 @@ function ShadowScreen({ lock }: { lock: (r: PaywallReason) => void }) {
                                     {s.risk} risk
                                 </Pill>
                             </div>
-                            <p className="mt-0.5 text-[13px] text-foreground/50">
+                            <p className="mt-0.5 text-[13px] text-foreground/60">
                                 {s.note} <span aria-hidden>·</span> Matched by {s.matchedBy}
                             </p>
                         </div>
@@ -678,7 +678,7 @@ function ScanScreen({ progress, line }: { progress: number; line: number }) {
             >
                 <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${progress}%` }} />
             </div>
-            <ul className="mt-6 w-full max-w-sm space-y-2 text-left text-[13px] text-foreground/55">
+            <ul className="mt-6 w-full max-w-sm space-y-2 text-left text-[13px] text-foreground/60">
                 {SCAN_LOG.slice(0, line + 1).map((l, i) => (
                     <li key={l} className="flex items-start gap-2.5">
                         {i < line ? (
@@ -718,7 +718,7 @@ function UpgradeSheet({ reason, onClose }: { reason: PaywallReason; onClose: () 
                     type="button"
                     onClick={onClose}
                     aria-label="Back to demo"
-                    className="absolute right-3 top-3 rounded-md p-1.5 text-foreground/45 transition-colors hover:bg-foreground/[0.05] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="absolute right-3 top-3 rounded-md p-1.5 text-foreground/60 transition-colors hover:bg-foreground/[0.05] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     <X className="h-4 w-4" />
                 </button>
@@ -744,17 +744,17 @@ function UpgradeSheet({ reason, onClose }: { reason: PaywallReason; onClose: () 
                                         Best value
                                     </span>
                                 )}
-                                <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/55">{plan.name}</span>
+                                <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">{plan.name}</span>
                                 <span className="text-lg font-semibold tabular-nums text-foreground">
                                     {plan.price}
-                                    {plan.period !== "one-time" && <span className="text-xs font-normal text-foreground/50">{plan.period}</span>}
+                                    {plan.period !== "one-time" && <span className="text-xs font-normal text-foreground/60">{plan.period}</span>}
                                 </span>
                             </Link>
                         );
                     })}
                 </div>
 
-                <p className="mt-3 text-center text-xs text-foreground/50">{CHECKOUT_REASSURANCE}</p>
+                <p className="mt-3 text-center text-xs text-foreground/60">{CHECKOUT_REASSURANCE}</p>
 
                 <div className="mt-5 border-t border-border pt-4 text-center">
                     <Link href={SIGNUP_HREF} className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
@@ -882,7 +882,7 @@ export default function ProductDemo() {
                             <span className="h-2.5 w-2.5 rounded-full bg-foreground/10" />
                             <span className="h-2.5 w-2.5 rounded-full bg-foreground/10" />
                         </div>
-                        <div className="hidden flex-1 truncate rounded-md bg-foreground/[0.04] px-3 py-1 text-center text-xs text-foreground/45 sm:block">
+                        <div className="hidden flex-1 truncate rounded-md bg-foreground/[0.04] px-3 py-1 text-center text-xs text-foreground/60 sm:block">
                             ghostsweep.com/dashboard
                         </div>
                         <Pill className="ml-auto sm:ml-0">Sample data</Pill>
@@ -928,7 +928,7 @@ export default function ProductDemo() {
                                     <button
                                         type="button"
                                         onClick={replay}
-                                        className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-foreground/50 transition-colors hover:bg-foreground/[0.03] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-foreground/60 transition-colors hover:bg-foreground/[0.03] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                     >
                                         <RotateCcw className="h-3.5 w-3.5" aria-hidden /> Replay scan
                                     </button>
@@ -949,7 +949,7 @@ export default function ProductDemo() {
                     {paywall && <UpgradeSheet reason={paywall} onClose={() => setPaywall(null)} />}
                 </div>
 
-                <p className="mt-3 text-center text-xs text-foreground/45">
+                <p className="mt-3 text-center text-xs text-foreground/60">
                     {phase === "ready" && !hasInteracted ? "Try clicking anything. " : ""}
                     Sample data, not a real inbox.
                 </p>

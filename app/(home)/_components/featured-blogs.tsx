@@ -13,7 +13,7 @@ export default async function FeaturedBlogs() {
             <div className="mx-auto max-w-5xl px-6">
                 <div className="mb-10 flex flex-col gap-4 sm:mb-12 sm:flex-row sm:items-end sm:justify-between">
                     <div className="space-y-3">
-                        <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">From the blog</p>
+                        <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">From the blog</p>
                         <h2 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Good places to start</h2>
                     </div>
                     <Link
