@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
+import { ACTIVE_SWEEP_STATUSES } from "@/lib/sweep-queue";
 
-const allowedToCancelStatuses = [
-    "pending", "processing", "account_discovery", "metadata_extraction", "service_normalisation", "account_classification", "data_ingestion"
-]
+// Every stage of an unfinished scan, so Cancel works right up to the end
+const allowedToCancelStatuses: readonly string[] = ACTIVE_SWEEP_STATUSES;
 
 export async function POST(
     req: Request,
