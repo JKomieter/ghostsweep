@@ -153,7 +153,7 @@ export default function Header() {
                     <div className="flex min-w-0 flex-row items-center gap-3">
                         <SlidingSidebar />
                         <Link href="/dashboard" className="flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                            <Logo className="h-6 w-auto" />
+                            <Logo className="h-6 w-auto text-primary" />
                             <span className="hidden text-[17px] font-semibold tracking-tight text-foreground md:block">GhostSweep</span>
                         </Link>
                         {/* Plan Badge */}

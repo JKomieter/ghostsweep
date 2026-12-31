@@ -76,7 +76,7 @@ export const metadata: Metadata = {
     siteName: "GhostSweep",
     images: [
       {
-        url: "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png",
+        url: "https://www.ghostsweep.com/share-image.png",
         width: 1200,
         height: 630,
         alt: "GhostSweep - Reclaim your Digital Shadow",
@@ -89,7 +89,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "GhostSweep | Reclaim Your Digital Shadow",
     description: "Find hidden accounts and recover lost money with GhostSweep's digital privacy platform.",
-    images: ["https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png"],
+    images: ["https://www.ghostsweep.com/share-image.png"],
     creator: "@ghostsweep",
   },
   alternates: {
@@ -134,7 +134,7 @@ const organizationSchema = {
   "@type": "Organization",
   "name": "GhostSweep",
   "url": "https://www.ghostsweep.com",
-  "logo": "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png",
+  "logo": "https://www.ghostsweep.com/logo.png",
   "description": "Privacy-first account discovery and digital footprint management platform.",
   "sameAs": [
     "https://twitter.com/ghostsweep",

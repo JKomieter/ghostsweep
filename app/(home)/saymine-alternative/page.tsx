@@ -11,7 +11,7 @@ const URL = "https://www.ghostsweep.com/saymine-alternative";
 const title = "SayMine Alternative: Find and Delete Old Accounts | GhostSweep";
 const description =
     "Looking for a SayMine alternative? GhostSweep finds the accounts tied to your inbox, checks for breaches and helps you delete the ones you don't need.";
-const image = "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png";
+const image = "https://www.ghostsweep.com/share-image.png";
 
 // openGraph and twitter replace the root layout's objects (they aren't merged), so they're complete here.
 export const metadata: Metadata = {

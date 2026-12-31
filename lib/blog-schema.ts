@@ -4,7 +4,7 @@ import type { BlogPost } from "./blog";
 /** The byline and schema author on every post. */
 export const BLOG_AUTHOR = { name: "Joel Komieter", url: "https://www.ghostsweep.com/about" } as const;
 
-const SITE_LOGO = "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png";
+const SITE_LOGO = "https://www.ghostsweep.com/logo.png";
 
 const iso = (d: string | null | undefined) => {
     if (!d) return undefined;

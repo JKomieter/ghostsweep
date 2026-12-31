@@ -22,7 +22,7 @@ export const metadata: Metadata = {
         type: "website",
         images: [
             {
-                url: "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png",
+                url: "https://www.ghostsweep.com/share-image.png",
                 width: 1200,
                 height: 630,
                 alt: "How GhostSweep Works",
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
         card: "summary_large_image",
         title: "How GhostSweep Works - Account Discovery & Breach Detection",
         description: "See how GhostSweep finds forgotten accounts and manages your digital footprint securely.",
-        images: ["https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png"],
+        images: ["https://www.ghostsweep.com/share-image.png"],
     },
     alternates: {
         canonical: "https://www.ghostsweep.com/how-it-works",
@@ -46,7 +46,7 @@ const howItWorksSchema = {
   "@type": "HowTo",
   "name": "How GhostSweep Works",
   "description": "Step-by-step guide to discovering forgotten accounts and managing your digital footprint.",
-  "image": "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png",
+  "image": "https://www.ghostsweep.com/share-image.png",
   "step": [
     {
       "@type": "HowToStep",

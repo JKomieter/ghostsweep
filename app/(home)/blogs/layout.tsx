@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png",
+        url: "https://www.ghostsweep.com/share-image.png",
         width: 1200,
         height: 630,
         alt: "GhostSweep Blog",
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Blog | Privacy & Security Tips | GhostSweep",
     description: "Expert insights on protecting your privacy and managing your digital presence.",
-    images: ["https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png"],
+    images: ["https://www.ghostsweep.com/share-image.png"],
   },
   alternates: {
     canonical: "https://www.ghostsweep.com/blogs",

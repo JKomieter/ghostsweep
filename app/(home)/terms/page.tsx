@@ -46,7 +46,7 @@ const termsPageSchema = {
         name: "GhostSweep",
         logo: {
             "@type": "ImageObject",
-            url: "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png",
+            url: "https://www.ghostsweep.com/logo.png",
         },
     },
 };
