@@ -66,7 +66,7 @@ export default function Header() {
                     onClick={closeMobile}
                     className="flex items-center gap-2.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
-                    <Logo className="h-5 w-auto" />
+                    <Logo className="h-5 w-auto text-primary" />
                     <span className="text-[15px] font-semibold tracking-tight text-foreground">
                         GhostSweep
                     </span>

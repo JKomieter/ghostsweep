@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png",
+        url: "https://www.ghostsweep.com/share-image.png",
         width: 1200,
         height: 630,
         alt: "GhostSweep Data Breach Checker",
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Data Breach Checker - Check If Your Email Was Compromised",
     description: "Free data breach checker. See if your email or domain appears in known security breaches.",
-    images: ["https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png"],
+    images: ["https://www.ghostsweep.com/share-image.png"],
   },
   alternates: {
     canonical: "https://www.ghostsweep.com/breach-check",
@@ -59,7 +59,7 @@ const breachCheckerSchema = {
     "name": "GhostSweep",
     "logo": {
       "@type": "ImageObject",
-      "url": "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png",
+      "url": "https://www.ghostsweep.com/logo.png",
     },
   },
 };

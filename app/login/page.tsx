@@ -588,7 +588,7 @@ function BrandPanel() {
         <aside className="relative hidden lg:flex flex-col overflow-hidden bg-[#12382c] text-white">
             <div className="relative flex flex-1 flex-col justify-between gap-12 p-12 xl:p-16 [@media(max-height:820px)]:gap-8 [@media(max-height:820px)]:py-8">
                 <Link href="/" className="flex w-fit items-center gap-3">
-                    <Logo className="h-9 w-9" />
+                    <Logo className="h-8 w-auto text-[#cfe3da]" />
                     <span className="text-lg font-medium tracking-tight">GhostSweep</span>
                 </Link>
 
@@ -694,7 +694,7 @@ function LoginContent() {
                 <div className="relative col-span-1 flex items-center justify-center px-5 py-10 sm:px-8 lg:px-12">
                     <div className="absolute left-5 top-5 lg:hidden">
                         <Link href="/" className="flex items-center gap-2">
-                            <Logo className="h-7 w-7" />
+                            <Logo className="h-6 w-auto text-primary" />
                             <span className="text-lg font-semibold tracking-tight text-foreground">GhostSweep</span>
                         </Link>
                     </div>

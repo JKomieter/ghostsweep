@@ -9,7 +9,7 @@ const PAGE_URL = "https://www.ghostsweep.com/about";
 const TITLE = "About GhostSweep — Why I Built It";
 const DESCRIPTION =
     "GhostSweep's founder on how a forgotten online store account led to credit card fraud — and why he built a tool to find every account you forgot you made.";
-const OG_IMAGE = "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png";
+const OG_IMAGE = "https://www.ghostsweep.com/share-image.png";
 
 export const metadata: Metadata = {
     title: TITLE,
