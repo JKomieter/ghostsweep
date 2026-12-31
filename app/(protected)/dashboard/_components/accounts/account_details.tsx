@@ -290,7 +290,7 @@ export default function AccountDetailsPage({ accountId }: Props) {
                         ? { eyebrow: "Unused", title: `You haven't used this in ${unusedYears} ${unusedYears === 1 ? "year" : "years"}`, body: "Accounts you've forgotten still hold your data. Deleting it is the safest move.", tone: "warning" as const }
                         : { eyebrow: account.risk_level === "high" ? "High risk" : account.risk_level === "medium" ? "Medium risk" : "Low risk", title: account.risk_level === "low" ? "This account looks fine" : "Worth a look", body: account.risk_level === "low" ? "Nothing urgent. Delete it if you no longer need it." : "Delete it if you don't use it anymore.", tone: "default" as const };
 
-    const verdictText = { success: "text-primary", danger: "text-red-700 dark:text-red-400", warning: "text-amber-800 dark:text-amber-400", default: "text-foreground/55" }[verdict.tone];
+    const verdictText = { success: "text-primary", danger: "text-red-700 dark:text-red-400", warning: "text-amber-800 dark:text-amber-400", default: "text-foreground/60" }[verdict.tone];
 
     const markDeletedDialog = (trigger: React.ReactNode) => (
         <AlertDialog>
@@ -325,7 +325,7 @@ export default function AccountDetailsPage({ accountId }: Props) {
 
     return (
         <div className="w-full space-y-8">
-            <Link href="/dashboard/accounts" className="inline-flex items-center gap-1.5 text-sm text-foreground/55 transition-colors hover:text-foreground">
+            <Link href="/dashboard/accounts" className="inline-flex items-center gap-1.5 text-sm text-foreground/60 transition-colors hover:text-foreground">
                 <ArrowLeft className="h-4 w-4" />
                 Accounts
             </Link>
@@ -334,11 +334,11 @@ export default function AccountDetailsPage({ accountId }: Props) {
             <header className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-5">
                     <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-                        <ServiceLogo src={account.logo_url} domain={account.domain} name={account.name} fallbackClassName="text-foreground/55 text-2xl font-semibold" />
+                        <ServiceLogo src={account.logo_url} domain={account.domain} name={account.name} fallbackClassName="text-foreground/60 text-2xl font-semibold" />
                     </div>
                     <div className="min-w-0 space-y-1.5">
                         <h1 className="truncate text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{account.name}</h1>
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-foreground/55">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-foreground/60">
                             {account.domain && (
                                 <button onClick={copyDomain} className="inline-flex items-center gap-1 transition-colors hover:text-foreground" title="Copy">
                                     {account.domain}
@@ -565,9 +565,9 @@ export default function AccountDetailsPage({ accountId }: Props) {
                                 <li key={breach.id} className="space-y-2 px-5 py-4 sm:px-6">
                                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                                         <p className="font-medium text-foreground">{breach.breach_name}</p>
-                                        <span className="text-sm tabular-nums text-foreground/50">{formatDate(breach.breach_date)}</span>
+                                        <span className="text-sm tabular-nums text-foreground/60">{formatDate(breach.breach_date)}</span>
                                     </div>
-                                    {breach.email && <p className="text-xs text-foreground/50">Your account: {breach.email}</p>}
+                                    {breach.email && <p className="text-xs text-foreground/60">Your account: {breach.email}</p>}
                                     {breach.data_classes && breach.data_classes.length > 0 && (
                                         <div className="flex flex-wrap gap-1.5">
                                             {breach.data_classes.map((d) => (
@@ -587,7 +587,7 @@ export default function AccountDetailsPage({ accountId }: Props) {
                         <ul className="grid gap-1.5 text-sm text-foreground/70 sm:grid-cols-2">
                             {[`Change your password on ${account.name}`, "Turn on two-factor sign-in if offered", "Change it anywhere you reused it", "Delete the account if you don't need it"].map((t) => (
                                 <li key={t} className="flex items-start gap-2">
-                                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-foreground/35" />
+                                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-foreground/60" />
                                     {t}
                                 </li>
                             ))}
@@ -621,10 +621,10 @@ export default function AccountDetailsPage({ accountId }: Props) {
                         disabled={hideAccount.isPending}
                         className="flex w-full items-center gap-3 px-5 py-3.5 text-left text-sm transition-colors hover:bg-foreground/[0.02] disabled:opacity-50 sm:px-6"
                     >
-                        <Globe className="h-4 w-4 text-foreground/40" />
+                        <Globe className="h-4 w-4 text-foreground/60" />
                         <span className="flex-1">
                             <span className="font-medium text-foreground">This is my own site</span>
-                            <span className="block text-foreground/55">A website you or your family run, not an account to delete.</span>
+                            <span className="block text-foreground/60">A website you or your family run, not an account to delete.</span>
                         </span>
                     </button>
                     {account.from_password_manager && (
@@ -634,10 +634,10 @@ export default function AccountDetailsPage({ accountId }: Props) {
                             disabled={hideAccount.isPending}
                             className="flex w-full items-center gap-3 px-5 py-3.5 text-left text-sm transition-colors hover:bg-foreground/[0.02] disabled:opacity-50 sm:px-6"
                         >
-                            <UserX className="h-4 w-4 text-foreground/40" />
+                            <UserX className="h-4 w-4 text-foreground/60" />
                             <span className="flex-1">
                                 <span className="font-medium text-foreground">Not mine</span>
-                                <span className="block text-foreground/55">Someone else&apos;s login saved in your password manager.</span>
+                                <span className="block text-foreground/60">Someone else&apos;s login saved in your password manager.</span>
                             </span>
                         </button>
                     )}

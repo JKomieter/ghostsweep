@@ -133,7 +133,7 @@ export default function NextStepPlan() {
         >
             <div className="flex flex-col gap-6 p-6 sm:flex-row sm:items-start sm:justify-between sm:p-8">
                 <div className="min-w-0 space-y-2">
-                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Cleanup plan</p>
+                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Cleanup plan</p>
                     <h2 id="next-step-title" className="text-2xl font-semibold tracking-tight text-foreground">
                         {title}
                     </h2>
@@ -142,10 +142,10 @@ export default function NextStepPlan() {
 
                 {data.privacyScore !== null && setup.length === 0 && (
                     <Link href="/dashboard/accounts" className="group shrink-0 space-y-1 sm:text-right">
-                        <span className="block text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Privacy Score</span>
+                        <span className="block text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Privacy Score</span>
                         <span className="block text-4xl font-semibold tracking-tight tabular-nums text-foreground">
                             {data.privacyScore}
-                            <span className="text-base font-medium text-foreground/40"> / 100</span>
+                            <span className="text-base font-medium text-foreground/60"> / 100</span>
                         </span>
                         {(plan.pointsWonBack ?? 0) > 0 && (
                             <span className="block text-xs font-medium text-primary">+{plan.pointsWonBack} won back</span>
@@ -166,7 +166,7 @@ export default function NextStepPlan() {
                                 <span className="font-medium text-foreground">
                                     Step {plan.step}: {stepHandled} of {plan.items.length} done
                                 </span>
-                                <span className="text-foreground/50">
+                                <span className="text-foreground/60">
                                     {plan.handled.toLocaleString()} of {plural(plan.total, "risky account")} handled overall
                                 </span>
                             </div>
@@ -216,7 +216,7 @@ export default function NextStepPlan() {
 
                     {extras.length > 0 && (
                         <div className="border-t border-border pt-5">
-                            <p className="px-6 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50 sm:px-8">Also worth doing</p>
+                            <p className="px-6 text-xs font-medium uppercase tracking-[0.12em] text-foreground/60 sm:px-8">Also worth doing</p>
                             <ChecklistLinks items={extras} remaining />
                         </div>
                     )}
@@ -243,14 +243,14 @@ function PlanRow({ item, busy, onDeleted, onKeep }: { item: PlanItem; busy: bool
 
             <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="flex items-center gap-2">
-                    <span className={open ? "truncate font-medium text-foreground" : "truncate text-foreground/45 line-through decoration-foreground/20"}>
+                    <span className={open ? "truncate font-medium text-foreground" : "truncate text-foreground/60 line-through decoration-foreground/20"}>
                         {item.name}
                     </span>
                     {open && item.gain > 0 && (
                         <Pill tone="success" className="shrink-0 tabular-nums">+{item.gain} pts</Pill>
                     )}
                 </div>
-                <p className="truncate text-sm text-foreground/55">{item.reasons.join(" · ")}</p>
+                <p className="truncate text-sm text-foreground/60">{item.reasons.join(" · ")}</p>
             </div>
 
             {open ? (
@@ -300,9 +300,9 @@ function ChecklistLinks({ items, remaining = false }: { items: ChecklistItem[]; 
                     >
                         <span className="flex-1">{item.label}</span>
                         {remaining && item.total > 1 && (
-                            <span className="text-sm tabular-nums text-foreground/45">{(item.total - item.done).toLocaleString()} left</span>
+                            <span className="text-sm tabular-nums text-foreground/60">{(item.total - item.done).toLocaleString()} left</span>
                         )}
-                        <ChevronRight className="h-4 w-4 text-foreground/30 transition-transform group-hover:translate-x-0.5" />
+                        <ChevronRight className="h-4 w-4 text-foreground/60 transition-transform group-hover:translate-x-0.5" />
                     </Link>
                 </li>
             ))}

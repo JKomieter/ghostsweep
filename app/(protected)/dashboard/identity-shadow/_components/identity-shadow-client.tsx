@@ -228,7 +228,7 @@ export default function IdentityShadowClient() {
   });
   const scoreTone =
     score === null
-      ? "text-foreground/45"
+      ? "text-foreground/60"
       : {
           Good: "text-primary",
           Fair: "text-amber-700 dark:text-amber-400",
@@ -286,7 +286,7 @@ export default function IdentityShadowClient() {
 
           {/* Privacy Score */}
           <div className="flex flex-col justify-between gap-6 bg-card p-5 sm:p-6">
-            <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">
+            <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">
               Privacy Score
             </span>
             {isLoading ? (
@@ -296,10 +296,10 @@ export default function IdentityShadowClient() {
                 {score !== null ? (
                   <span className={`block text-3xl font-semibold tracking-tight tabular-nums ${scoreTone}`}>
                     {score}
-                    <span className="text-base font-medium text-foreground/40"> / 100</span>
+                    <span className="text-base font-medium text-foreground/60"> / 100</span>
                   </span>
                 ) : (
-                  <span className="block text-base font-medium text-foreground/55">Not yet calculated</span>
+                  <span className="block text-base font-medium text-foreground/60">Not yet calculated</span>
                 )}
               </span>
             )}
@@ -373,7 +373,7 @@ export default function IdentityShadowClient() {
                     <p className="font-medium text-foreground">
                       +{hiddenCount} more possible match{hiddenCount !== 1 ? "es" : ""} hidden
                     </p>
-                    <p className="text-sm text-foreground/55">
+                    <p className="text-sm text-foreground/60">
                       Upgrade to see every possible match.
                     </p>
                   </div>
@@ -436,7 +436,7 @@ export default function IdentityShadowClient() {
 
           {/* Quick Nav */}
           <Panel flush>
-            <p className="px-5 pb-1 pt-4 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50 sm:px-6">
+            <p className="px-5 pb-1 pt-4 text-xs font-medium uppercase tracking-[0.12em] text-foreground/60 sm:px-6">
               Quick links
             </p>
             <ul className="divide-y divide-border">
@@ -450,10 +450,10 @@ export default function IdentityShadowClient() {
                     className="group flex items-center justify-between px-5 py-3 text-sm text-foreground/75 transition-colors hover:bg-muted/30 hover:text-foreground sm:px-6"
                   >
                     <span className="flex items-center gap-2.5">
-                      <item.icon className="h-4 w-4 text-foreground/40" />
+                      <item.icon className="h-4 w-4 text-foreground/60" />
                       {item.label}
                     </span>
-                    <ChevronRight className="h-4 w-4 text-foreground/30 transition-transform group-hover:translate-x-0.5" />
+                    <ChevronRight className="h-4 w-4 text-foreground/60 transition-transform group-hover:translate-x-0.5" />
                   </Link>
                 </li>
               ))}

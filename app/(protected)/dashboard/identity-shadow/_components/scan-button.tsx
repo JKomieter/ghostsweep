@@ -38,7 +38,7 @@ export default function ScanButton({
     <div className="flex items-center gap-4">
       {/* Progress info shown while scanning */}
       {isScanning && status && (
-        <div className="hidden items-center gap-3 text-sm text-foreground/55 sm:flex">
+        <div className="hidden items-center gap-3 text-sm text-foreground/60 sm:flex">
           {message && (
             <span className="max-w-[180px] truncate">
               {message}
@@ -56,7 +56,7 @@ export default function ScanButton({
                 style={{ width: `${progress}%` }}
               />
             </div>
-            <span className="text-xs tabular-nums text-foreground/55">
+            <span className="text-xs tabular-nums text-foreground/60">
               {progress}%
             </span>
           </div>

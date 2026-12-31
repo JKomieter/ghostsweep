@@ -107,11 +107,11 @@ export default function ReadyRequests({ bought }: { bought?: PaidPlanId }) {
                     {data.ready.map((a) => (
                         <li key={a.id} className="flex items-center gap-3 px-5 py-3 sm:px-6">
                             <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded bg-foreground/5">
-                                <ServiceLogo src={a.logo_url} domain={a.domain ?? ""} name={a.name} fallbackClassName="text-[10px] font-bold text-foreground/55" />
+                                <ServiceLogo src={a.logo_url} domain={a.domain ?? ""} name={a.name} fallbackClassName="text-[10px] font-bold text-foreground/60" />
                             </span>
                             <span className="min-w-0 flex-1 sm:flex sm:items-center sm:justify-between sm:gap-4">
                                 <span className="block truncate text-sm font-medium text-foreground">{a.name}</span>
-                                <span className="block truncate text-xs text-foreground/55">{a.reason}</span>
+                                <span className="block truncate text-xs text-foreground/60">{a.reason}</span>
                             </span>
                         </li>
                     ))}

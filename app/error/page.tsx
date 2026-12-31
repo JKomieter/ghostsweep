@@ -15,7 +15,7 @@ export default function ErrorPage() {
                 </div>
 
                 {/* Title */}
-                <h1 className="text-2xl font-light tracking-tight text-foreground">
+                <h1 className="text-2xl font-normal tracking-tight text-foreground">
                     Something went wrong
                 </h1>
 
@@ -29,7 +29,7 @@ export default function ErrorPage() {
                 <div className="flex flex-col gap-3 w-full">
                     <Button
                         variant="default"
-                        className="w-full flex gap-2 items-center justify-center bg-foreground text-background hover:bg-foreground/90 font-light"
+                        className="w-full flex gap-2 items-center justify-center bg-foreground text-background hover:bg-foreground/90 font-normal"
                         onClick={() => window.location.reload()}
                     >
                         <RefreshCcw className="h-4 w-4" />
@@ -39,7 +39,7 @@ export default function ErrorPage() {
                     <Link href="/login" className="w-full">
                         <Button
                             variant="outline"
-                            className="w-full text-sm border-foreground/5 bg-foreground/2 hover:bg-foreground/3 hover:border-foreground/10 font-light text-foreground"
+                            className="w-full text-sm border-foreground/5 bg-foreground/2 hover:bg-foreground/3 hover:border-foreground/10 font-normal text-foreground"
                         >
                             Back to Login
                         </Button>
@@ -49,7 +49,7 @@ export default function ErrorPage() {
                 {/* Footer Help */}
                 <p className="text-xs text-foreground/60">
                     Still having trouble?{" "}
-                    <Link href="/help" className="text-foreground hover:underline font-light">
+                    <Link href="/help" className="text-foreground hover:underline font-normal">
                         Visit Help Center
                     </Link>
                 </p>

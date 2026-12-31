@@ -35,7 +35,7 @@ export default function ForgotPassword() {
                 {
                     mode === "forgot" &&
                     <>
-                        <h1 className="text-xl font-light tracking-tight text-foreground">
+                        <h1 className="text-xl font-normal tracking-tight text-foreground">
                             Forgot your password?
                         </h1>
                         <p className="text-xs text-foreground/60 mt-1">
@@ -43,7 +43,7 @@ export default function ForgotPassword() {
                         </p>
                         <form className="w-full mt-6" onSubmit={handleForgotPassword}>
                             <div className="space-y-2">
-                                <label className="text-sm font-light text-foreground/70" htmlFor="email">
+                                <label className="text-sm font-normal text-foreground/70" htmlFor="email">
                                     Email
                                 </label>
                                 <Input
@@ -55,13 +55,13 @@ export default function ForgotPassword() {
                                     required
                                 />
                             </div>
-                            <Button type="submit" className="w-full mt-6 text-sm font-light bg-foreground text-background hover:bg-foreground/90">
+                            <Button type="submit" className="w-full mt-6 text-sm font-normal bg-foreground text-background hover:bg-foreground/90">
                                 Reset password
                             </Button>
 
 
                             <Link href="/login">
-                                <Button variant="link" className="w-full mt-4 text-sm font-light text-foreground/60 hover:text-foreground">
+                                <Button variant="link" className="w-full mt-4 text-sm font-normal text-foreground/60 hover:text-foreground">
                                     <MoveLeft /> Back to login
                                 </Button>
                             </Link>
@@ -71,14 +71,14 @@ export default function ForgotPassword() {
                 {
                     mode === "confirm" &&
                     <>
-                        <h1 className="text-2xl font-light mt-4 text-foreground">
+                        <h1 className="text-2xl font-normal mt-4 text-foreground">
                             Check your email
                         </h1>
                         <p className="text-sm text-foreground/60 mt-2 text-center">
-                            We&apos;ve sent a password reset link to <strong className="font-light text-foreground">{email}</strong>. Please check your inbox and follow the instructions to reset your password.
+                            We&apos;ve sent a password reset link to <strong className="font-normal text-foreground">{email}</strong>. Please check your inbox and follow the instructions to reset your password.
                         </p>
                         <Link href="/login">
-                            <Button variant="link" className="w-full mt-4 text-sm font-light text-foreground/60 hover:text-foreground">
+                            <Button variant="link" className="w-full mt-4 text-sm font-normal text-foreground/60 hover:text-foreground">
                                 <MoveLeft /> Back to login
                             </Button>
                         </Link>

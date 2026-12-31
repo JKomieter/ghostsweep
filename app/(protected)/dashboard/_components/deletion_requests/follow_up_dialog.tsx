@@ -109,11 +109,11 @@ export default function FollowUpDialog({
                 ) : draft.data ? (
                     <div className="space-y-3">
                         <dl className="grid grid-cols-[4rem_1fr] gap-x-2 gap-y-1 text-xs">
-                            <dt className="text-foreground/55">From</dt>
+                            <dt className="text-foreground/60">From</dt>
                             <dd className="truncate font-mono text-foreground/80">{draft.data.from}</dd>
-                            <dt className="text-foreground/55">To</dt>
+                            <dt className="text-foreground/60">To</dt>
                             <dd className="truncate font-mono text-foreground/80">{draft.data.to}</dd>
-                            <dt className="text-foreground/55">Subject</dt>
+                            <dt className="text-foreground/60">Subject</dt>
                             <dd className="truncate font-mono text-foreground/80">{draft.data.subject}</dd>
                         </dl>
                         <label htmlFor="follow-up-body" className="sr-only">Message</label>

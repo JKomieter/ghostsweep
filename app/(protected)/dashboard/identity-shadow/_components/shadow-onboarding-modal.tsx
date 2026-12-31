@@ -24,20 +24,20 @@ const STORAGE_KEY = "gs_shadow_onboarding_seen";
 const SELECTOR_TIPS = [
   {
     icon: User,
-    iconClass: "text-foreground/45",
+    iconClass: "text-foreground/60",
     title: "Usernames you use",
     body: "Handles you've signed up with, not your legal name. One word; hyphens, underscores and dots are fine.",
     examples: ["johndoe", "j_doe99", "jd-gaming"],
   },
   {
     icon: Mail,
-    iconClass: "text-foreground/45",
+    iconClass: "text-foreground/60",
     title: "Email addresses",
     body: "Every email you've signed up with: personal, work, and old ones you've forgotten.",
   },
   {
     icon: Phone,
-    iconClass: "text-foreground/45",
+    iconClass: "text-foreground/60",
     title: "Phone numbers",
     body: "Include the country code. Many services link accounts to a phone number.",
   },
@@ -93,7 +93,7 @@ export default function ShadowOnboardingModal({
       >
         {/* Close: 40px tap target, always visible */}
         <DialogClose
-          className="absolute right-2 top-2 sm:right-3 sm:top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full text-foreground/40 hover:text-foreground/80 hover:bg-foreground/5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute right-2 top-2 sm:right-3 sm:top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full text-foreground/60 hover:text-foreground/80 hover:bg-foreground/5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="Close"
         >
           <X className="h-4 w-4" />
@@ -114,7 +114,7 @@ export default function ShadowOnboardingModal({
               <DialogTitle className="text-xl font-semibold tracking-tight text-foreground leading-tight">
                 Welcome to Identity Shadow
               </DialogTitle>
-              <DialogDescription className="text-sm text-foreground/55 mt-1">
+              <DialogDescription className="text-sm text-foreground/60 mt-1">
                 Add the selectors you use online so we can find accounts tied to you.
               </DialogDescription>
             </div>
@@ -123,7 +123,7 @@ export default function ShadowOnboardingModal({
 
         {/* Body (scrolls) */}
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6 sm:py-5 space-y-3">
-          <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">What to add</p>
+          <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">What to add</p>
 
           {SELECTOR_TIPS.map(({ icon: Icon, iconClass, title, body, examples }) => (
             <div
@@ -133,7 +133,7 @@ export default function ShadowOnboardingModal({
               <Icon className={`h-4 w-4 mt-0.5 shrink-0 ${iconClass}`} />
               <div className="min-w-0">
                 <p className="text-sm font-medium text-foreground">{title}</p>
-                <p className="text-sm text-foreground/55 leading-relaxed mt-0.5">{body}</p>
+                <p className="text-sm text-foreground/60 leading-relaxed mt-0.5">{body}</p>
                 {examples && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {examples.map((ex) => (
@@ -150,11 +150,11 @@ export default function ShadowOnboardingModal({
             </div>
           ))}
 
-          <p className="text-sm text-foreground/55 leading-relaxed pt-1">
+          <p className="text-sm text-foreground/60 leading-relaxed pt-1">
             We check hundreds of services for matching profiles, cross-reference
             each one with breach databases, and risk-score the results.
           </p>
-          <p className="flex items-start gap-2 text-sm text-foreground/55 leading-relaxed">
+          <p className="flex items-start gap-2 text-sm text-foreground/60 leading-relaxed">
             <ShieldCheck className="h-4 w-4 text-primary mt-0.5 shrink-0" />
             Your selectors are only used for scanning and are never shared.
           </p>

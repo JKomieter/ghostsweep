@@ -98,7 +98,7 @@ function ServiceCell({ r }: { r: DeletionRequestRow }) {
                         src={service.logo_url}
                         domain={service.domain}
                         name={service.name}
-                        fallbackClassName="text-[10px] font-bold text-foreground/55"
+                        fallbackClassName="text-[10px] font-bold text-foreground/60"
                     />
                 </span>
             )}
@@ -145,7 +145,7 @@ function AttentionCards() {
                 <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                 Needs your attention
                 {data && data.total > items.length && (
-                    <span className="text-xs font-normal text-foreground/55">
+                    <span className="text-xs font-normal text-foreground/60">
                         Showing {items.length} of {data.total}
                     </span>
                 )}
@@ -265,10 +265,10 @@ export default function DeletionRequestsTable({
                                             </TableCell>
                                             <TableCell className="hidden md:table-cell align-top text-xs text-foreground/70">
                                                 <p>{activity.label}</p>
-                                                <p className="text-foreground/50">{formatDate(activity.at)}</p>
+                                                <p className="text-foreground/60">{formatDate(activity.at)}</p>
                                             </TableCell>
                                             <TableCell className="hidden md:table-cell align-top text-xs text-foreground/70 tabular-nums">
-                                                {waitingLabel(r) ?? <span className="text-foreground/35">–</span>}
+                                                {waitingLabel(r) ?? <span className="text-foreground/60">–</span>}
                                             </TableCell>
                                             <TableCell className="text-right align-top">
                                                 {isV2(r) ? (
@@ -307,7 +307,7 @@ export default function DeletionRequestsTable({
                                 })
                             ) : (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="h-24 text-center text-foreground/55">
+                                    <TableCell colSpan={5} className="h-24 text-center text-foreground/60">
                                         {filter === "all" ? "No deletion requests yet." : "Nothing here."}
                                     </TableCell>
                                 </TableRow>

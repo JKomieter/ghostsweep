@@ -91,7 +91,7 @@ export default function CancelFlowDialog({ open, onOpenChange }: { open: boolean
 
                 {status === "pending" ? (
                     <div className="flex justify-center py-8">
-                        <Loader2 className="h-5 w-5 animate-spin text-foreground/55" />
+                        <Loader2 className="h-5 w-5 animate-spin text-foreground/60" />
                     </div>
                 ) : status === "error" ? (
                     <p className="text-sm text-foreground/60">We couldn&apos;t load your offers. You can still cancel below.</p>
@@ -120,10 +120,10 @@ export default function CancelFlowDialog({ open, onOpenChange }: { open: boolean
                                     const Icon = copy.icon;
                                     return (
                                         <div key={offer} className="flex items-center gap-3 rounded-lg border border-foreground/10 p-3">
-                                            <Icon className="h-5 w-5 shrink-0 text-foreground/50" />
+                                            <Icon className="h-5 w-5 shrink-0 text-foreground/60" />
                                             <div className="min-w-0 flex-1">
                                                 <div className="text-sm font-medium text-foreground">{copy.title}</div>
-                                                <div className="text-xs text-foreground/55">{copy.detail}</div>
+                                                <div className="text-xs text-foreground/60">{copy.detail}</div>
                                             </div>
                                             <Button
                                                 size="sm"
@@ -143,7 +143,7 @@ export default function CancelFlowDialog({ open, onOpenChange }: { open: boolean
                 )}
 
                 <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-between">
-                    <Button variant="ghost" className="text-foreground/55" disabled={busy} onClick={() => mutation.mutate("cancel")}>
+                    <Button variant="ghost" className="text-foreground/60" disabled={busy} onClick={() => mutation.mutate("cancel")}>
                         {pending === "cancel" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                         No thanks, cancel
                     </Button>

@@ -9,10 +9,10 @@ export default function HelpPage() {
             <div className="mx-auto max-w-4xl px-4 py-10 space-y-10">
                 {/* Header */}
                 <header className="space-y-2">
-                    <p className="text-[11px] font-light uppercase tracking-widest text-foreground/40">
+                    <p className="text-xs font-normal uppercase tracking-widest text-foreground/60">
                         Help Center
                     </p>
-                    <h1 className="text-2xl font-light tracking-tight text-foreground">
+                    <h1 className="text-2xl font-normal tracking-tight text-foreground">
                         Need help with GhostSweep?
                     </h1>
                     <p className="max-w-2xl text-sm text-foreground/60">
@@ -28,7 +28,7 @@ export default function HelpPage() {
                         href="#getting-started"
                         className="rounded-lg border border-foreground/5 bg-foreground/2 p-4 hover:border-foreground/10 hover:bg-foreground/3 transition"
                     >
-                        <p className="text-xs font-light text-foreground">
+                        <p className="text-xs font-normal text-foreground">
                             Getting started
                         </p>
                         <p className="mt-1 text-xs text-foreground/60">
@@ -39,7 +39,7 @@ export default function HelpPage() {
                         href="#privacy-security"
                         className="rounded-lg border border-foreground/5 bg-foreground/2 p-4 hover:border-foreground/10 hover:bg-foreground/3 transition"
                     >
-                        <p className="text-xs font-light text-foreground">
+                        <p className="text-xs font-normal text-foreground">
                             Privacy & security
                         </p>
                         <p className="mt-1 text-xs text-foreground/60">
@@ -50,7 +50,7 @@ export default function HelpPage() {
                         href="#billing"
                         className="rounded-lg border border-foreground/5 bg-foreground/2 p-4 hover:border-foreground/10 hover:bg-foreground/3 transition"
                     >
-                        <p className="text-xs font-light text-foreground">
+                        <p className="text-xs font-normal text-foreground">
                             Billing & plans
                         </p>
                         <p className="mt-1 text-xs text-foreground/60">
@@ -63,7 +63,7 @@ export default function HelpPage() {
                 <section id="getting-started" className="space-y-4">
                     <div className="flex items-center gap-2">
                         <HelpCircle className="h-4 w-4 text-foreground" />
-                        <h2 className="text-lg font-light tracking-tight text-foreground">
+                        <h2 className="text-lg font-normal tracking-tight text-foreground">
                             Getting started
                         </h2>
                     </div>
@@ -126,13 +126,13 @@ export default function HelpPage() {
                 <section id="privacy-security" className="space-y-4">
                     <div className="flex items-center gap-2">
                         <ShieldCheck className="h-4 w-4 text-foreground" />
-                        <h2 className="text-lg font-light tracking-tight text-foreground">
+                        <h2 className="text-lg font-normal tracking-tight text-foreground">
                             Privacy & security
                         </h2>
                     </div>
                     <div className="space-y-3 rounded-lg border border-foreground/5 bg-foreground/2 p-5 text-sm">
                         <div>
-                            <p className="text-xs font-light text-foreground">
+                            <p className="text-xs font-normal text-foreground">
                                 Do you read the content of my emails?
                             </p>
                             <p className="mt-1 text-sm text-foreground/60">
@@ -144,7 +144,7 @@ export default function HelpPage() {
                             </p>
                         </div>
                         <div>
-                            <p className="text-xs font-light text-foreground">
+                            <p className="text-xs font-normal text-foreground">
                                 What permissions do you request from Google and Microsoft?
                             </p>
                             <p className="mt-1 text-sm text-foreground/60">
@@ -159,7 +159,7 @@ export default function HelpPage() {
                             </p>
                         </div>
                         <div>
-                            <p className="text-xs font-light text-foreground">
+                            <p className="text-xs font-normal text-foreground">
                                 What do you store, and can I delete it?
                             </p>
                             <p className="mt-1 text-sm text-foreground/60">
@@ -172,7 +172,7 @@ export default function HelpPage() {
                             </p>
                         </div>
                         <div>
-                            <p className="text-xs font-light text-foreground">
+                            <p className="text-xs font-normal text-foreground">
                                 How are tokens and credentials handled?
                             </p>
                             <p className="mt-1 text-sm text-foreground/60">
@@ -190,13 +190,13 @@ export default function HelpPage() {
                 <section id="billing" className="space-y-4">
                     <div className="flex items-center gap-2">
                         <Lock className="h-4 w-4 text-foreground" />
-                        <h2 className="text-lg font-light tracking-tight text-foreground">
+                        <h2 className="text-lg font-normal tracking-tight text-foreground">
                             Account, plans & billing
                         </h2>
                     </div>
                     <div className="space-y-3 rounded-lg border border-foreground/5 bg-foreground/2 p-5 text-sm">
                         <div>
-                            <p className="text-xs font-light text-foreground">
+                            <p className="text-xs font-normal text-foreground">
                                 What plans are there?
                             </p>
                             <p className="mt-1 text-sm text-foreground/60">
@@ -212,7 +212,7 @@ export default function HelpPage() {
                             </p>
                         </div>
                         <div>
-                            <p className="text-xs font-light text-foreground">
+                            <p className="text-xs font-normal text-foreground">
                                 How do I upgrade or cancel?
                             </p>
                             <p className="mt-1 text-sm text-foreground/60">
@@ -223,7 +223,7 @@ export default function HelpPage() {
                             </p>
                         </div>
                         <div>
-                            <p className="text-xs font-light text-foreground">
+                            <p className="text-xs font-normal text-foreground">
                                 What happens to my data if I cancel?
                             </p>
                             <p className="mt-1 text-sm text-foreground/60">
@@ -239,13 +239,13 @@ export default function HelpPage() {
                 <section id="troubleshooting" className="space-y-4">
                     <div className="flex items-center gap-2">
                         <AlertTriangle className="h-4 w-4 text-foreground" />
-                        <h2 className="text-lg font-light tracking-tight text-foreground">
+                        <h2 className="text-lg font-normal tracking-tight text-foreground">
                             Troubleshooting
                         </h2>
                     </div>
                     <div className="space-y-3 rounded-lg border border-foreground/5 bg-foreground/2 p-5 text-sm">
                         <div>
-                            <p className="text-xs font-light text-foreground">
+                            <p className="text-xs font-normal text-foreground">
                                 My sweep shows no services. Is that normal?
                             </p>
                             <p className="mt-1 text-sm text-foreground/60">
@@ -256,7 +256,7 @@ export default function HelpPage() {
                             </p>
                         </div>
                         <div>
-                            <p className="text-xs font-light text-foreground">
+                            <p className="text-xs font-normal text-foreground">
                                 I disconnected my email account, but sweep data is still visible.
                             </p>
                             <p className="mt-1 text-sm text-foreground/60">
@@ -266,14 +266,14 @@ export default function HelpPage() {
                             </p>
                         </div>
                         <div>
-                            <p className="text-xs font-light text-foreground">
+                            <p className="text-xs font-normal text-foreground">
                                 I think a service was detected incorrectly.
                             </p>
                             <p className="mt-1 text-sm text-foreground/60">
                                 Misclassifications can happen if different services share domains
                                 or email templates. You can report incorrect detections directly from
                                 the dashboard or from the{" "}
-                                <Link href="/support/report" className="text-foreground hover:underline font-light">
+                                <Link href="/support/report" className="text-foreground hover:underline font-normal">
                                     Report an issue
                                 </Link>{" "}
                                 page.
@@ -286,7 +286,7 @@ export default function HelpPage() {
                 <section className="space-y-3 rounded-lg border border-foreground/5 bg-foreground/2 p-5 text-sm">
                     <div className="flex items-center gap-2">
                         <Mail className="h-4 w-4 text-foreground" />
-                        <h2 className="text-base font-light tracking-tight text-foreground">
+                        <h2 className="text-base font-normal tracking-tight text-foreground">
                             Still need help?
                         </h2>
                     </div>
@@ -298,13 +298,13 @@ export default function HelpPage() {
                     <div className="flex flex-wrap gap-3">
                         <a
                             href="mailto:support@ghostsweep.com?subject=GhostSweep%20Support"
-                            className="inline-flex items-center gap-2 rounded-md border border-foreground/5 bg-foreground/2 px-4 py-1.5 text-xs font-light hover:bg-foreground/3 hover:border-foreground/10 transition text-foreground"
+                            className="inline-flex items-center gap-2 rounded-md border border-foreground/5 bg-foreground/2 px-4 py-1.5 text-xs font-normal hover:bg-foreground/3 hover:border-foreground/10 transition text-foreground"
                         >
                             Contact support
                         </a>
                         <Link
                             href="/support/report"
-                            className="inline-flex items-center gap-2 rounded-md bg-foreground text-background px-4 py-1.5 text-xs font-light shadow-sm hover:bg-foreground/90 transition"
+                            className="inline-flex items-center gap-2 rounded-md bg-foreground text-background px-4 py-1.5 text-xs font-normal shadow-sm hover:bg-foreground/90 transition"
                         >
                             Report an issue
                         </Link>

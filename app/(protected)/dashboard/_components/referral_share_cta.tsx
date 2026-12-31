@@ -106,7 +106,7 @@ export default function ReferralShareCta() {
                     </DialogHeader>
                     <div className="space-y-4">
                         {isPending && (
-                            <p className="text-sm text-foreground/55">
+                            <p className="text-sm text-foreground/60">
                                 Fetching your personal invite link…
                             </p>
                         )}
@@ -121,7 +121,7 @@ export default function ReferralShareCta() {
                             </div>
                         )}
                         <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-sm text-foreground">
-                            <Link className="size-4 shrink-0 text-foreground/45" />
+                            <Link className="size-4 shrink-0 text-foreground/60" />
                             <span className="break-all">{displayLink}</span>
                         </div>
                         <div className="rounded-lg border border-border bg-muted/30 p-3 text-sm leading-relaxed text-foreground/60">
@@ -146,7 +146,7 @@ export default function ReferralShareCta() {
                                 Share
                             </Button>
                         </div>
-                        <p className="text-xs text-foreground/50">
+                        <p className="text-xs text-foreground/60">
                             On your phone, Share opens the share sheet.
                         </p>
                     </div>

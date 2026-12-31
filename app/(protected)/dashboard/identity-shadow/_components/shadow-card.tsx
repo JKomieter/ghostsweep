@@ -58,7 +58,7 @@ export default function ShadowCard({
     rows.push({ label: "Breach", value: <span className="text-red-600 dark:text-red-400">This site had one</span> });
   }
 
-  const iconButton = "h-8 w-8 shrink-0 bg-card p-0 text-foreground/55 hover:text-foreground";
+  const iconButton = "h-8 w-8 shrink-0 bg-card p-0 text-foreground/60 hover:text-foreground";
 
   return (
     <div
@@ -92,7 +92,7 @@ export default function ShadowCard({
       <dl className="divide-y divide-border border-y border-border">
         {rows.map((r) => (
           <div key={r.label} className="flex items-center justify-between gap-4 px-5 py-2.5 text-sm">
-            <dt className="text-foreground/55">{r.label}</dt>
+            <dt className="text-foreground/60">{r.label}</dt>
             <dd className="min-w-0 truncate text-right text-foreground/80">{r.value}</dd>
           </div>
         ))}

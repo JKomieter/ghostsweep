@@ -82,7 +82,7 @@ export default function ShareResultsCard() {
         >
             <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:items-center">
                 <div className="space-y-3">
-                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Share your results</p>
+                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Share your results</p>
                     <h2 className="text-xl font-semibold tracking-tight text-foreground">Share your ghost-account count</h2>
                     <p className="text-foreground/60">
                         Friends who sign up with your link get <span className="font-medium text-foreground">50% off</span>, and you get{" "}

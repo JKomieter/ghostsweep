@@ -62,7 +62,7 @@ function Row({ icon: Icon, title, detail, href, pill, onClick }: { icon: LucideI
     return (
         <li>
             <Link href={href} onClick={onClick} className="group flex items-start gap-4 px-5 py-4 transition-colors hover:bg-muted/30 sm:px-6">
-                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-foreground/45" aria-hidden />
+                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-foreground/60" aria-hidden />
                 <span className="min-w-0 flex-1 space-y-0.5">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="font-medium text-foreground">{title}</span>
@@ -70,7 +70,7 @@ function Row({ icon: Icon, title, detail, href, pill, onClick }: { icon: LucideI
                     </span>
                     <span className="block text-sm text-foreground/60">{detail}</span>
                 </span>
-                <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-foreground/30 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-foreground/60 transition-transform group-hover:translate-x-0.5" aria-hidden />
             </Link>
         </li>
     );

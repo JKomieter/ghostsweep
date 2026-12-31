@@ -531,7 +531,7 @@ export default function DashboardTitle() {
                                 <EmailIcon type={gmailAddress ? "gmail" : "outlook"} />
                                 <span className="max-w-40 truncate sm:max-w-60">{connectedEmail}</span>
                                 {totalAccountsCount > 1 && (
-                                    <span className="whitespace-nowrap text-xs text-foreground/50 tabular-nums">
+                                    <span className="whitespace-nowrap text-xs text-foreground/60 tabular-nums">
                                         +{totalAccountsCount - 1} more
                                     </span>
                                 )}
@@ -603,7 +603,7 @@ export default function DashboardTitle() {
                 <Panel>
                     <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0 space-y-1.5">
-                            <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">
+                            <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">
                                 <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
                                 {latestSweep.status === "pending" && !latestSweep.retrying ? "Queued" : "Scanning"}
                             </p>
@@ -614,7 +614,7 @@ export default function DashboardTitle() {
                                         ? "Queued: your scan starts shortly"
                                         : getPhaseLabel(latestSweep.phase, latestSweep.phaseLabel)}
                             </p>
-                            <p className="text-sm text-foreground/55 tabular-nums">
+                            <p className="text-sm text-foreground/60 tabular-nums">
                                 {[
                                     latestSweep.phaseStep && latestSweep.phaseCount ? `Phase ${latestSweep.phaseStep} of ${latestSweep.phaseCount}` : null,
                                     typeof latestSweep.messagesProcessed === "number" ? `${latestSweep.messagesProcessed.toLocaleString()} messages processed` : null,
