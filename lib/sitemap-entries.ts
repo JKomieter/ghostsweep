@@ -20,6 +20,7 @@ export const STATIC_PAGES: StaticPage[] = [
     { path: "/how-it-works", changeFrequency: "monthly", priority: 0.85 },
     { path: "/pricing", changeFrequency: "monthly", priority: 0.85 },
     { path: "/security", changeFrequency: "monthly", priority: 0.85 },
+    { path: "/inbox-access", changeFrequency: "monthly", priority: 0.8 },
     { path: "/saymine-alternative", changeFrequency: "monthly", priority: 0.8 },
 
     // --- Company pages ---
