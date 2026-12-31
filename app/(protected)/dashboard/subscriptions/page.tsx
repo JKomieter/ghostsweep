@@ -11,6 +11,7 @@ import ServiceLogo from "@/components/service-logo";
 import { ExternalLink, AlertTriangle, X, Check, Trash2, Ban, Undo2, Lock, ArrowRight, Receipt, Calendar, ArrowDownUp } from "lucide-react";
 import { toast } from "sonner";
 import { formatCents } from "@/lib/subscriptions";
+import { keepWhileSorting, subscriptionsQuery } from "../_components/dashboard_queries";
 import { usePaywall, UpgradeRequiredError, throwIfUpgradeRequired } from "../_components/upgrade_paywall";
 import { PageShell, PageHeader, Panel, Pill, EmptyState } from "@/components/app/surface";
 
@@ -117,17 +118,9 @@ export default function SubscriptionsPage() {
     data,
     isLoading: loading,
     error,
-  } = useQuery<SubscriptionsQueryResult, Error>({
-    queryKey: ["subscriptions", tab, sort, filter],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (tab !== "active") params.set("status", tab);
-      if (sort) params.set("sort", sort);
-      if (filter !== "all") params.set("frequency", filter);
-      const res = await fetch(`/api/dashboard/subscriptions?${params.toString()}`);
-      if (!res.ok) throw new Error("Failed to load subscriptions data.");
-      return res.json();
-    },
+  } = useQuery({
+    ...subscriptionsQuery<SubscriptionsQueryResult>(tab, sort, filter),
+    placeholderData: keepWhileSorting(["subscriptions", tab, sort, filter], 2),
   });
 
   // Bulk select
@@ -611,7 +604,7 @@ export default function SubscriptionsPage() {
 
       {/* Bulk actions: floats at the bottom while anything is selected */}
       {tab === "active" && selected.length > 0 && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
+        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4 xl:left-60">
           <div
             role="toolbar"
             aria-label="Selected subscriptions"

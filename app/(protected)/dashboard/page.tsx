@@ -13,6 +13,7 @@ import ExampleScanResult from "./_components/example_scan_result";
 import ReadyRequests from "./_components/deletion_requests/ready_requests";
 import WhatsNew from "./_components/whats_new";
 import NextScan from "./_components/next_scan";
+import OverviewReveal from "./_components/overview_reveal";
 import { PageShell } from "@/components/app/surface";
 
 // Someone coming back sees what changed first. Then the plan, before the totals and any offer: show people what to do next, then (one at a time) what an
@@ -22,22 +23,24 @@ export default function DashboardPage() {
         <PageShell>
             <DashboardPageTitle />
             <TeaserHandoffBanner />
-            <SignupExposureCard />
-            <ExampleScanResult />
-            <WhatsNew />
-            <ReadyRequests />
-            <NextStepPlan />
-            <NextScan />
-            <SummaryCards />
-            <FreemiumUpgradeTeaser />
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                <div className="min-w-0 lg:col-span-2">
-                    <Breaches />
+            <OverviewReveal>
+                <SignupExposureCard />
+                <ExampleScanResult />
+                <WhatsNew />
+                <ReadyRequests />
+                <NextStepPlan />
+                <NextScan />
+                <SummaryCards />
+                <FreemiumUpgradeTeaser />
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                    <div className="min-w-0 lg:col-span-2">
+                        <Breaches />
+                    </div>
+                    <News />
                 </div>
-                <News />
-            </div>
-            <ShareResultsCard />
-            <ReferralShareCta />
+                <ShareResultsCard />
+                <ReferralShareCta />
+            </OverviewReveal>
         </PageShell>
     )
 }

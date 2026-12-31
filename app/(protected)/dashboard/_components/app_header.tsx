@@ -5,7 +5,7 @@ import { connectInboxUrl } from "@/lib/connect-inbox";
 import { logout } from "@/utils/client-logout";
 import { Logo } from "@/svgs";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, Settings, HelpCircle, LogOut, ChevronDown, Plus, FileText, Lock, Star } from "lucide-react";
+import { Loader2, Settings, HelpCircle, LogOut, ChevronDown, Plus, FileText, Lock, Search, Star } from "lucide-react";
 import { GmailLogo, OutLookLogo } from "@/svgs";
 import {
     DropdownMenu,
@@ -15,7 +15,8 @@ import {
     DropdownMenuSeparator,
     DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu"
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { SupportModal } from "./support-modal";
 import { DeletionFeedbackPrompt, FeedbackDialog } from "./scan_feedback_prompt";
@@ -43,7 +44,22 @@ type LatestSweepResponse = {
 };
 
 
+const QuickFind = dynamic(() => import("./quick_find"), { ssr: false });
+const noSubscribe = () => () => {};
+
 export default function Header() {
+    const [openFind, setOpenFind] = useState(false)
+    const isMac = useSyncExternalStore(noSubscribe, () => /Mac|iPhone|iPad/.test(navigator.platform), () => true)
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key.toLowerCase() !== "k" || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            setOpenFind((o) => !o);
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, []);
+
     const [openSupport, setOpenSupport] = useState(false)
     const [openFeedback, setOpenFeedback] = useState(false)
     const [currentTime, setCurrentTime] = useState(() => Date.now())
@@ -163,6 +179,18 @@ export default function Header() {
                     </div>
 
                     <div className="flex flex-row items-center gap-1 sm:gap-2">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setOpenFind(true)}
+                            aria-label="Quick Find"
+                            aria-keyshortcuts="Meta+K Control+K"
+                            className="h-8 gap-2 bg-card px-2.5 text-[13px] font-normal text-foreground/60 lg:w-56 lg:justify-start"
+                        >
+                            <Search className="h-3.5 w-3.5" />
+                            <span className="hidden lg:inline">Quick Find</span>
+                            <kbd className="ml-auto hidden font-sans text-xs text-foreground/45 lg:inline">{isMac ? "⌘K" : "Ctrl K"}</kbd>
+                        </Button>
                         <div className="flex items-center gap-1 sm:gap-2">
                             {status === 'success' && !isPaidUser && (
                                 <Button onClick={() => openPaywall("generic")} size="sm" className="h-8 px-3 text-[13px] font-medium">
@@ -290,7 +318,7 @@ export default function Header() {
             {/* Sweep progress banner - shown on ALL pages when sweep is in progress */}
             {isInProgress && latestSweep && (
                 <div className="fixed left-0 top-14 w-full z-10">
-                    <div className="relative mx-auto flex items-center justify-between gap-3 border-b border-border bg-background/90 px-4 py-2.5 text-sm text-foreground backdrop-blur-md sm:px-6">
+                    <div className="relative mx-auto flex items-center justify-between gap-3 border-b border-border bg-background/90 px-4 py-2.5 text-sm text-foreground backdrop-blur-md sm:px-6 xl:pl-66">
                         <div className="flex min-w-0 items-center gap-3">
                             <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
                             <div className="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-3">
@@ -327,6 +355,7 @@ export default function Header() {
                     </div>
                 </div>
             )}
+            {openFind && <QuickFind open onOpenChange={setOpenFind} />}
             <SupportModal open={openSupport} onOpenChangeAction={setOpenSupport} />
             <FeedbackDialog trigger="menu" open={openFeedback} onOpenChange={setOpenFeedback} />
             <DeletionFeedbackPrompt />

@@ -10,10 +10,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import ServiceLogo from "@/components/service-logo";
 import { Copy, ExternalLink, CheckCircle2, Download, AlertTriangle, ShieldCheck, ShieldAlert, ShieldQuestion, Lock, Gift, Ban, Check, Undo2, Eye, EyeOff, ChevronRight, ArrowRight, ArrowDownUp, ListFilter } from "lucide-react";
-import type { ValueRecoveryQueryResult, FoundValue, RiskLevel, ValueView } from "@/queryTypes";
+import type { FoundValue, RiskLevel, ValueView } from "@/queryTypes";
 import { toast } from "sonner";
 import { formatCents } from "@/lib/subscriptions";
 import { maskSecret } from "@/lib/found-values";
+import { keepWhileSorting, valueQuery } from "../_components/dashboard_queries";
 import DeepAuditBanner from "./_components/deep-audit-banner";
 import { usePaywall } from "../_components/upgrade_paywall";
 import { PageShell, PageHeader, Panel, Pill, EmptyState, type PillTone } from "@/components/app/surface";
@@ -151,17 +152,9 @@ export default function ValueRecoveryPage() {
     data,
     isLoading: loading,
     error,
-  } = useQuery<ValueRecoveryQueryResult, Error>({
-    queryKey: ["value-recovery", tab, sort, view],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (tab !== "all") params.set("type", tab);
-      if (sort) params.set("sort", sort);
-      params.set("view", view);
-      const res = await fetch(`/api/dashboard/value-recovery?${params.toString()}`);
-      if (!res.ok) throw new Error("Failed to load value recovery data.");
-      return res.json();
-    },
+  } = useQuery({
+    ...valueQuery(tab, sort, view),
+    placeholderData: keepWhileSorting(["value-recovery", tab, sort, view], 2),
   });
 
   const queryClient = useQueryClient();

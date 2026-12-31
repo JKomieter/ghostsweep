@@ -12,6 +12,7 @@ import { PageHeader, Panel, Pill } from "@/components/app/surface";
 import ConnectInboxButtons from "./connect_inbox_buttons";
 import { useSignupCheck } from "./use_signup_check";
 import SweepDialog from "./sweep_dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PROGRESS_QUERY_KEY } from "./next_step_plan";
 import { WHATS_NEW_QUERY_KEY } from "./whats_new";
 import ScanFeedbackPrompt from "./scan_feedback_prompt";
@@ -215,6 +216,7 @@ export default function DashboardTitle() {
     const outlookAddress = microsoftData?.accounts?.[0]?.outlook_address ?? null;
     const connectedEmail = gmailAddress || outlookAddress;
     const accountsLoaded = gmailQuery.isSuccess && microsoftQuery.isSuccess;
+    const accountsFailed = gmailQuery.isError || microsoftQuery.isError;
     const sweepLoaded = latestSweep !== undefined;
     const totalAccountsCount = (gmailData?.accounts?.length || 0) + (microsoftData?.accounts?.length || 0);
     const isInProgress =
@@ -519,7 +521,9 @@ export default function DashboardTitle() {
                 actions={
                     <>
                         {/* Which inbox is connected */}
-                        {connectedEmail ? (
+                        {!accountsLoaded && !connectedEmail && !accountsFailed ? (
+                            <Skeleton className="h-9 w-48" />
+                        ) : connectedEmail ? (
                             <span className="inline-flex h-9 min-w-0 max-w-full items-center gap-2 rounded-md border border-border bg-card px-3 text-sm text-foreground/70">
                                 <EmailIcon type={gmailAddress ? "gmail" : "outlook"} />
                                 <span className="max-w-40 truncate sm:max-w-60">{connectedEmail}</span>
@@ -544,7 +548,7 @@ export default function DashboardTitle() {
                                     <Loader2 className="h-4 w-4 animate-spin" />
                                     {getButtonText()}
                                 </>
-                            ) : !connectedEmail ? (
+                            ) : accountsLoaded && !connectedEmail ? (
                                 "Connect inbox"
                             ) : (
                                 getButtonText()

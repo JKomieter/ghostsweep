@@ -21,6 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import Input from "@/components/ui/input";
+import { keepWhileSorting, newslettersQuery } from "../_components/dashboard_queries";
 import ServiceLogo from "@/components/service-logo";
 import { toast } from "sonner";
 import {
@@ -197,17 +198,9 @@ export default function NewslettersPage() {
     isLoading: loading,
     isFetching,
     error,
-  } = useQuery<NewslettersQueryResult, Error>({
-    queryKey: ["newsletters", tab, frequencyFilter, sort],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (tab !== "active") params.set("status", tab);
-      if (frequencyFilter !== "all") params.set("frequency", frequencyFilter);
-      if (sort) params.set("sort", sort);
-      const res = await fetch(`/api/dashboard/newsletters?${params.toString()}`);
-      if (!res.ok) throw new Error("Failed to load newsletters data.");
-      return res.json();
-    },
+  } = useQuery({
+    ...newslettersQuery<NewslettersQueryResult>(tab, frequencyFilter, sort),
+    placeholderData: keepWhileSorting(["newsletters", tab, frequencyFilter, sort], 3),
   });
 
   // The API returns every row for the tab, so frequency, search and paging happen here
@@ -897,7 +890,7 @@ export default function NewslettersPage() {
 
       {/* Bulk actions: floats at the bottom while anything is selected */}
       {tab === "active" && selected.length > 0 && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
+        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4 xl:left-60">
           <div
             role="toolbar"
             aria-label="Selected newsletters"
