@@ -31,7 +31,7 @@ export const softwareApplicationSchema = {
         "Find old and forgotten accounts linked to your Gmail or Outlook, check them for breaches, and delete what you don't need.",
     applicationCategory: "SecurityApplication",
     operatingSystem: "Web",
-    image: "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png",
+    image: "https://www.ghostsweep.com/share-image.png",
     publisher: { "@type": "Organization", name: "GhostSweep", url: SITE },
     offers: [
         offer(FREE_PLAN.name, PRICES_USD.free),

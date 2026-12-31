@@ -8,7 +8,7 @@ export const revalidate = 3600;
 const title = "Find Old Accounts Linked to Your Email | GhostSweep";
 const description =
     "Find old and forgotten accounts linked to your Gmail or Outlook, check them for breaches, and delete what you don't need. Start with a free scan.";
-const image = "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png";
+const image = "https://www.ghostsweep.com/share-image.png";
 
 // openGraph and twitter replace the root layout's objects (they aren't merged), so they're complete here.
 export const metadata: Metadata = {

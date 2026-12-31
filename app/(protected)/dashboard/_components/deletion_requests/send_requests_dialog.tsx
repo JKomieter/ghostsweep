@@ -91,11 +91,11 @@ function AccountHeader({ a }: { a: PreviewAccount }) {
     return (
         <div className="flex min-w-0 items-center gap-2">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded bg-foreground/5">
-                <ServiceLogo src={a.logo_url} domain={a.domain ?? ""} name={a.service_name} fallbackClassName="text-[10px] font-bold text-foreground/55" />
+                <ServiceLogo src={a.logo_url} domain={a.domain ?? ""} name={a.service_name} fallbackClassName="text-[10px] font-bold text-foreground/60" />
             </span>
             <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-foreground">{a.service_name}</p>
-                {a.account_email && <p className="truncate text-xs text-foreground/55">{a.account_email}</p>}
+                {a.account_email && <p className="truncate text-xs text-foreground/60">{a.account_email}</p>}
             </div>
         </div>
     );
@@ -302,7 +302,7 @@ export default function SendRequestsDialog({
                     <DialogDescription>
                         GhostSweep sends each request from the inbox the account was found in, and tracks the reply. The company does the deletion.
                     </DialogDescription>
-                    <ol className="flex gap-2 pt-1 text-[11px] text-foreground/50" aria-label="Steps">
+                    <ol className="flex gap-2 pt-1 text-xs text-foreground/60" aria-label="Steps">
                         {(["check", "preview", "confirm"] as Step[]).map((s, i) => (
                             <li key={s} className={cn(step === s && "font-medium text-foreground")}>
                                 {i + 1}. {s === "check" ? "Safety check" : s === "preview" ? "Preview" : "Send"}
@@ -410,7 +410,7 @@ export default function SendRequestsDialog({
                                                 </ul>
                                             )}
                                             {a.eligible && a.warnings.length === 0 && (
-                                                <p className="flex items-center gap-1.5 text-xs text-foreground/55">
+                                                <p className="flex items-center gap-1.5 text-xs text-foreground/60">
                                                     <CheckCircle2 className="h-3.5 w-3.5" /> Nothing to watch out for that we know of.
                                                 </p>
                                             )}
@@ -421,7 +421,7 @@ export default function SendRequestsDialog({
                         </ul>
 
                         <div className="flex items-center justify-between gap-3">
-                            <p className="text-xs text-foreground/55">
+                            <p className="text-xs text-foreground/60">
                                 {chosen.length === 0 ? "Nothing selected." : `${plural(chosen.length, "request")} selected.`}
                             </p>
                             <Button onClick={() => setStep("preview")} disabled={chosen.length === 0 || overLimit}>
@@ -461,13 +461,13 @@ export default function SendRequestsDialog({
                                 <section key={a.user_service_id} className="space-y-2 rounded-lg border border-foreground/10 p-3">
                                     <AccountHeader a={a} />
                                     <dl className="grid grid-cols-[3.5rem_1fr] gap-x-2 gap-y-1 text-xs">
-                                        <dt className="text-foreground/55">From</dt>
+                                        <dt className="text-foreground/60">From</dt>
                                         <dd className="truncate font-mono text-foreground/80">{a.draft.from}</dd>
-                                        <dt className="text-foreground/55">To</dt>
+                                        <dt className="text-foreground/60">To</dt>
                                         <dd className="truncate font-mono text-foreground/80">{a.draft.to}</dd>
                                     </dl>
                                     <div className="space-y-1">
-                                        <label htmlFor={`subject-${a.user_service_id}`} className="text-xs text-foreground/55">Subject</label>
+                                        <label htmlFor={`subject-${a.user_service_id}`} className="text-xs text-foreground/60">Subject</label>
                                         <Input
                                             id={`subject-${a.user_service_id}`}
                                             value={d.subject}
@@ -476,7 +476,7 @@ export default function SendRequestsDialog({
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label htmlFor={`body-${a.user_service_id}`} className="text-xs text-foreground/55">Message</label>
+                                        <label htmlFor={`body-${a.user_service_id}`} className="text-xs text-foreground/60">Message</label>
                                         <Textarea
                                             id={`body-${a.user_service_id}`}
                                             value={d.body}
@@ -501,7 +501,7 @@ export default function SendRequestsDialog({
                             {chosen.map((a) => (
                                 <li key={a.user_service_id} className="flex justify-between gap-3">
                                     <span className="truncate text-foreground">{a.service_name}</span>
-                                    <span className="truncate font-mono text-xs text-foreground/55">{a.draft?.to}</span>
+                                    <span className="truncate font-mono text-xs text-foreground/60">{a.draft?.to}</span>
                                 </li>
                             ))}
                         </ul>

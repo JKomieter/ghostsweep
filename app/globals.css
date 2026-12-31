@@ -9,9 +9,10 @@
  * Quiet, evidence-led: warm paper + ink neutrals, one restrained accent (pine),
  * and status colours (red / amber) reserved for meaning, never decoration.
  *
- * The emerald / green / teal scales are remapped to "pine" and cyan / purple /
- * violet / indigo / blue to "ink blue", so legacy utility classes across the app
- * inherit the new palette while keeping their light→dark ordering.
+ * The emerald / green / teal scales are remapped to "pine", cyan / sky / purple /
+ * violet / indigo / blue to neutral ink, and yellow / orange to amber, so legacy
+ * utility classes across the app inherit the palette while keeping their
+ * light→dark ordering.
  */
 @theme {
   /* Pine — brand + "safe / done" */
@@ -51,18 +52,30 @@
   --color-teal-900: var(--color-emerald-900);
   --color-teal-950: var(--color-emerald-950);
 
-  /* Ink blue — informational / secondary */
-  --color-cyan-50: oklch(0.97 0.008 250);
-  --color-cyan-100: oklch(0.935 0.017 250);
-  --color-cyan-200: oklch(0.87 0.03 250);
-  --color-cyan-300: oklch(0.78 0.045 250);
-  --color-cyan-400: oklch(0.68 0.058 250);
-  --color-cyan-500: oklch(0.56 0.068 250);
-  --color-cyan-600: oklch(0.48 0.068 250);
-  --color-cyan-700: oklch(0.41 0.062 250);
-  --color-cyan-800: oklch(0.34 0.052 250);
-  --color-cyan-900: oklch(0.28 0.042 250);
-  --color-cyan-950: oklch(0.21 0.032 250);
+  /* Ink — informational / secondary: a warm neutral, so information never competes with a warning */
+  --color-cyan-50: oklch(0.975 0.006 95);
+  --color-cyan-100: oklch(0.94 0.006 95);
+  --color-cyan-200: oklch(0.88 0.006 95);
+  --color-cyan-300: oklch(0.78 0.006 95);
+  --color-cyan-400: oklch(0.68 0.006 95);
+  --color-cyan-500: oklch(0.56 0.006 95);
+  --color-cyan-600: oklch(0.48 0.006 95);
+  --color-cyan-700: oklch(0.41 0.006 95);
+  --color-cyan-800: oklch(0.34 0.006 95);
+  --color-cyan-900: oklch(0.28 0.006 95);
+  --color-cyan-950: oklch(0.21 0.006 95);
+
+  --color-sky-50: var(--color-cyan-50);
+  --color-sky-100: var(--color-cyan-100);
+  --color-sky-200: var(--color-cyan-200);
+  --color-sky-300: var(--color-cyan-300);
+  --color-sky-400: var(--color-cyan-400);
+  --color-sky-500: var(--color-cyan-500);
+  --color-sky-600: var(--color-cyan-600);
+  --color-sky-700: var(--color-cyan-700);
+  --color-sky-800: var(--color-cyan-800);
+  --color-sky-900: var(--color-cyan-900);
+  --color-sky-950: var(--color-cyan-950);
 
   --color-purple-50: var(--color-cyan-50);
   --color-purple-100: var(--color-cyan-100);
@@ -97,11 +110,55 @@
   --color-blue-900: var(--color-cyan-900);
   --color-blue-950: var(--color-cyan-950);
 
-  /* Muted status colours: still clearly red / amber, less alarm-siren */
-  --color-red-500: oklch(0.58 0.17 27);
-  --color-red-600: oklch(0.51 0.16 27);
-  --color-amber-500: oklch(0.74 0.13 75);
-  --color-orange-500: oklch(0.68 0.14 55);
+  /* Breach red (600 = --destructive): breaches, errors and permanent deletion, nothing else */
+  --color-red-50: #fdf4f3;
+  --color-red-100: #fbeeec;
+  --color-red-200: #f3cfca;
+  --color-red-300: #f0a093;
+  --color-red-400: #e5644f;
+  --color-red-500: #c9382b;
+  --color-red-600: #b42318;
+  --color-red-700: #9a1d13;
+  --color-red-800: #7d1a12;
+  --color-red-900: #5f1510;
+  --color-red-950: #3a0c09;
+
+  /* Amber: check this. Yellow and orange are the same amber */
+  --color-amber-50: #fdf9ef;
+  --color-amber-100: #faf2e0;
+  --color-amber-200: #f0d9a8;
+  --color-amber-300: #e6c07a;
+  --color-amber-400: #d9a54a;
+  --color-amber-500: #b7791f;
+  --color-amber-600: #8a5a12;
+  --color-amber-700: #774d0f;
+  --color-amber-800: #65420f;
+  --color-amber-900: #4c320d;
+  --color-amber-950: #2e1e08;
+
+  --color-yellow-50: var(--color-amber-50);
+  --color-yellow-100: var(--color-amber-100);
+  --color-yellow-200: var(--color-amber-200);
+  --color-yellow-300: var(--color-amber-300);
+  --color-yellow-400: var(--color-amber-400);
+  --color-yellow-500: var(--color-amber-500);
+  --color-yellow-600: var(--color-amber-600);
+  --color-yellow-700: var(--color-amber-700);
+  --color-yellow-800: var(--color-amber-800);
+  --color-yellow-900: var(--color-amber-900);
+  --color-yellow-950: var(--color-amber-950);
+
+  --color-orange-50: var(--color-amber-50);
+  --color-orange-100: var(--color-amber-100);
+  --color-orange-200: var(--color-amber-200);
+  --color-orange-300: var(--color-amber-300);
+  --color-orange-400: var(--color-amber-400);
+  --color-orange-500: var(--color-amber-500);
+  --color-orange-600: var(--color-amber-600);
+  --color-orange-700: var(--color-amber-700);
+  --color-orange-800: var(--color-amber-800);
+  --color-orange-900: var(--color-amber-900);
+  --color-orange-950: var(--color-amber-950);
 }
 
 @theme inline {

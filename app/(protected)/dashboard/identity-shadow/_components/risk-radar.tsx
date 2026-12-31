@@ -15,7 +15,7 @@ export default function RiskRadar({
   return (
     <div className="flex h-full flex-col justify-between gap-6">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">
+        <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">
           Shadow Footprint
         </span>
         {isScanning && (
@@ -28,7 +28,7 @@ export default function RiskRadar({
         <span className="block text-3xl font-semibold tracking-tight tabular-nums text-foreground">
           {totalCount}
         </span>
-        <span className="flex flex-wrap items-center gap-2 text-xs text-foreground/50">
+        <span className="flex flex-wrap items-center gap-2 text-xs text-foreground/60">
           {totalCount === 1 ? "Profile found" : "Profiles found"}
           {criticalCount > 0 && (
             <Pill tone="danger" className="tabular-nums">

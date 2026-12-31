@@ -97,7 +97,7 @@ export default function LockedAccountsTeaser({
                 )}
 
                 {locked.topCategories.length > 0 && (
-                    <p className="mt-5 text-xs text-foreground/55">
+                    <p className="mt-5 text-xs text-foreground/60">
                         Mostly{" "}
                         {locked.topCategories.map((c, i) => (
                             <span key={c.category}>
@@ -114,7 +114,7 @@ export default function LockedAccountsTeaser({
                 >
                     Unlock all {Math.max(totalCount, locked.count).toLocaleString()} accounts
                 </UpgradeTrigger>
-                <p className="mt-3 text-xs text-foreground/45">Buster is a one-time {PAID_PLANS.buster.price}. Pro is {PAID_PLANS.pro.price}/mo. Your data is never sold or shared.</p>
+                <p className="mt-3 text-xs text-foreground/60">Buster is a one-time {PAID_PLANS.buster.price}. Pro is {PAID_PLANS.pro.price}/mo. Your data is never sold or shared.</p>
             </div>
         </section>
     );

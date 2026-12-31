@@ -153,7 +153,7 @@ export default function Header() {
                     <div className="flex min-w-0 flex-row items-center gap-3">
                         <SlidingSidebar />
                         <Link href="/dashboard" className="flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                            <Logo className="h-6 w-auto" />
+                            <Logo className="h-6 w-auto text-primary" />
                             <span className="hidden text-[17px] font-semibold tracking-tight text-foreground md:block">GhostSweep</span>
                         </Link>
                         {/* Plan Badge */}
@@ -189,7 +189,7 @@ export default function Header() {
                         >
                             <Search className="h-3.5 w-3.5" />
                             <span className="hidden lg:inline">Quick Find</span>
-                            <kbd className="ml-auto hidden font-sans text-xs text-foreground/45 lg:inline">{isMac ? "⌘K" : "Ctrl K"}</kbd>
+                            <kbd className="ml-auto hidden font-sans text-xs text-foreground/60 lg:inline">{isMac ? "⌘K" : "Ctrl K"}</kbd>
                         </Button>
                         <div className="flex items-center gap-1 sm:gap-2">
                             {status === 'success' && !isPaidUser && (
@@ -232,7 +232,7 @@ export default function Header() {
                             </DropdownMenu>
                             
                             <Link href="/dashboard/settings" aria-label="Settings">
-                                <Button variant="ghost" size="icon" className="hidden text-foreground/55 hover:text-foreground sm:inline-flex">
+                                <Button variant="ghost" size="icon" className="hidden text-foreground/60 hover:text-foreground sm:inline-flex">
                                     <Settings className="h-4 w-4" />
                                 </Button>
                             </Link>
@@ -243,14 +243,14 @@ export default function Header() {
                                         <div className="flex h-7 w-7 items-center justify-center rounded-full border border-border bg-muted">
                                             <span className="text-[10px] font-semibold tracking-wide text-foreground/75">{userInitials}</span>
                                         </div>
-                                        <ChevronDown className="h-3 w-3 text-foreground/45" />
+                                        <ChevronDown className="h-3 w-3 text-foreground/60" />
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="w-56">
                                     <DropdownMenuLabel className="font-normal">
                                         <div className="flex flex-col space-y-0.5 py-0.5">
                                             <p className="truncate text-sm font-medium">{userEmail || 'User'}</p>
-                                            <p className="text-xs text-foreground/55">{plan} plan</p>
+                                            <p className="text-xs text-foreground/60">{plan} plan</p>
                                         </div>
                                     </DropdownMenuLabel>
                                     <DropdownMenuSeparator />
@@ -302,7 +302,7 @@ export default function Header() {
                                         </DropdownMenuItem>
                                     )}
                                     <DropdownMenuSeparator />
-                                    <DropdownMenuItem onClick={() => handleLogout()} className="text-red-600 dark:text-red-400 focus:text-red-600 dark:focus:text-red-400">
+                                    <DropdownMenuItem onClick={() => handleLogout()}>
                                         <LogOut className="mr-2 h-4 w-4" />
                                         Log out
                                     </DropdownMenuItem>
@@ -325,7 +325,7 @@ export default function Header() {
                                 <span className="truncate font-medium text-foreground">
                                     {latestSweep.phaseLabel ?? "Scanning your inbox…"}
                                 </span>
-                                <span className="truncate text-xs tabular-nums text-foreground/50 sm:text-sm">
+                                <span className="truncate text-xs tabular-nums text-foreground/60 sm:text-sm">
                                     {[
                                         typeof latestSweep.messagesProcessed === "number" ? `${latestSweep.messagesProcessed.toLocaleString()} messages` : null,
                                         elapsedMinutes > 0 ? `${elapsedMinutes} min elapsed` : null,

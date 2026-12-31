@@ -73,14 +73,14 @@ export function BreachDetailsSheet({
             <SheetContent className="w-full overflow-y-auto border-l border-border bg-background px-0 text-sm sm:max-w-xl">
                 <SheetHeader className="space-y-2 border-b border-border px-6 pb-6 pt-8">
                     <SheetTitle className="flex flex-col gap-2">
-                        <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">
+                        <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">
                             Breach details
                         </span>
                         <span className="text-2xl font-semibold tracking-tight text-foreground">
                             {service?.name || breach?.raw?.title || "Service breach"}
                         </span>
                     </SheetTitle>
-                    <SheetDescription className="text-sm text-foreground/55">
+                    <SheetDescription className="text-sm text-foreground/60">
                         What was exposed and when, based on the public breach record.
                     </SheetDescription>
                 </SheetHeader>
@@ -119,7 +119,7 @@ export function BreachDetailsSheet({
 
                 {/* Empty state */}
                 {!isLoading && !error && (!breach || !service) && (
-                    <p className="px-6 py-6 text-sm text-foreground/55">
+                    <p className="px-6 py-6 text-sm text-foreground/60">
                         No breach details found for this record.
                     </p>
                 )}
@@ -132,14 +132,14 @@ export function BreachDetailsSheet({
                             <div className="flex items-baseline justify-between gap-3 border-b border-border px-5 py-3.5">
                                 <span className="truncate font-medium text-foreground">{serviceName}</span>
                                 {service.domain && (
-                                    <span className="shrink-0 text-sm text-foreground/50">{service.domain}</span>
+                                    <span className="shrink-0 text-sm text-foreground/60">{service.domain}</span>
                                 )}
                             </div>
                             {facts.length > 0 && (
                                 <dl className="divide-y divide-border">
                                     {facts.map((f) => (
                                         <div key={f.label} className="flex items-center justify-between gap-6 px-5 py-3">
-                                            <dt className="text-sm text-foreground/55">{f.label}</dt>
+                                            <dt className="text-sm text-foreground/60">{f.label}</dt>
                                             <dd className="min-w-0 truncate text-right text-sm font-medium text-foreground">{f.value}</dd>
                                         </div>
                                     ))}
@@ -149,7 +149,7 @@ export function BreachDetailsSheet({
 
                         {/* Data exposed */}
                         <div className="space-y-3">
-                            <h3 className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Data exposed</h3>
+                            <h3 className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Data exposed</h3>
                             {breach.data_classes && breach.data_classes.length > 0 ? (
                                 <div className="flex flex-wrap gap-1.5">
                                     {breach.data_classes.map((dc) => (
@@ -157,7 +157,7 @@ export function BreachDetailsSheet({
                                     ))}
                                 </div>
                             ) : (
-                                <p className="text-sm text-foreground/55">
+                                <p className="text-sm text-foreground/60">
                                     The breach record did not specify exact data types.
                                 </p>
                             )}
@@ -165,7 +165,7 @@ export function BreachDetailsSheet({
 
                         {/* Description */}
                         <div className="space-y-3">
-                            <h3 className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">What happened</h3>
+                            <h3 className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">What happened</h3>
                             <div className="max-h-56 overflow-auto rounded-lg border border-border bg-card p-4">
                                 <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/65">
                                     {breach.description
@@ -177,7 +177,7 @@ export function BreachDetailsSheet({
 
                         {/* What to do */}
                         <div className="space-y-3">
-                            <h3 className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">What to do</h3>
+                            <h3 className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">What to do</h3>
                             <ol className="space-y-3">
                                 {[
                                     `Change your password on ${service?.name || breach.domain || "this service"}${data?.userBreach?.email ? ` (the account for ${data.userBreach.email})` : ""}.`,

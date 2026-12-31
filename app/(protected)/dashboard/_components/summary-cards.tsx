@@ -20,14 +20,14 @@ function StatCell({ label, value, sub, href, tone = "default" }: { label: string
             className="group flex h-full flex-col justify-between gap-6 bg-card p-5 transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:p-6"
         >
             <span className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">{label}</span>
+                <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">{label}</span>
                 <ChevronRight className="h-4 w-4 text-foreground/25 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground/50" aria-hidden />
             </span>
             <span className="space-y-1">
                 <span className={`block text-3xl font-semibold tracking-tight tabular-nums ${tone === "success" ? "text-primary" : "text-foreground"}`}>
                     {value}
                 </span>
-                {sub && <span className="block text-xs text-foreground/50">{sub}</span>}
+                {sub && <span className="block text-xs text-foreground/60">{sub}</span>}
             </span>
         </Link>
     );
@@ -62,7 +62,7 @@ export default function SummaryCards() {
     const newsletters = data?.newsletters ?? 0;
     const accounts = data?.accounts ?? 0;
     const show = (v: React.ReactNode) =>
-        isLoading ? <Skeleton className="inline-block h-8 w-24 align-middle" /> : failed ? <span className="text-base font-medium text-foreground/55">Couldn&apos;t load</span> : v;
+        isLoading ? <Skeleton className="inline-block h-8 w-24 align-middle" /> : failed ? <span className="text-base font-medium text-foreground/60">Couldn&apos;t load</span> : v;
     const recent = data?.recent ?? [];
 
     return (
@@ -82,7 +82,7 @@ export default function SummaryCards() {
                 />
                 <StatCell
                     label="Subscriptions"
-                    value={show(<>{formatCents(subsMonthlyCents)}<span className="text-base font-medium text-foreground/45">/mo</span></>)}
+                    value={show(<>{formatCents(subsMonthlyCents)}<span className="text-base font-medium text-foreground/60">/mo</span></>)}
                     sub={!isLoading && !failed ? `${subsCount.toLocaleString()} active` : undefined}
                     href="/dashboard/subscriptions"
                 />
@@ -92,7 +92,7 @@ export default function SummaryCards() {
 
             {/* Recent finds */}
             <div className="border-t border-border px-5 py-5 sm:px-6">
-                <p className="mb-3 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Recent finds</p>
+                <p className="mb-3 text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Recent finds</p>
                 {isLoading ? (
                     <div className="space-y-2.5">
                         <Skeleton className="h-3.5 w-full max-w-md" />
@@ -100,7 +100,7 @@ export default function SummaryCards() {
                         <Skeleton className="h-3.5 w-3/5 max-w-xs" />
                     </div>
                 ) : recent.length === 0 ? (
-                    <p className="text-sm text-foreground/50">No recent finds</p>
+                    <p className="text-sm text-foreground/60">No recent finds</p>
                 ) : (
                     <ul className="divide-y divide-border">
                         {recent.map((item: RecentFind) => (
@@ -109,7 +109,7 @@ export default function SummaryCards() {
                                     {item.service_name ? <span className="font-medium text-foreground">{item.service_name} </span> : null}
                                     <span className="capitalize">{item.type.replace("_", " ")}</span>
                                     {item.email_date && (
-                                        <span className="text-foreground/45">
+                                        <span className="text-foreground/60">
                                             {" · received "}
                                             {new Date(item.email_date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
                                         </span>

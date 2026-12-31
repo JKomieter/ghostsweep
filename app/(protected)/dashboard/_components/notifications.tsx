@@ -80,7 +80,7 @@ export default function NotificationDropdown() {
                     )}
 
                     {unreadCount > 0 && (
-                        <span className="absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-[3px] text-[10px] font-semibold text-white">
+                        <span className="absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-[3px] text-[10px] font-semibold text-primary-foreground">
                             {unreadCount > 9 ? "9+" : unreadCount}
                         </span>
                     )}
@@ -155,7 +155,7 @@ export default function NotificationDropdown() {
                             </div>
 
                             {n.message && (
-                                <p className="line-clamp-2 text-[11px] text-muted-foreground">
+                                <p className="line-clamp-2 text-xs text-muted-foreground">
                                     {n.message}
                                 </p>
                             )}

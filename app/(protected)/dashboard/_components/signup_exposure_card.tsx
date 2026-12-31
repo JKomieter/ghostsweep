@@ -117,7 +117,7 @@ export default function SignupExposureCard() {
                                 {b.exposed.length > 0 ? b.exposed.slice(0, 4).join(", ") : "Exposed data not listed"}
                                 {b.exposed.length > 4 && ` and ${b.exposed.length - 4} more`}
                             </span>
-                            {b.date && <span className="shrink-0 text-sm tabular-nums text-foreground/50">{formatDate(b.date)}</span>}
+                            {b.date && <span className="shrink-0 text-sm tabular-nums text-foreground/60">{formatDate(b.date)}</span>}
                         </li>
                     ))}
                 </ul>
@@ -155,7 +155,7 @@ export default function SignupExposureCard() {
                 </CardLink>
             )}
 
-            <p className="border-t border-border px-6 py-3 text-xs text-foreground/50 sm:px-8">
+            <p className="border-t border-border px-6 py-3 text-xs text-foreground/60 sm:px-8">
                 Breach data from{" "}
                 <a href="https://haveibeenpwned.com" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">
                     Have I Been Pwned
@@ -173,7 +173,7 @@ function CardLink({ href, children }: { href: string; children: React.ReactNode 
             className="group flex items-center justify-between gap-4 border-t border-border px-6 py-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/30 sm:px-8"
         >
             <span className="min-w-0">{children}</span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-foreground/40 transition-transform group-hover:translate-x-0.5" />
+            <ChevronRight className="h-4 w-4 shrink-0 text-foreground/60 transition-transform group-hover:translate-x-0.5" />
         </Link>
     );
 }

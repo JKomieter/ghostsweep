@@ -31,7 +31,7 @@ export function PageHeader({
     return (
         <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0 space-y-2">
-                {eyebrow && <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">{eyebrow}</p>}
+                {eyebrow && <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">{eyebrow}</p>}
                 <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{title}</h1>
                 {description && <p className="max-w-2xl text-base text-foreground/60">{description}</p>}
             </div>
@@ -72,7 +72,7 @@ export function Panel({
                 <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
                     <div className="min-w-0 space-y-0.5">
                         {title && <h2 className="text-[15px] font-semibold text-foreground">{title}</h2>}
-                        {description && <p className="text-sm text-foreground/55">{description}</p>}
+                        {description && <p className="text-sm text-foreground/60">{description}</p>}
                     </div>
                     {action && <div className="shrink-0">{action}</div>}
                 </header>
@@ -107,8 +107,8 @@ export function DetailList({ items }: { items: { label: ReactNode; value: ReactN
         <dl className="divide-y divide-border">
             {items.map((item, i) => (
                 <div key={i} className="flex items-center justify-between gap-6 px-5 py-3.5 sm:px-6">
-                    <dt className="flex items-center gap-2.5 text-sm text-foreground/55">
-                        {item.icon && <span className="text-foreground/40">{item.icon}</span>}
+                    <dt className="flex items-center gap-2.5 text-sm text-foreground/60">
+                        {item.icon && <span className="text-foreground/60">{item.icon}</span>}
                         {item.label}
                     </dt>
                     <dd className="min-w-0 truncate text-right text-sm font-medium text-foreground">{item.value}</dd>
@@ -122,9 +122,9 @@ export function DetailList({ items }: { items: { label: ReactNode; value: ReactN
 export function EmptyState({ icon, title, body, action }: { icon?: ReactNode; title: ReactNode; body?: ReactNode; action?: ReactNode }) {
     return (
         <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-            {icon && <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-foreground/[0.04] text-foreground/40">{icon}</div>}
+            {icon && <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-foreground/[0.04] text-foreground/60">{icon}</div>}
             <p className="text-base font-medium text-foreground">{title}</p>
-            {body && <p className="mt-1 max-w-sm text-sm text-foreground/55">{body}</p>}
+            {body && <p className="mt-1 max-w-sm text-sm text-foreground/60">{body}</p>}
             {action && <div className="mt-5">{action}</div>}
         </div>
     );
@@ -132,5 +132,5 @@ export function EmptyState({ icon, title, body, action }: { icon?: ReactNode; ti
 
 /** Uppercase section label above a group of panels. */
 export function SectionLabel({ children }: { children: ReactNode }) {
-    return <h2 className="px-1 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">{children}</h2>;
+    return <h2 className="px-1 text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">{children}</h2>;
 }

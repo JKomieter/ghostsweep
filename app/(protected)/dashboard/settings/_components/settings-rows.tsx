@@ -43,13 +43,13 @@ export function SettingsRow({
         >
             <div className="flex min-w-0 items-start gap-3">
                 {icon && (
-                    <span className={cx("mt-0.5 shrink-0", tone === "danger" ? "text-red-600 dark:text-red-400" : "text-foreground/40")}>
+                    <span className={cx("mt-0.5 shrink-0", tone === "danger" ? "text-red-600 dark:text-red-400" : "text-foreground/60")}>
                         {icon}
                     </span>
                 )}
                 <div className="min-w-0">
                     <p className={cx("text-sm font-medium", tone === "danger" ? "text-red-700 dark:text-red-400" : "text-foreground")}>{title}</p>
-                    {description && <div className="mt-0.5 text-sm text-foreground/55">{description}</div>}
+                    {description && <div className="mt-0.5 text-sm text-foreground/60">{description}</div>}
                 </div>
             </div>
             {trailing && <div className="flex shrink-0 items-center gap-2 sm:justify-end">{trailing}</div>}

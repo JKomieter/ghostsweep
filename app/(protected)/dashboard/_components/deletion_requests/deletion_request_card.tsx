@@ -164,8 +164,8 @@ export default function DeletionRequestCard({
                                     step.future ? "border-foreground/25 bg-background" : "border-primary bg-primary"
                                 )}
                             />
-                            <p className={cn("text-sm", step.future ? "text-foreground/55" : "text-foreground")}>{step.label}</p>
-                            <p className="text-xs text-foreground/50">
+                            <p className={cn("text-sm", step.future ? "text-foreground/60" : "text-foreground")}>{step.label}</p>
+                            <p className="text-xs text-foreground/60">
                                 {[step.detail, step.at && !step.future ? formatDate(step.at) : null].filter(Boolean).join(" · ")}
                                 {step.link && (
                                     <>

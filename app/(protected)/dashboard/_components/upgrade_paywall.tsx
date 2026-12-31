@@ -169,7 +169,7 @@ function UpgradePaywall({ reason, onClose }: { reason: PaywallReason | null; onC
 
                 {stats.length > 0 && (
                     <div className="rounded-lg border border-foreground/10 bg-foreground/[0.03] p-4">
-                        <p className="mb-3 text-xs font-medium text-foreground/50">
+                        <p className="mb-3 text-xs font-medium text-foreground/60">
                             Your scan found
                         </p>
                         <div className="grid grid-cols-3 gap-3">
@@ -179,7 +179,7 @@ function UpgradePaywall({ reason, onClose }: { reason: PaywallReason | null; onC
                                         <Icon className="h-4 w-4 shrink-0" />
                                         {typeof value === "number" ? value.toLocaleString() : value}
                                     </div>
-                                    <div className="text-xs text-foreground/55">{label}</div>
+                                    <div className="text-xs text-foreground/60">{label}</div>
                                 </div>
                             ))}
                         </div>
@@ -227,10 +227,10 @@ function UpgradePaywall({ reason, onClose }: { reason: PaywallReason | null; onC
                 </button>
                 )}
                 {!ownsBuster && (
-                    <p className="-mt-2 text-center text-[11px] text-foreground/45">{BUSTER_REFUND_NOTE}</p>
+                    <p className="-mt-2 text-center text-xs text-foreground/60">{BUSTER_REFUND_NOTE}</p>
                 )}
 
-                <p className="text-center text-xs text-foreground/50">
+                <p className="text-center text-xs text-foreground/60">
                     {CHECKOUT_REASSURANCE}
                     <br />
                     {PERSONAL_USE_NOTE}
@@ -276,9 +276,9 @@ function PlanCard({
             <div className="text-sm font-semibold text-foreground">{plan.name}</div>
             <div className="mt-1 flex items-baseline gap-1">
                 <span className="text-3xl font-semibold tracking-tight text-foreground">{perMonth ? perMonth.replace("/mo", "") : plan.price}</span>
-                <span className="text-sm text-foreground/55">{perMonth ? "/mo" : plan.period}</span>
+                <span className="text-sm text-foreground/60">{perMonth ? "/mo" : plan.period}</span>
             </div>
-            <p className="mt-0.5 text-xs text-foreground/55">
+            <p className="mt-0.5 text-xs text-foreground/60">
                 {perMonth ? `${plan.price} billed yearly. Cancel anytime.` : plan.note}
             </p>
             <ul className="mt-4 mb-5 flex-1 space-y-2">

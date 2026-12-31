@@ -76,7 +76,7 @@ export default function ChangePassword() {
                     id="confirm-new-password"
                 />
             </div>
-            <p className="text-xs leading-relaxed text-foreground/55">
+            <p className="text-xs leading-relaxed text-foreground/60">
                 At least 12 characters, with upper and lower case letters, a number and a symbol.
                 Changing your password signs you out on all other devices.
             </p>

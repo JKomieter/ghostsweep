@@ -473,20 +473,20 @@ export default function NewslettersPage() {
         <div className="grid grid-cols-1 gap-px bg-border sm:grid-cols-3">
           {stats.map((s) => (
             <div key={s.label} className="flex flex-col gap-5 bg-card p-5 sm:p-6">
-              <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">{s.label}</span>
+              <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">{s.label}</span>
               <span className="space-y-1">
                 {loading ? (
                   <Skeleton className="h-9 w-20" />
                 ) : (
                   <span className="block text-3xl font-semibold tracking-tight tabular-nums text-foreground">{s.value}</span>
                 )}
-                <span className="block text-xs text-foreground/50">{s.hint}</span>
+                <span className="block text-xs text-foreground/60">{s.hint}</span>
               </span>
             </div>
           ))}
         </div>
         <div className="border-t border-border">
-          <p className="px-5 pt-4 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50 sm:px-6">By frequency</p>
+          <p className="px-5 pt-4 text-xs font-medium uppercase tracking-[0.12em] text-foreground/60 sm:px-6">By frequency</p>
           <div className="mt-3 grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-4">
             {frequencyTiles.map((f) => {
               const isActive = frequencyFilter === f.key;
@@ -533,7 +533,7 @@ export default function NewslettersPage() {
               .
             </p>
             {(data?.importantHidden?.length ?? 0) > 0 && (
-              <p className="text-[13px] text-foreground/50">
+              <p className="text-[13px] text-foreground/60">
                 {data!.importantHidden!.slice(0, 8).map((s) => `${s.name ?? "Unknown"} (${s.reason})`).join(", ")}
                 {data!.importantHidden!.length > 8 ? `, and ${data!.importantHidden!.length - 8} more` : ""}
               </p>
@@ -556,7 +556,7 @@ export default function NewslettersPage() {
                 className="gap-2 rounded-none text-foreground/60 data-[state=active]:border-b-2 data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:text-foreground"
               >
                 {t.label}
-                <span className="tabular-nums text-foreground/45">{t.count}</span>
+                <span className="tabular-nums text-foreground/60">{t.count}</span>
               </TabsTrigger>
             ))}
           </TabsList>
@@ -565,7 +565,7 @@ export default function NewslettersPage() {
         {/* Toolbar */}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="relative w-full lg:max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/40" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/60" />
             <Input id="newsletter-search" placeholder="Search senders" className="h-10 bg-card pl-9" value={search} onChange={setSearch} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -609,11 +609,11 @@ export default function NewslettersPage() {
             )}
             <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1">
               <h2 className="truncate text-sm font-semibold text-foreground">{tab === "active" ? "Active newsletters" : "Unsubscribed"}</h2>
-              {!loading && <span className="text-sm tabular-nums text-foreground/45">{visibleRows.length}</span>}
+              {!loading && <span className="text-sm tabular-nums text-foreground/60">{visibleRows.length}</span>}
               {filtering && (
                 <button
                   type="button"
-                  className="ml-1 inline-flex items-center gap-1 text-xs text-foreground/50 hover:text-foreground"
+                  className="ml-1 inline-flex items-center gap-1 text-xs text-foreground/60 hover:text-foreground"
                   onClick={() => {
                     setFrequencyFilter("all");
                     setSearch("");
@@ -629,12 +629,12 @@ export default function NewslettersPage() {
                 </button>
               )}
             </div>
-            {isFetching && !loading && <Spinner className="h-4 w-4 text-foreground/40" />}
+            {isFetching && !loading && <Spinner className="h-4 w-4 text-foreground/60" />}
           </header>
 
           {/* How bulk unsubscribe works */}
           {tab === "active" && !loading && pageRows.length > 0 && (
-            <p className="border-b border-border bg-muted/30 px-4 py-2.5 text-[13px] text-foreground/55 sm:px-5">
+            <p className="border-b border-border bg-muted/30 px-4 py-2.5 text-[13px] text-foreground/60 sm:px-5">
               Senders with One-click unsubscribe are unsubscribed for you, right here. For the rest we open the unsubscribe page in a new tab, and you click the final
               &ldquo;Unsubscribe&rdquo; button there.
             </p>
@@ -688,7 +688,7 @@ export default function NewslettersPage() {
                     )}
 
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background">
-                      <ServiceLogo name={newsletter.name} initials={1} fallbackClassName="text-sm font-semibold text-foreground/55" />
+                      <ServiceLogo name={newsletter.name} initials={1} fallbackClassName="text-sm font-semibold text-foreground/60" />
                     </div>
 
                     <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
@@ -696,12 +696,12 @@ export default function NewslettersPage() {
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <span className="truncate text-[15px] font-medium text-foreground">{newsletter.name}</span>
                           {frequency !== "unknown" && (
-                            <Pill tone={frequency === "daily" ? "warning" : "neutral"} className="px-2 text-[11px]">
+                            <Pill tone={frequency === "daily" ? "warning" : "neutral"} className="px-2 text-xs">
                               {FREQUENCY_LABEL[frequency]}
                             </Pill>
                           )}
                         </div>
-                        <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[13px] text-foreground/50">
+                        <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[13px] text-foreground/60">
                           <span className="tabular-nums">{newsletter.email_count || 0} emails in the last 90 days</span>
                           {lastSeen && (
                             <>
@@ -803,7 +803,7 @@ export default function NewslettersPage() {
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-8 w-8 text-foreground/35 hover:bg-red-500/5 hover:text-red-600 dark:hover:text-red-400"
+                              className="h-8 w-8 text-foreground/60 hover:bg-red-500/5 hover:text-red-600 dark:hover:text-red-400"
                               onClick={() => setConfirmDeleteId(newsletter.id)}
                               title="Permanently remove this newsletter"
                               aria-label="Permanently remove this newsletter"
@@ -827,8 +827,8 @@ export default function NewslettersPage() {
           {/* Pagination */}
           {!loading && !error && visibleRows.length > 0 && (
             <footer className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 sm:px-5">
-              <p className="text-sm tabular-nums text-foreground/55">
-                {firstShown}–{lastShown} <span className="text-foreground/40">of</span> {visibleRows.length}
+              <p className="text-sm tabular-nums text-foreground/60">
+                {firstShown}–{lastShown} <span className="text-foreground/60">of</span> {visibleRows.length}
               </p>
               {pageCount > 1 && (
                 <nav className="flex items-center gap-1" aria-label="Pages">
@@ -876,7 +876,7 @@ export default function NewslettersPage() {
                 You have <span className="font-semibold text-foreground tabular-nums">{data.activeCount} newsletters</span> sending about{" "}
                 <span className="tabular-nums">{emailsPerMonth}</span> emails a month. We&apos;re showing {previewCount} of them.
               </p>
-              <p className="mt-1 text-sm text-foreground/55">Upgrade to unsubscribe in bulk and reclaim your inbox.</p>
+              <p className="mt-1 text-sm text-foreground/60">Upgrade to unsubscribe in bulk and reclaim your inbox.</p>
               <UpgradeTrigger
                 reason="generic"
                 className="mt-6 inline-flex items-center justify-center rounded-md bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
@@ -928,7 +928,7 @@ export default function NewslettersPage() {
               Nuke the Noise
               {!isPro && <span className="rounded bg-primary-foreground/20 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide">PRO</span>}
             </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-foreground/50" onClick={clearSelected} aria-label="Clear selection">
+            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-foreground/60" onClick={clearSelected} aria-label="Clear selection">
               <X className="h-4 w-4" />
             </Button>
           </div>
@@ -981,7 +981,7 @@ export default function NewslettersPage() {
                   ))}
                 </ol>
 
-                <p className="text-sm text-foreground/55">
+                <p className="text-sm text-foreground/60">
                   <span className="font-medium text-foreground/75">Alternatively,</span> reply to their email with &ldquo;UNSUBSCRIBE&rdquo; in the subject line.
                 </p>
               </div>
@@ -1012,18 +1012,18 @@ export default function NewslettersPage() {
             {/* Impact */}
             <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border">
               <div className="bg-card p-4">
-                <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Senders</p>
+                <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Senders</p>
                 <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums text-foreground">{selected.length}</p>
               </div>
               <div className="bg-card p-4">
-                <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Emails a month</p>
+                <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Emails a month</p>
                 <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums text-primary">~{selectedMonthlyEmails}</p>
               </div>
             </div>
 
             {/* What will happen */}
             <div className="space-y-2.5">
-              <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">This will</p>
+              <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">This will</p>
               <ul className="space-y-2 text-sm text-foreground/75">
                 {[
                   selectedOneClick > 0 ? `Unsubscribe from ${selectedOneClick} one-click sender${selectedOneClick === 1 ? "" : "s"} for you` : null,
@@ -1043,16 +1043,16 @@ export default function NewslettersPage() {
 
             {/* Selected senders preview */}
             <div className="space-y-2.5">
-              <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Senders</p>
+              <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Senders</p>
               <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
                 {selectedNewsletters.slice(0, 8).map((n) => (
                   <Pill key={n.id}>{n.name}</Pill>
                 ))}
-                {selectedNewsletters.length > 8 && <span className="self-center text-xs text-foreground/55">+{selectedNewsletters.length - 8} more</span>}
+                {selectedNewsletters.length > 8 && <span className="self-center text-xs text-foreground/60">+{selectedNewsletters.length - 8} more</span>}
               </div>
             </div>
 
-            <p className="text-sm text-foreground/55">Unsubscribe pages open in new tabs. Click &ldquo;Unsubscribe&rdquo; on each one.</p>
+            <p className="text-sm text-foreground/60">Unsubscribe pages open in new tabs. Click &ldquo;Unsubscribe&rdquo; on each one.</p>
           </div>
 
           <div className="flex justify-end gap-2 border-t border-border bg-muted/30 px-6 py-4">

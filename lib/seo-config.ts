@@ -7,7 +7,7 @@ export const SITE_CONFIG = {
   siteName: "GhostSweep",
   siteUrl: "https://www.ghostsweep.com",
   description: "Privacy-first account discovery and digital footprint management platform",
-  image: "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png",
+  image: "https://www.ghostsweep.com/share-image.png",
   twitterHandle: "@ghostsweep",
   author: "GhostSweep",
 };

@@ -205,7 +205,7 @@ export default function PasswordImportDialog({ open, onOpenChange }: { open: boo
                             {parsed.logins} {parsed.logins === 1 ? "login" : "logins"}
                             {withEmail > 0 && <>, {withEmail} with an email address as the username</>}.
                             {parsed.skipped > 0 && (
-                                <span className="text-foreground/55"> {parsed.skipped} skipped (apps, local addresses or no website).</span>
+                                <span className="text-foreground/60"> {parsed.skipped} skipped (apps, local addresses or no website).</span>
                             )}
                         </p>
                         <p className="text-xs text-foreground/60">
@@ -216,17 +216,17 @@ export default function PasswordImportDialog({ open, onOpenChange }: { open: boo
                             {reviewed.map((e) => (
                                 <li key={e.domain} className={cn("flex items-center gap-2 text-sm", e.choice === "not_mine" && "opacity-50")}>
                                     <span className="h-5 w-5 shrink-0 overflow-hidden rounded-full bg-foreground/10">
-                                        <ServiceLogo domain={e.domain} name={e.domain} fallbackClassName="text-[9px] text-foreground/55" />
+                                        <ServiceLogo domain={e.domain} name={e.domain} fallbackClassName="text-[9px] text-foreground/60" />
                                     </span>
                                     <span className={cn("min-w-0 truncate", e.choice === "not_mine" && "line-through")}>{e.domain}</span>
-                                    {e.email && <span className="hidden truncate text-xs text-foreground/50 sm:inline">{e.email}</span>}
+                                    {e.email && <span className="hidden truncate text-xs text-foreground/60 sm:inline">{e.email}</span>}
                                     <span className="ml-auto flex shrink-0 gap-1">
                                         <button
                                             type="button"
                                             aria-pressed={e.choice === "keep"}
                                             onClick={() => setChoice(e.domain, e.choice === "keep" ? null : "keep")}
                                             title="Keep: we won't suggest deleting it"
-                                            className={cn("rounded-full border px-2 py-0.5 text-[11px]", e.choice === "keep" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200" : "border-foreground/10 text-foreground/55")}
+                                            className={cn("rounded-full border px-2 py-0.5 text-xs", e.choice === "keep" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200" : "border-foreground/10 text-foreground/60")}
                                         >
                                             Keep
                                         </button>
@@ -235,7 +235,7 @@ export default function PasswordImportDialog({ open, onOpenChange }: { open: boo
                                             aria-pressed={e.choice === "not_mine"}
                                             onClick={() => setChoice(e.domain, e.choice === "not_mine" ? null : "not_mine")}
                                             title="Not mine: leave it out, now and in later imports"
-                                            className={cn("rounded-full border px-2 py-0.5 text-[11px]", e.choice === "not_mine" ? "border-foreground/40 bg-foreground/10 text-foreground" : "border-foreground/10 text-foreground/55")}
+                                            className={cn("rounded-full border px-2 py-0.5 text-xs", e.choice === "not_mine" ? "border-foreground/40 bg-foreground/10 text-foreground" : "border-foreground/10 text-foreground/60")}
                                         >
                                             Not mine
                                         </button>
@@ -243,7 +243,7 @@ export default function PasswordImportDialog({ open, onOpenChange }: { open: boo
                                 </li>
                             ))}
                         </ul>
-                        <p className="text-xs text-foreground/55">
+                        <p className="text-xs text-foreground/60">
                             Accounts already on your list stay as they are. Once added, each one shows how to delete it.
                         </p>
                         <div className="flex justify-between gap-2">

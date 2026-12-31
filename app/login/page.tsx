@@ -46,7 +46,7 @@ function OAuthDivider() {
     return (
         <div className="flex items-center gap-3">
             <div className="h-px flex-1 bg-foreground/5" />
-            <span className="text-[11px] text-foreground/40">or</span>
+            <span className="text-xs text-foreground/60">or</span>
             <div className="h-px flex-1 bg-foreground/5" />
         </div>
     );
@@ -73,7 +73,7 @@ function ContinueWithGoogleButton({ label, intent }: { label: string; intent: "s
         <Button
             type="button"
             variant="outline"
-            className="h-11 w-full rounded-lg border-foreground/5 bg-foreground/2 text-foreground hover:bg-foreground/3 hover:border-foreground/10"
+            className="h-11 w-full rounded-lg border-input bg-background text-foreground hover:bg-muted"
             onClick={handleGoogle}
             disabled={loading}
         >
@@ -163,7 +163,7 @@ function SignInForm({
             {/* ✅ Existing email+password form */}
             <form method="post" className="space-y-5" onSubmit={handleLogin}>
                 <div className="space-y-2">
-                    <label className="text-sm font-light text-foreground/70" htmlFor="email">
+                    <label className="text-sm font-medium text-foreground" htmlFor="email">
                         Email
                     </label>
                     <Input
@@ -174,13 +174,13 @@ function SignInForm({
                         onChange={setEmail}
                         required
                         autoComplete="email"
-                        className="h-11 rounded-lg border-foreground/5 bg-foreground/2 text-foreground placeholder:text-foreground/40 focus:border-primary focus:ring-primary/20"
+                        className="h-11 rounded-lg border-input bg-background text-foreground placeholder:text-foreground/50 focus:border-primary focus:ring-primary/20"
                     />
                 </div>
 
                 <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                        <label className="text-sm font-light text-foreground/70" htmlFor="password">
+                        <label className="text-sm font-medium text-foreground" htmlFor="password">
                             Password
                         </label>
                         <Link
@@ -200,7 +200,7 @@ function SignInForm({
                             onChange={setPassword}
                             required
                             autoComplete="current-password"
-                            className="h-11 rounded-lg border-foreground/5 bg-foreground/2 text-foreground placeholder:text-foreground/40 focus:border-primary focus:ring-primary/20 pr-10"
+                            className="h-11 rounded-lg border-input bg-background text-foreground placeholder:text-foreground/50 focus:border-primary focus:ring-primary/20 pr-10"
                         />
                         <PasswordVisibilityToggle shown={showPassword} onToggle={() => setShowPassword((prev) => !prev)} />
                     </div>
@@ -219,13 +219,13 @@ function SignInForm({
                 )}
                 <Button
                     type="submit"
-                    className="h-11 w-full rounded-lg bg-foreground text-background text-sm font-light hover:bg-foreground/90 transition-all duration-200 hover:scale-[1.02] shadow-lg"
+                    className="h-11 w-full rounded-lg text-sm font-medium"
                     disabled={isLoading || (shouldShowCaptcha && !captchaToken)}
                 >
                     {isLoading ? <Spinner /> : "Sign in"}
                 </Button>
 
-                <p className="text-center text-[11px] text-foreground/40 leading-relaxed">
+                <p className="text-center text-xs text-foreground/60 leading-relaxed">
                     By continuing, you agree to our{" "}
                     <Link
                         href="/terms"
@@ -256,9 +256,9 @@ function PasswordVisibilityToggle({ shown, onToggle }: { shown: boolean; onToggl
             aria-label={shown ? "Hide password" : "Show password"}
         >
             {shown ? (
-                <EyeOff className="h-4 w-4 text-foreground/40 hover:text-foreground/60 transition" />
+                <EyeOff className="h-4 w-4 text-foreground/60 hover:text-foreground/60 transition" />
             ) : (
-                <Eye className="h-4 w-4 text-foreground/40 hover:text-foreground/60 transition" />
+                <Eye className="h-4 w-4 text-foreground/60 hover:text-foreground/60 transition" />
             )}
         </button>
     );
@@ -272,8 +272,8 @@ function PasswordRules({ password }: { password: string }) {
                 return (
                     <li
                         key={rule.label}
-                        className={`flex items-center gap-1.5 text-[11px] transition-colors ${
-                            ok ? "text-emerald-700 dark:text-emerald-400" : "text-foreground/50"
+                        className={`flex items-center gap-1.5 text-xs transition-colors ${
+                            ok ? "text-emerald-700 dark:text-emerald-400" : "text-foreground/60"
                         }`}
                     >
                         {ok ? <Check className="h-3 w-3" /> : <Circle className="h-3 w-3" />}
@@ -415,7 +415,7 @@ function SignUpForm({
             {/* ✅ Existing signup form */}
             <form method="post" className="space-y-5" onSubmit={handleSignup}>
                 <div className="space-y-2">
-                    <label className="text-sm font-light text-foreground/70" htmlFor="email">
+                    <label className="text-sm font-medium text-foreground" htmlFor="email">
                         Email
                     </label>
                     <Input
@@ -426,12 +426,12 @@ function SignUpForm({
                         onChange={setEmail}
                         required
                         autoComplete="email"
-                        className="h-11 rounded-lg border-foreground/5 bg-foreground/2 text-foreground placeholder:text-foreground/40 focus:border-primary focus:ring-primary/20"
+                        className="h-11 rounded-lg border-input bg-background text-foreground placeholder:text-foreground/50 focus:border-primary focus:ring-primary/20"
                     />
                 </div>
 
                 <div className="space-y-2">
-                    <label className="text-sm font-light text-foreground/70" htmlFor="password">
+                    <label className="text-sm font-medium text-foreground" htmlFor="password">
                         Password
                     </label>
                     <div className="relative">
@@ -443,7 +443,7 @@ function SignUpForm({
                             onChange={setPassword}
                             required
                             autoComplete="new-password"
-                            className="h-11 rounded-lg border-foreground/5 bg-foreground/2 text-foreground placeholder:text-foreground/40 focus:border-primary focus:ring-primary/20 pr-10"
+                            className="h-11 rounded-lg border-input bg-background text-foreground placeholder:text-foreground/50 focus:border-primary focus:ring-primary/20 pr-10"
                         />
                         <PasswordVisibilityToggle shown={showPassword} onToggle={() => setShowPassword((prev) => !prev)} />
                     </div>
@@ -451,7 +451,7 @@ function SignUpForm({
                 </div>
 
                 <div className="space-y-2">
-                    <label className="text-sm font-light text-foreground/70" htmlFor="confirmPassword">
+                    <label className="text-sm font-medium text-foreground" htmlFor="confirmPassword">
                         Confirm password
                     </label>
                     <Input
@@ -462,10 +462,10 @@ function SignUpForm({
                         onChange={setConfirmPassword}
                         required
                         autoComplete="new-password"
-                        className="h-11 rounded-lg border-foreground/5 bg-foreground/2 text-foreground placeholder:text-foreground/40 focus:border-primary focus:ring-primary/20"
+                        className="h-11 rounded-lg border-input bg-background text-foreground placeholder:text-foreground/50 focus:border-primary focus:ring-primary/20"
                     />
                     {mismatch && (
-                        <p className="text-[11px] text-red-600 dark:text-red-400">Passwords don&apos;t match yet.</p>
+                        <p className="text-xs text-red-600 dark:text-red-400">Passwords don&apos;t match yet.</p>
                     )}
                 </div>
 
@@ -480,13 +480,13 @@ function SignUpForm({
 
                 <Button
                     type="submit"
-                    className="h-11 w-full rounded-lg bg-foreground text-background text-sm font-light hover:bg-foreground/90 transition-all duration-200 hover:scale-[1.02] shadow-lg"
+                    className="h-11 w-full rounded-lg text-sm font-medium"
                     disabled={isLoading}
                 >
                     {isLoading ? <Spinner /> : "Create free account"}
                 </Button>
 
-                <p className="text-center text-[11px] text-foreground/40 leading-relaxed">
+                <p className="text-center text-xs text-foreground/60 leading-relaxed">
                     By continuing, you agree to our{" "}
                     <Link
                         href="/terms"
@@ -515,7 +515,7 @@ function ConfirmEmail({ email, onChangeEmail }: { email: string; onChangeEmail: 
                 <MailIcon className="h-10 w-10 text-primary" />
             </div>
             <div className="space-y-3">
-                <h2 className="text-2xl font-light text-foreground">Check your email</h2>
+                <h2 className="text-2xl font-semibold text-foreground">Check your email</h2>
                 <p className="text-sm text-foreground/60 max-w-md leading-relaxed">
                     We&apos;ve sent a confirmation link to{" "}
                     <span className="font-medium text-foreground">{email || "your email address"}</span>. Click it
@@ -523,7 +523,7 @@ function ConfirmEmail({ email, onChangeEmail }: { email: string; onChangeEmail: 
                 </p>
             </div>
             <div className="w-full rounded-lg border border-foreground/5 bg-foreground/2 p-4 max-w-md text-left space-y-2">
-                <p className="text-xs text-foreground/50">
+                <p className="text-xs text-foreground/60">
                     Didn&apos;t get it after a minute? Check your spam or promotions folder.
                 </p>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -544,12 +544,12 @@ function ConfirmEmail({ email, onChangeEmail }: { email: string; onChangeEmail: 
 function SignupSteps() {
     const steps = ["Create account", "Connect inbox", "See your accounts"];
     return (
-        <ol className="flex items-center gap-2 text-[11px] text-foreground/55" aria-label="Sign-up steps">
+        <ol className="flex items-center gap-2 text-xs text-foreground/60" aria-label="Sign-up steps">
             {steps.map((step, i) => (
                 <li key={step} className="flex items-center gap-2">
                     <span
-                        className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold ${
-                            i === 0 ? "bg-primary text-primary-foreground" : "border border-foreground/15 text-foreground/50"
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${
+                            i === 0 ? "bg-primary text-primary-foreground" : "border border-foreground/15 text-foreground/60"
                         }`}
                     >
                         {i + 1}
@@ -571,9 +571,9 @@ const EXAMPLE_FINDINGS = [
 ] as const;
 
 const TAG_TONES = {
-    red: "bg-red-400/15 text-red-200 ring-red-300/20",
-    amber: "bg-amber-400/15 text-amber-200 ring-amber-300/20",
-    pine: "bg-emerald-400/15 text-emerald-200 ring-emerald-300/20",
+    red: "text-[#b42318]",
+    amber: "text-[#8a5a12]",
+    pine: "text-[#1f5f4a]",
 } as const;
 
 const TRUST_POINTS = [
@@ -585,42 +585,22 @@ const TRUST_POINTS = [
 // Desktop-only left panel. It stays dark in both themes, so its colours are fixed rather than theme tokens.
 function BrandPanel() {
     return (
-        <aside className="relative hidden lg:flex flex-col overflow-hidden bg-[#0e1613] text-[#e8e8e3]">
-            {/* Pine glow and a faint dot grid */}
-            <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0"
-                style={{
-                    background:
-                        "radial-gradient(ellipse 90% 60% at 0% 0%, rgba(31,95,74,0.55), transparent 70%), radial-gradient(ellipse 70% 50% at 100% 100%, rgba(127,184,162,0.14), transparent 70%)",
-                }}
-            />
-            <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 opacity-60"
-                style={{
-                    backgroundImage: "radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px)",
-                    backgroundSize: "22px 22px",
-                    maskImage: "linear-gradient(to bottom, black, transparent 85%)",
-                    WebkitMaskImage: "linear-gradient(to bottom, black, transparent 85%)",
-                }}
-            />
-
+        <aside className="relative hidden lg:flex flex-col overflow-hidden bg-[#12382c] text-white">
             <div className="relative flex flex-1 flex-col justify-between gap-12 p-12 xl:p-16 [@media(max-height:820px)]:gap-8 [@media(max-height:820px)]:py-8">
                 <Link href="/" className="flex w-fit items-center gap-3">
-                    <Logo className="h-9 w-9" />
+                    <Logo className="h-8 w-auto text-[#cfe3da]" />
                     <span className="text-lg font-medium tracking-tight">GhostSweep</span>
                 </Link>
 
                 <div className="max-w-lg space-y-10 [@media(max-height:820px)]:space-y-6">
                     <div className="space-y-5">
-                        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-emerald-300/80">
+                        <p className="text-base text-[#cfe3da]">
                             Your inbox remembers everything
                         </p>
-                        <h1 className="text-4xl xl:text-5xl font-medium leading-[1.1] text-white">
+                        <h1 className="text-4xl xl:text-5xl font-semibold leading-[1.05] tracking-tight text-white">
                             Sweep your digital footprint clean.
                         </h1>
-                        <p className="text-base leading-relaxed text-white/65">
+                        <p className="text-base leading-relaxed text-[#cfe3da]">
                             Connect your inbox, see every company that has your data, and get the links
                             and contacts to delete them, without hunting through old emails.
                         </p>
@@ -629,24 +609,24 @@ function BrandPanel() {
                     {/* Product preview */}
                     <div
                         aria-hidden="true"
-                        className="rounded-md border border-white/10 bg-white/4 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.6)] backdrop-blur-sm"
+                        className="rounded-lg bg-[#fafaf7] text-[#16181d]"
                     >
-                        <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-                            <span className="text-xs font-medium text-white/80">Accounts found in your inbox</span>
-                            <span className="font-mono text-[10px] uppercase tracking-wider text-white/35">Example</span>
+                        <div className="flex items-center justify-between border-b border-[#e2e1da] px-4 py-3">
+                            <span className="text-sm font-medium">Accounts found in your inbox</span>
+                            <span className="text-xs text-[#5a5f68]">Example</span>
                         </div>
-                        <ul className="divide-y divide-white/6">
+                        <ul className="divide-y divide-[#e2e1da]">
                             {EXAMPLE_FINDINGS.map((row) => (
                                 <li key={row.name} className="flex items-center gap-3 px-4 py-3">
-                                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-white/8 text-xs font-medium text-white/70">
+                                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-[#efefea] text-xs font-medium text-[#5a5f68]">
                                         {row.initial}
                                     </span>
                                     <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm text-white/90">{row.name}</p>
-                                        <p className="text-[11px] text-white/45">{row.detail}</p>
+                                        <p className="truncate text-sm font-medium">{row.name}</p>
+                                        <p className="text-xs text-[#5a5f68]">{row.detail}</p>
                                     </div>
                                     <span
-                                        className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${TAG_TONES[row.tone]}`}
+                                        className={`shrink-0 text-xs font-semibold ${TAG_TONES[row.tone]}`}
                                     >
                                         {row.tag}
                                     </span>
@@ -656,12 +636,12 @@ function BrandPanel() {
                     </div>
                 </div>
 
-                <ul className="grid max-w-lg grid-cols-3 gap-6 border-t border-white/10 pt-8 [@media(max-height:820px)]:pt-6">
+                <ul className="grid max-w-lg grid-cols-3 gap-6 border-t border-white/20 pt-8 [@media(max-height:820px)]:pt-6">
                     {TRUST_POINTS.map(({ icon: Icon, title, body }) => (
                         <li key={title} className="space-y-2">
-                            <Icon className="h-4 w-4 text-emerald-300" />
-                            <p className="text-sm font-medium text-white/90">{title}</p>
-                            <p className="text-xs leading-relaxed text-white/50 [@media(max-height:820px)]:hidden">{body}</p>
+                            <Icon className="h-4 w-4 text-[#cfe3da]" />
+                            <p className="text-sm font-medium text-white">{title}</p>
+                            <p className="text-xs leading-relaxed text-[#cfe3da] [@media(max-height:820px)]:hidden">{body}</p>
                         </li>
                     ))}
                 </ul>
@@ -711,17 +691,16 @@ function LoginContent() {
             <div className="relative z-10 grid flex-1 grid-cols-1 lg:grid-cols-2">
                 <BrandPanel />
 
-                {/* Right side unchanged except it uses updated forms */}
                 <div className="relative col-span-1 flex items-center justify-center px-5 py-10 sm:px-8 lg:px-12">
                     <div className="absolute left-5 top-5 lg:hidden">
                         <Link href="/" className="flex items-center gap-2">
-                            <Logo className="h-7 w-7" />
-                            <h4 className="text-lg font-light text-foreground">GhostSweep</h4>
+                            <Logo className="h-6 w-auto text-primary" />
+                            <span className="text-lg font-semibold tracking-tight text-foreground">GhostSweep</span>
                         </Link>
                     </div>
                     <Link
                         href="/"
-                        className="absolute right-5 top-6 lg:left-12 lg:right-auto inline-flex items-center gap-1.5 text-xs text-foreground/55 hover:text-foreground transition"
+                        className="absolute right-5 top-6 lg:left-12 lg:right-auto inline-flex items-center gap-1.5 text-xs text-foreground/60 hover:text-foreground transition"
                     >
                         <ArrowLeft className="h-3.5 w-3.5" />
                         Back to home
@@ -729,30 +708,30 @@ function LoginContent() {
 
                     <div className="w-full max-w-md">
                         {hasReferral && (
-                            <div className="mb-6 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-emerald-800 dark:text-emerald-100 shadow-lg">
+                            <div className="mb-6 rounded-xl border border-primary/20 bg-primary/5 p-4 text-foreground">
                                 <div className="flex items-center gap-3">
-                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/20">
-                                        <Gift className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10">
+                                        <Gift className="h-5 w-5 text-primary" />
                                     </div>
                                     <div className="space-y-1">
-                                        <p className="text-sm font-semibold">Referral link active!</p>
-                                        <p className="text-[12px] text-emerald-800/70 dark:text-emerald-100/70">
-                                            Create an account now to lock in your <span className="text-emerald-600 dark:text-emerald-400 font-semibold">50% discount</span> on GhostSweep Pro.
+                                        <p className="text-sm font-semibold">Your referral link is active</p>
+                                        <p className="text-[12px] text-foreground/70">
+                                            Create an account now to lock in your <span className="text-primary font-semibold">50% discount</span> on GhostSweep Pro.
                                         </p>
                                     </div>
                                 </div>
                             </div>
                         )}
-                        <div className="mt-16 sm:mt-10 rounded-lg border border-foreground/5 bg-foreground/2 p-6 sm:p-7 shadow-[0_18px_60px_rgba(0,0,0,0.75)] space-y-7">
+                        <div className="mt-16 sm:mt-10 rounded-xl border border-border bg-card p-6 sm:p-7 space-y-7">
                             {mode === "confirm" ? (
                                 <ConfirmEmail email={email} onChangeEmail={() => setMode("signup")} />
                             ) : (
                                 <>
-                                    <div className="flex rounded-md border border-foreground/5 bg-foreground/2 p-1">
+                                    <div className="flex rounded-md bg-muted p-1">
                                         <button
                                             type="button"
-                                            className={`flex-1 rounded-md py-2.5 text-xs sm:text-sm font-light transition-all duration-200 ${mode === "signin"
-                                                    ? "bg-foreground text-background shadow"
+                                            className={`flex-1 rounded-md py-2.5 text-xs sm:text-sm font-normal transition-all duration-200 ${mode === "signin"
+                                                    ? "bg-card font-medium text-foreground ring-1 ring-border"
                                                     : "text-foreground/60 hover:text-foreground"
                                                 }`}
                                             onClick={() => setMode("signin")}
@@ -761,8 +740,8 @@ function LoginContent() {
                                         </button>
                                         <button
                                             type="button"
-                                            className={`flex-1 rounded-md py-2.5 text-xs sm:text-sm font-light transition-all duration-200 ${mode === "signup"
-                                                    ? "bg-foreground text-background shadow"
+                                            className={`flex-1 rounded-md py-2.5 text-xs sm:text-sm font-normal transition-all duration-200 ${mode === "signup"
+                                                    ? "bg-card font-medium text-foreground ring-1 ring-border"
                                                     : "text-foreground/60 hover:text-foreground"
                                                 }`}
                                             onClick={() => setMode("signup")}
@@ -778,7 +757,7 @@ function LoginContent() {
                                     )}
 
                                     <div className="space-y-1.5">
-                                        <h2 className="text-2xl sm:text-3xl font-light text-foreground tracking-tight">
+                                        <h2 className="text-2xl sm:text-3xl font-semibold text-foreground tracking-tight">
                                             {mode === "signin" ? "Welcome back" : "Create your free account"}
                                         </h2>
                                         <p className="text-sm text-foreground/60">
@@ -805,21 +784,21 @@ function LoginContent() {
                         {/* The full trust panel is desktop-only, so phones get the short version here */}
                         <ul className="mt-5 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-foreground/60 lg:hidden">
                             <li className="flex items-center gap-1.5">
-                                <Shield className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                                <Shield className="h-3.5 w-3.5 text-primary" />
                                 Never moves or deletes email
                             </li>
                             <li className="flex items-center gap-1.5">
-                                <Lock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                                <Lock className="h-3.5 w-3.5 text-primary" />
                                 Disconnect anytime
                             </li>
                             <li className="flex items-center gap-1.5">
-                                <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                                <Check className="h-3.5 w-3.5 text-primary" />
                                 CASA Tier 2 verified
                             </li>
                         </ul>
 
-                        <p className="mt-4 text-[11px] text-center text-foreground/35">
-                            Protected with OAuth. GhostSweep never sees your email password.
+                        <p className="mt-4 text-xs text-center text-foreground/60">
+                            You connect your inbox through Google or Microsoft, so we never see your email password.
                         </p>
                     </div>
                 </div>

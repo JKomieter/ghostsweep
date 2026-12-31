@@ -57,10 +57,10 @@ function Finder({ close }: { close: () => void }) {
                         {accounts.map((a) => (
                             <CommandItem key={a.id} value={a.id} onSelect={() => go(`/dashboard/accounts/${a.id}`)} className="gap-3 px-2.5 py-2.5">
                                 <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-background">
-                                    <ServiceLogo src={a.logo_url} domain={a.domain} name={a.name || a.domain} fallbackClassName="text-[10px] font-semibold text-foreground/55" />
+                                    <ServiceLogo src={a.logo_url} domain={a.domain} name={a.name || a.domain} fallbackClassName="text-[10px] font-semibold text-foreground/60" />
                                 </span>
                                 <span className="truncate font-medium">{a.name || a.domain}</span>
-                                <span className="ml-auto truncate text-xs text-foreground/50">{a.domain}</span>
+                                <span className="ml-auto truncate text-xs text-foreground/60">{a.domain}</span>
                             </CommandItem>
                         ))}
                     </CommandGroup>
@@ -69,14 +69,14 @@ function Finder({ close }: { close: () => void }) {
                     <CommandGroup heading="Go to">
                         {pages.map(({ label, href, icon: Icon }) => (
                             <CommandItem key={href} value={href} onSelect={() => go(href)} className="gap-3 px-2.5 py-2.5">
-                                <Icon className="mx-1.5 h-4 w-4 text-foreground/45" />
+                                <Icon className="mx-1.5 h-4 w-4 text-foreground/60" />
                                 {label}
                             </CommandItem>
                         ))}
                     </CommandGroup>
                 )}
                 {accounts.length === 0 && (isError || waiting || pages.length === 0) && (
-                    <p className="px-3 py-6 text-center text-sm text-foreground/55" role="status">
+                    <p className="px-3 py-6 text-center text-sm text-foreground/60" role="status">
                         {isError ? "Couldn't search your accounts. Please try again." : waiting ? "Searching…" : `Nothing matches "${text.trim()}"`}
                     </p>
                 )}

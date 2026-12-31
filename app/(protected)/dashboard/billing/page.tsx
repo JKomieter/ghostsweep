@@ -113,7 +113,7 @@ export default async function BillingPage({ searchParams }: PageProps) {
                                     <ShieldCheck className="h-6 w-6" />
                                 </div>
                                 <div className="min-w-0 space-y-1">
-                                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">
+                                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">
                                         Current plan
                                     </p>
                                     <p className="text-2xl font-semibold tracking-tight text-foreground">
@@ -147,7 +147,7 @@ export default async function BillingPage({ searchParams }: PageProps) {
                                                   value: renewsAt ? (
                                                       <span className="tabular-nums">{formatDate(renewsAt)}</span>
                                                   ) : (
-                                                      <span className="font-normal text-foreground/55">No renewal date on file</span>
+                                                      <span className="font-normal text-foreground/60">No renewal date on file</span>
                                                   ),
                                               },
                                           ]
@@ -189,7 +189,7 @@ export default async function BillingPage({ searchParams }: PageProps) {
                                             >
                                                 <span className="min-w-0">
                                                     <span className="block text-sm font-medium text-foreground">{p.name}</span>
-                                                    <span className="block text-sm tabular-nums text-foreground/55">
+                                                    <span className="block text-sm tabular-nums text-foreground/60">
                                                         {p.price}
                                                         {p.period}
                                                     </span>
@@ -197,7 +197,7 @@ export default async function BillingPage({ searchParams }: PageProps) {
                                                 <ArrowRight
                                                     className={cn(
                                                         "h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5",
-                                                        featured ? "text-primary" : "text-foreground/40"
+                                                        featured ? "text-primary" : "text-foreground/60"
                                                     )}
                                                 />
                                             </Link>
@@ -236,11 +236,11 @@ export default async function BillingPage({ searchParams }: PageProps) {
                                         "flex flex-col items-center justify-center rounded-lg px-2 py-2 text-center transition-colors sm:flex-row sm:gap-1.5",
                                         isActive
                                             ? "bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-border"
-                                            : "text-foreground/55 hover:text-foreground"
+                                            : "text-foreground/60 hover:text-foreground"
                                     )}
                                 >
                                     <span className="text-sm font-medium">{p.shortName}</span>
-                                    <span className="text-xs tabular-nums text-foreground/50 sm:text-sm">
+                                    <span className="text-xs tabular-nums text-foreground/60 sm:text-sm">
                                         {p.price}
                                         {p.period === "one-time" ? "" : p.period}
                                     </span>
@@ -257,7 +257,7 @@ export default async function BillingPage({ searchParams }: PageProps) {
                         <Panel flush tone={selectedTab === "sentinel" ? "success" : "default"}>
                             <div className="space-y-4 p-6 sm:p-8">
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">
+                                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">
                                         {planConfig.name}
                                     </p>
                                     {isOneTime && <Pill>One-time</Pill>}
@@ -267,14 +267,14 @@ export default async function BillingPage({ searchParams }: PageProps) {
                                     <span className="text-5xl font-semibold tracking-tight tabular-nums text-foreground">
                                         {planConfig.price}
                                     </span>
-                                    <span className="text-base text-foreground/50">{planConfig.period}</span>
+                                    <span className="text-base text-foreground/60">{planConfig.period}</span>
                                 </p>
                                 <p className="text-sm leading-relaxed text-foreground/60">
                                     {planConfig.note} · {planConfig.description}
                                 </p>
                             </div>
                             <div className="border-t border-border p-6 sm:p-8">
-                                <p className="mb-4 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">
+                                <p className="mb-4 text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">
                                     What you get
                                 </p>
                                 <ul className="space-y-3">
@@ -292,7 +292,7 @@ export default async function BillingPage({ searchParams }: PageProps) {
                         <Panel className="self-start">
                             <div className="space-y-5">
                                 <div className="space-y-1">
-                                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">
+                                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">
                                         You&apos;re upgrading to
                                     </p>
                                     <p className="text-lg font-semibold tracking-tight text-foreground">{planConfig.name}</p>
@@ -304,8 +304,8 @@ export default async function BillingPage({ searchParams }: PageProps) {
                                 <DeletionMixNote busterRequests={selectedTab === "buster" ? BUSTER_DELETION_REQUESTS : undefined} />
                                 <CheckoutForm plan={selectedTab} />
                                 <div className="flex items-start gap-2.5 border-t border-border pt-4">
-                                    <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground/40" />
-                                    <p className="text-xs leading-relaxed text-foreground/50">
+                                    <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground/60" />
+                                    <p className="text-xs leading-relaxed text-foreground/60">
                                         Payments processed securely by Stripe. GhostSweep never stores your card
                                         details.{selectedTab !== "buster" && " Cancel anytime."}
                                     </p>

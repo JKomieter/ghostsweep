@@ -32,7 +32,7 @@ export default function RemediationQueue({
   return (
     <div className="space-y-5">
       {breachedProfiles.length === 0 ? (
-        <div className="flex items-center gap-2.5 text-sm text-foreground/55">
+        <div className="flex items-center gap-2.5 text-sm text-foreground/60">
           <Shield className="h-4 w-4 shrink-0 text-primary" />
           No breaches detected
         </div>
@@ -48,7 +48,7 @@ export default function RemediationQueue({
               </div>
               <p
                 className={`truncate text-xs ${
-                  isPremium ? "text-foreground/55" : "select-none text-foreground/55 blur-[3px]"
+                  isPremium ? "text-foreground/60" : "select-none text-foreground/60 blur-[3px]"
                 }`}
               >
                 {entry.profile_url}
@@ -63,10 +63,10 @@ export default function RemediationQueue({
         <div className="space-y-3">
           <div className="space-y-1">
             <p className="flex items-center gap-2 text-sm font-medium text-foreground">
-              <Lock className="h-3.5 w-3.5 text-foreground/50" />
+              <Lock className="h-3.5 w-3.5 text-foreground/60" />
               Reveal full data
             </p>
-            <p className="text-sm leading-relaxed text-foreground/55">
+            <p className="text-sm leading-relaxed text-foreground/60">
               Upgrade to see full profile URLs, leaked credentials, and unlock
               automated account deletion.
             </p>
@@ -82,7 +82,7 @@ export default function RemediationQueue({
       {isPremium && breachedProfiles.length > 0 && (
         <div className="flex items-center justify-between text-sm">
           <span className="flex items-center gap-2 text-foreground/60">
-            <Eye className="h-4 w-4 text-foreground/45" />
+            <Eye className="h-4 w-4 text-foreground/60" />
             Showing full URLs
           </span>
           <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />

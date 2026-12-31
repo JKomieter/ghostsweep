@@ -23,7 +23,7 @@ export default function HowItWorksPage() {
         name: "How GhostSweep Works — Find, Protect, and Clean Your Digital Life",
         description:
             "Step-by-step: connect your inbox, scan for accounts and shadow profiles, recover hidden value, and delete what you don't need.",
-        image: "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png",
+        image: "https://www.ghostsweep.com/share-image.png",
         step: [
             {
                 "@type": "HowToStep",
@@ -60,7 +60,7 @@ export default function HowItWorksPage() {
             name: "GhostSweep",
             logo: {
                 "@type": "ImageObject",
-                url: "https://znlaksqttxokoeavwqjf.supabase.co/storage/v1/object/public/news/ghost-svgrepo-com.png",
+                url: "https://www.ghostsweep.com/logo.png",
             },
         },
     };

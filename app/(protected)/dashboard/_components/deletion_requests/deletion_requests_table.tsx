@@ -76,7 +76,7 @@ export default function DeletionRequestsTable({
         <div className="space-y-6">
             {/* Filter */}
             <div className="flex items-center gap-3">
-                <span className="text-xs font-medium text-foreground/55">
+                <span className="text-xs font-medium text-foreground/60">
                     Filter
                 </span>
                 <Select
@@ -105,12 +105,12 @@ export default function DeletionRequestsTable({
                     <Table>
                         <TableHeader className="bg-card">
                             <TableRow className="border-foreground/10 hover:bg-transparent">
-                                <TableHead className="font-medium text-xs text-foreground/55">Service</TableHead>
-                                <TableHead className="font-medium text-xs text-foreground/55">Status</TableHead>
-                                <TableHead className="font-medium text-xs text-foreground/55">Method</TableHead>
-                                <TableHead className="font-medium text-xs text-foreground/55">Sent</TableHead>
-                                <TableHead className="font-medium text-xs text-foreground/55">Updated</TableHead>
-                                <TableHead className="text-right font-medium text-xs text-foreground/55">Action</TableHead>
+                                <TableHead className="font-medium text-xs text-foreground/60">Service</TableHead>
+                                <TableHead className="font-medium text-xs text-foreground/60">Status</TableHead>
+                                <TableHead className="font-medium text-xs text-foreground/60">Method</TableHead>
+                                <TableHead className="font-medium text-xs text-foreground/60">Sent</TableHead>
+                                <TableHead className="font-medium text-xs text-foreground/60">Updated</TableHead>
+                                <TableHead className="text-right font-medium text-xs text-foreground/60">Action</TableHead>
                             </TableRow>
                         </TableHeader>
 
@@ -152,7 +152,7 @@ export default function DeletionRequestsTable({
                                                         {svc?.name || "Unknown"}
                                                     </span>
                                                     {svc?.domain && (
-                                                        <span className="text-xs text-foreground/55">
+                                                        <span className="text-xs text-foreground/60">
                                                             {svc.domain}
                                                         </span>
                                                     )}

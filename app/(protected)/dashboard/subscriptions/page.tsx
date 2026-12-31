@@ -271,7 +271,7 @@ export default function SubscriptionsPage() {
       <section className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
         <div className="grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
           <div className="space-y-3 border-b border-border p-6 sm:p-8 lg:border-b-0 lg:border-r">
-            <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Monthly spending</p>
+            <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Monthly spending</p>
             {loading ? (
               <Skeleton className="h-12 w-44" />
             ) : (
@@ -295,21 +295,21 @@ export default function SubscriptionsPage() {
           {/* gap-px over the border colour draws the hairline between cells */}
           <div className="grid grid-cols-2 gap-px bg-border lg:grid-cols-1">
             <div className="flex flex-col justify-between gap-4 bg-card p-5 sm:p-6">
-              <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Potential savings</span>
+              <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Potential savings</span>
               <span className="space-y-1">
                 <span className="block text-2xl font-semibold tracking-tight tabular-nums text-primary">
                   {loading ? <Skeleton className="h-7 w-24" /> : formatCents(annualCents)}
                 </span>
-                <span className="block text-xs text-foreground/50">A year, if you cancel them all</span>
+                <span className="block text-xs text-foreground/60">A year, if you cancel them all</span>
               </span>
             </div>
             <div className="flex flex-col justify-between gap-4 bg-card p-5 sm:p-6">
-              <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Lifetime saved</span>
+              <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Lifetime saved</span>
               <span className="space-y-1">
                 <span className="block text-2xl font-semibold tracking-tight tabular-nums text-foreground">
                   {loading ? <Skeleton className="h-7 w-24" /> : formatCents(lifetimeSavingsCents)}
                 </span>
-                <span className="block text-xs text-foreground/50">From cancellations</span>
+                <span className="block text-xs text-foreground/60">From cancellations</span>
               </span>
             </div>
           </div>
@@ -325,10 +325,10 @@ export default function SubscriptionsPage() {
                 <TabsTrigger
                   key={t.key}
                   value={t.key}
-                  className="-mb-px flex-none rounded-none border-0 border-b-2 border-transparent px-0 pb-2.5 pt-1 text-sm font-medium text-foreground/55 shadow-none hover:text-foreground data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:border-foreground dark:data-[state=active]:bg-transparent"
+                  className="-mb-px flex-none rounded-none border-0 border-b-2 border-transparent px-0 pb-2.5 pt-1 text-sm font-medium text-foreground/60 shadow-none hover:text-foreground data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:border-foreground dark:data-[state=active]:bg-transparent"
                 >
                   {t.label}
-                  {getTabCount(t.key) !== null && <span className="tabular-nums text-foreground/40">{getTabCount(t.key)}</span>}
+                  {getTabCount(t.key) !== null && <span className="tabular-nums text-foreground/60">{getTabCount(t.key)}</span>}
                 </TabsTrigger>
               ))}
             </TabsList>
@@ -338,7 +338,7 @@ export default function SubscriptionsPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Select value={sort} onValueChange={setSort}>
             <SelectTrigger className="h-10 w-auto min-w-[160px] bg-card text-sm" aria-label="Sort">
-              <ArrowDownUp className="h-4 w-4 text-foreground/45" />
+              <ArrowDownUp className="h-4 w-4 text-foreground/60" />
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -347,7 +347,7 @@ export default function SubscriptionsPage() {
           </Select>
           <Select value={filter} onValueChange={setFilter}>
             <SelectTrigger className="h-10 w-auto min-w-[160px] bg-card text-sm" aria-label="Billing period">
-              <Calendar className="h-4 w-4 text-foreground/45" />
+              <Calendar className="h-4 w-4 text-foreground/60" />
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -370,9 +370,9 @@ export default function SubscriptionsPage() {
           )}
           <div className="flex min-w-0 flex-1 items-baseline gap-2">
             <h2 className="truncate text-sm font-semibold text-foreground">{tab === "active" ? "Active subscriptions" : tabLabel}</h2>
-            {!loading && <span className="text-sm tabular-nums text-foreground/45">{subscriptions.length}</span>}
+            {!loading && <span className="text-sm tabular-nums text-foreground/60">{subscriptions.length}</span>}
           </div>
-          {tab === "active" && !loading && <span className="hidden text-xs text-foreground/45 sm:inline">Amounts per month</span>}
+          {tab === "active" && !loading && <span className="hidden text-xs text-foreground/60 sm:inline">Amounts per month</span>}
         </header>
 
         {error ? (
@@ -411,12 +411,12 @@ export default function SubscriptionsPage() {
                 return (
                   <li key={sub.id} className="flex items-center gap-4 px-4 py-4 sm:px-5">
                     {tab === "active" && <span className="w-4 shrink-0" aria-hidden />}
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-dashed border-border bg-background text-foreground/40">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-dashed border-border bg-background text-foreground/60">
                       <Lock className="h-4 w-4" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-[15px] font-medium text-foreground/70">Hidden subscription</p>
-                      <p className="mt-0.5 text-[13px] capitalize text-foreground/50">
+                      <p className="mt-0.5 text-[13px] capitalize text-foreground/60">
                         {sub.billing_frequency ?? "Billing period unknown"}
                         {sub.email_date ? ` · last charge ${formatDay(sub.email_date)}` : ""}
                         {!sub.counted ? " · possible" : ""}
@@ -451,7 +451,7 @@ export default function SubscriptionsPage() {
                   )}
 
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background">
-                    <ServiceLogo src={sub.logo_url} domain={sub.domain} name={sub.service_name} initials={2} fallbackClassName="text-sm font-semibold text-foreground/55" />
+                    <ServiceLogo src={sub.logo_url} domain={sub.domain} name={sub.service_name} initials={2} fallbackClassName="text-sm font-semibold text-foreground/60" />
                   </div>
 
                   <div className="min-w-0 flex-1 space-y-3">
@@ -469,7 +469,7 @@ export default function SubscriptionsPage() {
                           )}
                         </div>
                         {meta.length > 0 && (
-                          <p className="text-[13px] text-foreground/50">
+                          <p className="text-[13px] text-foreground/60">
                             {meta.map((m, i) => (
                               <span key={i}>
                                 {i > 0 && <span aria-hidden className="mx-1.5">·</span>}
@@ -479,7 +479,7 @@ export default function SubscriptionsPage() {
                           </p>
                         )}
                         {(sub.email_from || sub.email_subject) && (
-                          <p className="truncate text-xs text-foreground/45" title={`${sub.email_from ?? ""} ${sub.email_subject ?? ""}`}>
+                          <p className="truncate text-xs text-foreground/60" title={`${sub.email_from ?? ""} ${sub.email_subject ?? ""}`}>
                             From {sub.email_from ?? "unknown sender"}{sub.email_subject ? `: “${sub.email_subject}”` : ""}
                           </p>
                         )}
@@ -488,9 +488,9 @@ export default function SubscriptionsPage() {
                       <div className="shrink-0 text-right">
                         <p className="text-lg font-semibold tracking-tight tabular-nums text-foreground">
                           {formatCents(monthlyAmount)}
-                          <span className="text-sm font-normal text-foreground/45">/mo</span>
+                          <span className="text-sm font-normal text-foreground/60">/mo</span>
                         </p>
-                        <p className="text-xs tabular-nums text-foreground/50">{formatCents(annualAmount)} a year</p>
+                        <p className="text-xs tabular-nums text-foreground/60">{formatCents(annualAmount)} a year</p>
                       </div>
                     </div>
 
@@ -527,18 +527,18 @@ export default function SubscriptionsPage() {
                         <div className={`flex flex-wrap items-center gap-1.5 ${tab === "active" ? "sm:ml-auto" : ""}`}>
                           {sub.user_label ? (
                             <>
-                              <span className="text-xs text-foreground/50">{sub.user_label === "correct" ? "Confirmed by you" : "Marked not a subscription"}</span>
+                              <span className="text-xs text-foreground/60">{sub.user_label === "correct" ? "Confirmed by you" : "Marked not a subscription"}</span>
                               <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-foreground/60" disabled={labelMutation.isPending} onClick={() => labelMutation.mutate({ ids: groupIds(sub), label: null })}>
                                 <Undo2 className="h-3 w-3" /> Undo
                               </Button>
                             </>
                           ) : (
                             <>
-                              <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-foreground/55 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => labelMutation.mutate({ ids: groupIds(sub), label: "not_recoverable" })}>
+                              <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-foreground/60 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => labelMutation.mutate({ ids: groupIds(sub), label: "not_recoverable" })}>
                                 <Ban className="h-3 w-3" /> Not a subscription
                               </Button>
                               {(!sub.counted || tab === "not_subscription") && (
-                                <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-foreground/55 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => labelMutation.mutate({ ids: groupIds(sub), label: "correct" })}>
+                                <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-foreground/60 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => labelMutation.mutate({ ids: groupIds(sub), label: "correct" })}>
                                   <Check className="h-3 w-3" /> Correct
                                 </Button>
                               )}
@@ -562,7 +562,7 @@ export default function SubscriptionsPage() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-8 w-8 text-foreground/30 hover:bg-red-500/5 hover:text-red-600 dark:hover:text-red-400"
+                            className="h-8 w-8 text-foreground/60 hover:bg-red-500/5 hover:text-red-600 dark:hover:text-red-400"
                             onClick={() => setConfirmDeleteId(sub.id)}
                             title="Permanently remove this subscription"
                             aria-label="Permanently remove this subscription"
@@ -585,7 +585,7 @@ export default function SubscriptionsPage() {
         <Panel>
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="max-w-xl space-y-2">
-              <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">See the full list</p>
+              <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">See the full list</p>
               <h3 className="text-xl font-semibold tracking-tight text-foreground">
                 {activeCount} subscription{activeCount === 1 ? "" : "s"} costing you <span className="tabular-nums">{formatCents(annualCents)}</span> a year
               </h3>
@@ -611,7 +611,7 @@ export default function SubscriptionsPage() {
             className="pointer-events-auto flex max-w-full items-center gap-2 overflow-x-auto rounded-xl border border-border bg-popover/95 p-2 pl-4 shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur supports-[backdrop-filter]:bg-popover/80"
           >
             <span className="whitespace-nowrap text-sm font-medium tabular-nums text-foreground">{selected.length} selected</span>
-            <span className="hidden whitespace-nowrap text-sm text-foreground/55 sm:inline">
+            <span className="hidden whitespace-nowrap text-sm text-foreground/60 sm:inline">
               · saves <span className="font-medium tabular-nums text-primary">{formatCents(selectedSavings)}/year</span> if canceled
             </span>
             <span className="mx-1 h-5 w-px bg-border" aria-hidden />
@@ -619,7 +619,7 @@ export default function SubscriptionsPage() {
               <ExternalLink className="h-3.5 w-3.5" />
               Open {selected.length} cancel page{selected.length > 1 ? "s" : ""}
             </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-foreground/50" onClick={clearSelected} aria-label="Clear selection">
+            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-foreground/60" onClick={clearSelected} aria-label="Clear selection">
               <X className="h-4 w-4" />
             </Button>
           </div>
@@ -635,11 +635,11 @@ export default function SubscriptionsPage() {
                 <DialogHeader>
                   <div className="flex items-center gap-4 text-left">
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background">
-                      <ServiceLogo src={modalSub.logo_url} domain={modalSub.domain} name={modalSub.service_name} initials={2} fallbackClassName="text-sm font-semibold text-foreground/55" />
+                      <ServiceLogo src={modalSub.logo_url} domain={modalSub.domain} name={modalSub.service_name} initials={2} fallbackClassName="text-sm font-semibold text-foreground/60" />
                     </div>
                     <div className="min-w-0 space-y-0.5">
                       <DialogTitle className="text-xl font-semibold tracking-tight text-foreground">{modalSub.service_name}</DialogTitle>
-                      {modalSub.plan_details && <p className="text-sm text-foreground/50">{modalSub.plan_details}</p>}
+                      {modalSub.plan_details && <p className="text-sm text-foreground/60">{modalSub.plan_details}</p>}
                       <DialogDescription className="text-sm font-medium text-primary">
                         Save <span className="tabular-nums">{formatCents(modalSub.annual_cents)}</span>/year
                       </DialogDescription>
@@ -648,14 +648,14 @@ export default function SubscriptionsPage() {
                 </DialogHeader>
 
                 <div className="space-y-3">
-                  <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">How to cancel</p>
+                  <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">How to cancel</p>
                   <ol className="space-y-2.5">
                     {(modalSub.cancel_instructions && modalSub.cancel_instructions.length > 0
                       ? modalSub.cancel_instructions
                       : ["Visit the cancellation page", "Sign in to your account", "Find “Cancel Subscription” or “Account Settings”", "Confirm cancellation"]
                     ).map((instruction, index) => (
                       <li key={index} className="flex gap-3 text-sm text-foreground/75">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-foreground/[0.05] text-[11px] font-medium tabular-nums text-foreground/60">{index + 1}</span>
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-foreground/[0.05] text-xs font-medium tabular-nums text-foreground/60">{index + 1}</span>
                         <span>{instruction}</span>
                       </li>
                     ))}

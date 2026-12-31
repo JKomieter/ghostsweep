@@ -145,7 +145,7 @@ export default async function SuccessPage({
                     </div>
                     <h1 className="mt-6 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{ui.title}</h1>
                     <p className="mt-2 max-w-md text-base text-foreground/60">{ui.subtitle}</p>
-                    <p className="mt-4 text-sm text-foreground/50">
+                    <p className="mt-4 text-sm text-foreground/60">
                         {customerEmail ? (
                             <>
                                 Receipt will be sent to{" "}

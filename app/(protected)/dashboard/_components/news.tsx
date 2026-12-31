@@ -47,9 +47,9 @@ export default function News() {
 
             <div className="flex flex-1 flex-col p-5 sm:p-6">
                 <div className="space-y-1">
-                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Privacy news</p>
+                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Privacy news</p>
                     {status !== "success" && (
-                        <p className="text-sm text-foreground/55">Stay updated on data breaches and privacy trends.</p>
+                        <p className="text-sm text-foreground/60">Stay updated on data breaches and privacy trends.</p>
                     )}
                 </div>
 
@@ -67,13 +67,13 @@ export default function News() {
                 )}
 
                 {status === "error" && (
-                    <div className="flex flex-1 flex-col items-center justify-center text-sm text-foreground/55">
+                    <div className="flex flex-1 flex-col items-center justify-center text-sm text-foreground/60">
                         Couldn&apos;t load the news.
                     </div>
                 )}
 
                 {status === "success" && !data && (
-                    <div className="flex flex-1 flex-col items-center justify-center text-sm text-foreground/55">
+                    <div className="flex flex-1 flex-col items-center justify-center text-sm text-foreground/60">
                         No news available right now.
                     </div>
                 )}

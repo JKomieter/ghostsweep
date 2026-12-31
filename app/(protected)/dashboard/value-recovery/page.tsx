@@ -83,11 +83,11 @@ function SecretValue({ value }: { value: string }) {
   return (
     <div className="flex items-center gap-1 rounded-lg border border-border bg-background px-3 py-2">
       <span className="min-w-0 flex-1 break-all font-mono text-base tracking-wide text-foreground">{shown ? value : maskSecret(value)}</span>
-      <button type="button" onClick={() => setShown((s) => !s)} className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-foreground/55 hover:bg-foreground/[0.05] hover:text-foreground" aria-label={shown ? "Hide" : "Show"}>
+      <button type="button" onClick={() => setShown((s) => !s)} className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-foreground/60 hover:bg-foreground/[0.05] hover:text-foreground" aria-label={shown ? "Hide" : "Show"}>
         {shown ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
         {shown ? "Hide" : "Show"}
       </button>
-      <button type="button" onClick={() => { navigator.clipboard.writeText(value); toast.success("Copied"); }} className="inline-flex items-center rounded-md p-1.5 text-foreground/45 hover:bg-foreground/[0.05] hover:text-primary" aria-label="Copy">
+      <button type="button" onClick={() => { navigator.clipboard.writeText(value); toast.success("Copied"); }} className="inline-flex items-center rounded-md p-1.5 text-foreground/60 hover:bg-foreground/[0.05] hover:text-primary" aria-label="Copy">
         <Copy className="h-3.5 w-3.5" />
       </button>
     </div>
@@ -132,9 +132,9 @@ function ItemLogo({ item, size = "h-10 w-10" }: { item: FoundValue; size?: strin
   return (
     <div className={`flex ${size} shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background`}>
       {item.locked ? (
-        <Lock className="h-4 w-4 text-foreground/40" />
+        <Lock className="h-4 w-4 text-foreground/60" />
       ) : (
-        <ServiceLogo src={item.logo_url} name={item.service_name || "?"} fallbackClassName="text-sm font-semibold text-foreground/55" />
+        <ServiceLogo src={item.logo_url} name={item.service_name || "?"} fallbackClassName="text-sm font-semibold text-foreground/60" />
       )}
     </div>
   );
@@ -306,7 +306,7 @@ export default function ValueRecoveryPage() {
         <div className="grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
           <div className="space-y-4 border-b border-border p-6 sm:p-8 lg:border-b-0 lg:border-r">
             <div className="space-y-3">
-              <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Recoverable now</p>
+              <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Recoverable now</p>
               {loading ? (
                 <Skeleton className="h-12 w-44" />
               ) : (
@@ -339,7 +339,7 @@ export default function ValueRecoveryPage() {
 
           <div className="flex flex-col justify-center gap-4 p-6 sm:p-8">
             <div className="flex items-baseline justify-between">
-              <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Recovery status</span>
+              <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Recovery status</span>
               <span className="text-sm font-medium tabular-nums text-foreground">{progress}%</span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-foreground/[0.07]" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
@@ -362,7 +362,7 @@ export default function ValueRecoveryPage() {
                 <TabsTrigger
                   key={t.key}
                   value={t.key}
-                  className="-mb-px flex-none rounded-none border-0 border-b-2 border-transparent px-0 pb-2.5 pt-1 text-sm font-medium text-foreground/55 shadow-none hover:text-foreground data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:border-foreground dark:data-[state=active]:bg-transparent"
+                  className="-mb-px flex-none rounded-none border-0 border-b-2 border-transparent px-0 pb-2.5 pt-1 text-sm font-medium text-foreground/60 shadow-none hover:text-foreground data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:border-foreground dark:data-[state=active]:bg-transparent"
                 >
                   {t.label}
                 </TabsTrigger>
@@ -374,7 +374,7 @@ export default function ValueRecoveryPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Select value={view} onValueChange={(v) => setView(v as ValueView)}>
             <SelectTrigger className="h-10 w-auto min-w-[170px] bg-card text-sm" aria-label="Show">
-              <ListFilter className="h-4 w-4 text-foreground/45" />
+              <ListFilter className="h-4 w-4 text-foreground/60" />
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -383,7 +383,7 @@ export default function ValueRecoveryPage() {
           </Select>
           <Select value={sort} onValueChange={setSort}>
             <SelectTrigger className="h-10 w-auto min-w-[170px] bg-card text-sm" aria-label="Sort">
-              <ArrowDownUp className="h-4 w-4 text-foreground/45" />
+              <ArrowDownUp className="h-4 w-4 text-foreground/60" />
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -404,7 +404,7 @@ export default function ValueRecoveryPage() {
           />
           <div className="flex min-w-0 flex-1 items-baseline gap-2">
             <h2 className="truncate text-sm font-semibold text-foreground">{viewLabel}</h2>
-            {!loading && <span className="text-sm tabular-nums text-foreground/45">{values.length}</span>}
+            {!loading && <span className="text-sm tabular-nums text-foreground/60">{values.length}</span>}
           </div>
           <Button
             variant={previewOnly ? "default" : "outline"}
@@ -471,12 +471,12 @@ export default function ValueRecoveryPage() {
                         <h3 className="truncate text-[15px] font-medium text-foreground">
                           {item.locked ? <Hidden placeholder="Hidden merchant" /> : item.service_name || "Unknown"}
                         </h3>
-                        <p className="text-[13px] text-foreground/50">
+                        <p className="text-[13px] text-foreground/60">
                           <span className="capitalize">{typeLabel(item.type)}</span>
                           <span aria-hidden className="mx-1.5">·</span>
                           {received ? `Received ${received}` : "Received date unknown"}
                           {(item.duplicate_count ?? 0) > 0 && (
-                            <span className="text-foreground/45"> · {item.duplicate_count} earlier reminder{item.duplicate_count === 1 ? "" : "s"} merged</span>
+                            <span className="text-foreground/60"> · {item.duplicate_count} earlier reminder{item.duplicate_count === 1 ? "" : "s"} merged</span>
                           )}
                         </p>
                       </div>
@@ -503,7 +503,7 @@ export default function ValueRecoveryPage() {
                     <div className="flex flex-wrap items-center gap-1" onClick={e => e.stopPropagation()}>
                       {item.detected_used ? (
                         <>
-                          <span className="text-xs text-foreground/55">
+                          <span className="text-xs text-foreground/60">
                             Already used: an email{formatDay(item.used_evidence_date) ? ` from ${formatDay(item.used_evidence_date)}` : ""} shows this code was redeemed
                           </span>
                           <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-foreground/60 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, "correct")}>
@@ -512,20 +512,20 @@ export default function ValueRecoveryPage() {
                         </>
                       ) : item.user_label ? (
                         <>
-                          <span className="text-xs text-foreground/55">{USER_LABEL_TEXT[item.user_label]}</span>
+                          <span className="text-xs text-foreground/60">{USER_LABEL_TEXT[item.user_label]}</span>
                           <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-foreground/60 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, null)}>
                             <Undo2 className="h-3 w-3" /> Undo
                           </Button>
                         </>
                       ) : item.status !== "recovered" ? (
                         <>
-                          <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-foreground/55 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, "not_recoverable")}>
+                          <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-foreground/60 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, "not_recoverable")}>
                             <Ban className="h-3 w-3" /> Not recoverable
                           </Button>
-                          <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-foreground/55 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, "already_used")}>
+                          <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-foreground/60 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, "already_used")}>
                             <CheckCircle2 className="h-3 w-3" /> Already used
                           </Button>
-                          <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-foreground/55 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, "correct")}>
+                          <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs text-foreground/60 hover:text-foreground" disabled={labelMutation.isPending} onClick={() => setLabel(item.id, "correct")}>
                             <Check className="h-3 w-3" /> Correct
                           </Button>
                         </>
@@ -581,13 +581,13 @@ export default function ValueRecoveryPage() {
                       <DialogTitle className="truncate text-xl font-semibold tracking-tight text-foreground">
                         {modalValue.locked ? <Hidden placeholder="Hidden merchant" /> : modalValue.service_name}
                       </DialogTitle>
-                      <p className="text-sm capitalize text-foreground/50">{typeLabel(modalValue.type)}</p>
+                      <p className="text-sm capitalize text-foreground/60">{typeLabel(modalValue.type)}</p>
                     </div>
                   </div>
                 </DialogHeader>
 
                 <div className="space-y-1">
-                  <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Estimated value</p>
+                  <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Estimated value</p>
                   <p className="text-4xl font-semibold tracking-tight tabular-nums text-foreground">{formatCents(itemCents(modalValue))}</p>
                 </div>
 
@@ -630,7 +630,7 @@ export default function ValueRecoveryPage() {
 
               {/* Code, PIN and link */}
               <div className="space-y-3 border-t border-border px-6 py-5">
-                <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Secure data</p>
+                <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Secure data</p>
                 {/* High-risk items: block access to codes */}
                 {modalValue.risk_level === "high_risk" ? (
                   <div className="space-y-1 rounded-lg border border-red-500/20 bg-red-500/[0.04] p-4">
@@ -638,7 +638,7 @@ export default function ValueRecoveryPage() {
                       <ShieldAlert className="h-4 w-4" />
                       <span className="text-sm font-medium">Access blocked</span>
                     </div>
-                    <p className="text-xs text-foreground/55">
+                    <p className="text-xs text-foreground/60">
                       For your safety, codes and links from high-risk sources are hidden.
                       If you believe this is a mistake, please verify with the original sender.
                     </p>
@@ -646,7 +646,7 @@ export default function ValueRecoveryPage() {
                 ) : modalValue.locked && modalValue.has_secret ? (
                   <div className="space-y-3 rounded-lg border border-border bg-background p-4">
                     <div className="flex items-center gap-2 text-foreground">
-                      <Lock className="h-4 w-4 text-foreground/50" />
+                      <Lock className="h-4 w-4 text-foreground/60" />
                       <span className="text-sm font-medium">Code and redemption link locked</span>
                     </div>
                     <p className="text-xs text-foreground/60">
@@ -660,26 +660,26 @@ export default function ValueRecoveryPage() {
                   <div className="space-y-3">
                     {modalValue.code && (
                       <div className="space-y-1.5">
-                        <p className="text-xs text-foreground/55">Code</p>
+                        <p className="text-xs text-foreground/60">Code</p>
                         <SecretValue value={modalValue.code} />
                       </div>
                     )}
                     {modalValue.pin && (
                       <div className="space-y-1.5">
-                        <p className="text-xs text-foreground/55">PIN</p>
+                        <p className="text-xs text-foreground/60">PIN</p>
                         <SecretValue value={modalValue.pin} />
                       </div>
                     )}
                     {modalValue.redemption_url && (
                       <div className="space-y-1.5">
-                        <p className="text-xs text-foreground/55">Link</p>
+                        <p className="text-xs text-foreground/60">Link</p>
                         <a href={modalValue.redemption_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 break-all text-sm font-medium text-primary hover:underline underline-offset-2">
                           Redemption URL <ExternalLink className="h-3.5 w-3.5" />
                         </a>
                       </div>
                     )}
                     {!modalValue.code && !modalValue.pin && !modalValue.redemption_url && (
-                      <p className="text-sm text-foreground/45">No codes extracted.</p>
+                      <p className="text-sm text-foreground/60">No codes extracted.</p>
                     )}
                   </div>
                 )}
@@ -687,7 +687,7 @@ export default function ValueRecoveryPage() {
 
               {/* Where it came from */}
               <div className="border-t border-border">
-                <p className="px-6 pt-5 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">From the email</p>
+                <p className="px-6 pt-5 text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">From the email</p>
                 <dl className="divide-y divide-border">
                   {[
                     { label: "Subject", value: modalValue.locked ? <Hidden placeholder="Your order confirmation" /> : modalValue.email_subject || "No subject" },
@@ -695,7 +695,7 @@ export default function ValueRecoveryPage() {
                     { label: "Received", value: formatDay(modalValue.email_date) ?? "Unknown" },
                   ].map((row) => (
                     <div key={row.label} className="flex items-center justify-between gap-6 px-6 py-3">
-                      <dt className="shrink-0 text-sm text-foreground/55">{row.label}</dt>
+                      <dt className="shrink-0 text-sm text-foreground/60">{row.label}</dt>
                       <dd className="min-w-0 truncate text-right text-sm font-medium text-foreground">{row.value}</dd>
                     </div>
                   ))}
@@ -706,12 +706,12 @@ export default function ValueRecoveryPage() {
                       &quot;{modalValue.email_body_snippet}&quot;
                     </blockquote>
                   ) : (
-                    <p className="text-sm text-foreground/40">No snippet available.</p>
+                    <p className="text-sm text-foreground/60">No snippet available.</p>
                   )}
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-4 border-t border-border px-6 py-3 text-[11px] tabular-nums text-foreground/40">
+              <div className="flex items-center justify-between gap-4 border-t border-border px-6 py-3 text-xs tabular-nums text-foreground/60">
                 <span>Found in scan on {formatDay(modalValue.detected_at) ?? "-"}</span>
                 <span className="font-mono">ID {modalValue.id.slice(0, 8)}</span>
               </div>
