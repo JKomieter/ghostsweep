@@ -97,7 +97,7 @@ export default function PrivacyPolicyPage() {
                         control.
                     </p>
                     <p className="text-xs text-foreground/50 mt-4">
-                        Last updated: Dec 27, 2026
+                        Last updated: Dec 31, 2026
                     </p>
                 </header>
 
@@ -223,6 +223,15 @@ export default function PrivacyPolicyPage() {
                                         </p>
                                     </div>
                                 </div>
+                                <p className="mt-3">
+                                    We use Google&apos;s Gemini AI to work out what some
+                                    emails are, such as whether one shows an account, a
+                                    subscription or a gift card. For those emails we send
+                                    Gemini the sender, the subject and part of the text, and
+                                    sometimes an attached image or PDF. We keep its answer for
+                                    just over a year, so later scans are faster, unless you
+                                    delete your scanned data sooner.
+                                </p>
                                 <p className="mt-3">
                                     You can disconnect your email account at any time to
                                     revoke access.
@@ -420,6 +429,10 @@ export default function PrivacyPolicyPage() {
                         <ul className="list-disc pl-5 space-y-1.5">
                             <li>
                                 Infrastructure providers (database, hosting, serverless).
+                            </li>
+                            <li>
+                                Google (Gemini AI), which receives parts of some emails
+                                during a scan, as described in 2.2.
                             </li>
                             <li>
                                 Have I Been Pwned, which receives the email addresses we
