@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const { inboxScanState, latestPerInbox, scanAllowance, inboxesToQueue, scanResultSummary, isActiveSweep } = await import("../lib/sweep-queue.ts");
+const { inboxScanState, latestPerInbox, scanAllowance, inboxesToQueue, scanResultSummary, isActiveSweep, ACTIVE_SWEEP_STATUSES } = await import("../lib/sweep-queue.ts");
 
 const row = (o) => ({ id: "s", email: "a@x.com", email_provider: "gmail", status: "pending", progress: 0, attempts: 0, ...o });
 
@@ -57,4 +57,14 @@ test("starting a scan queues instead of refusing because another inbox is busy",
     assert.match(all, /inboxesToQueue/);
     const title = readFileSync("app/(protected)/dashboard/_components/dashboard_page_title.tsx", "utf8");
     assert.doesNotMatch(title, /Detected \$\{latestSweep\.servicesFound/);
+});
+
+test("a scan can be cancelled at every stage, including the last ones", () => {
+    // Same stages as IN_PROGRESS_STATUSES in ghostsweep-api src/utils/sweep-claim.ts, plus the queue
+    assert.deepEqual([...ACTIVE_SWEEP_STATUSES], [
+        "pending", "processing", "account_discovery", "metadata_extraction", "service_normalisation",
+        "account_classification", "data_ingestion", "newsletter_extraction", "value_extraction",
+    ]);
+    const route = readFileSync(new URL("../app/api/sweep/cancel/[id]/route.ts", import.meta.url), "utf8");
+    assert.match(route, /allowedToCancelStatuses[^=]*= ACTIVE_SWEEP_STATUSES;/, "Cancel must use the shared list, not its own copy");
 });
