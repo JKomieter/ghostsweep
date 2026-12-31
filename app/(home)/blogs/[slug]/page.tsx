@@ -122,19 +122,19 @@ export default async function BlogPostPage(rawParams: PageParams) {
         ),
         p: (props) => (
             <p
-                className="my-4 text-[15px] leading-[1.8] text-foreground/50"
+                className="my-4 text-[15px] leading-[1.8] text-foreground/60"
                 {...props}
             />
         ),
         ul: (props) => (
             <ul
-                className="my-4 list-disc pl-5 text-[15px] text-foreground/50 space-y-1.5"
+                className="my-4 list-disc pl-5 text-[15px] text-foreground/60 space-y-1.5"
                 {...props}
             />
         ),
         ol: (props) => (
             <ol
-                className="my-4 list-decimal pl-5 text-[15px] text-foreground/50 space-y-1.5"
+                className="my-4 list-decimal pl-5 text-[15px] text-foreground/60 space-y-1.5"
                 {...props}
             />
         ),
@@ -220,7 +220,7 @@ export default async function BlogPostPage(rawParams: PageParams) {
                 {/* Back */}
                 <Link
                     href="/blogs"
-                    className="inline-flex items-center gap-1.5 text-xs text-foreground/55 hover:text-foreground transition-colors"
+                    className="inline-flex items-center gap-1.5 text-xs text-foreground/60 hover:text-foreground transition-colors"
                 >
                     <ArrowLeft className="h-3 w-3" />
                     Back to blog
@@ -228,7 +228,7 @@ export default async function BlogPostPage(rawParams: PageParams) {
 
                 {/* Header */}
                 <header className="space-y-5">
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-foreground/55">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-foreground/60">
                         {post.category && (
                             <span className="rounded-md border border-foreground/5 bg-foreground/3 px-2 py-0.5 text-[10px] uppercase tracking-wider text-foreground/65">
                                 {post.category}
@@ -251,7 +251,7 @@ export default async function BlogPostPage(rawParams: PageParams) {
                     </h1>
 
                     {post.excerpt && (
-                        <p className="text-base text-foreground/65 font-light leading-relaxed max-w-xl">
+                        <p className="text-base text-foreground/65 font-normal leading-relaxed max-w-xl">
                             {post.excerpt}
                         </p>
                     )}

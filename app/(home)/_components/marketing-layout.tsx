@@ -3,7 +3,7 @@
 export const container = (width = "max-w-6xl") => `mx-auto w-full ${width} px-5 sm:px-8`;
 export const CONTAINER = container();
 export const SECTION = "border-t border-border py-14 sm:py-20 lg:py-24";
-export const EYEBROW = "text-xs font-medium uppercase tracking-[0.12em] text-foreground/50";
+export const EYEBROW = "text-xs font-medium uppercase tracking-[0.12em] text-foreground/60";
 
 export function SectionHeading({
     eyebrow,
@@ -30,7 +30,7 @@ export function SectionHeading({
                 {muted && (
                     <>
                         <br className="hidden sm:block" />{" "}
-                        <span className="text-foreground/40">{muted}</span>
+                        <span className="text-foreground/60">{muted}</span>
                     </>
                 )}
             </Heading>

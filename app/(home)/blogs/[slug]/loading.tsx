@@ -11,7 +11,7 @@ export default function Loading() {
     return (
         <main className="min-h-screen bg-background">
             <div className="mx-auto max-w-2xl px-6 pt-24 pb-20 sm:pt-32 space-y-10">
-                <span className="inline-flex items-center gap-1.5 text-xs text-foreground/55">
+                <span className="inline-flex items-center gap-1.5 text-xs text-foreground/60">
                     <ArrowLeft className="h-3 w-3" />
                     Back to blog
                 </span>

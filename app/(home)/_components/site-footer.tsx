@@ -46,7 +46,7 @@ export default function SiteFooter() {
                             <Logo className="h-5 w-auto text-primary" />
                             <span className="text-[15px] font-semibold tracking-tight text-foreground">GhostSweep</span>
                         </Link>
-                        <p className="mt-4 max-w-xs text-sm leading-relaxed text-foreground/55">
+                        <p className="mt-4 max-w-xs text-sm leading-relaxed text-foreground/60">
                             Know your digital shadow.
                         </p>
                         <div className="mt-6 flex items-center gap-4 text-foreground/60">
@@ -74,7 +74,7 @@ export default function SiteFooter() {
                     <div className="grid grid-cols-2 gap-10 sm:grid-cols-3 md:contents">
                         {COLUMNS.map((col) => (
                             <nav key={col.title} aria-label={col.title}>
-                                <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/45">
+                                <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">
                                     {col.title}
                                 </h2>
                                 <ul className="mt-4 space-y-3 text-sm">
@@ -98,7 +98,7 @@ export default function SiteFooter() {
                 </div>
 
                 <div className="mt-14 border-t border-border pt-6">
-                    <p className="text-xs text-foreground/50">
+                    <p className="text-xs text-foreground/60">
                         © {new Date().getFullYear()} GhostSweep Inc. Privacy-first.
                     </p>
                 </div>

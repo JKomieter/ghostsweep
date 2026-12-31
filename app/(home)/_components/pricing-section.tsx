@@ -30,10 +30,10 @@ function PlanPrice({ price, period, note, alt, strongNote }: { price: string; pe
         <>
             <div className="mt-6 flex items-baseline gap-1">
                 <span className="text-4xl font-semibold tracking-tight tabular-nums text-foreground">{price}</span>
-                {period && <span className="text-sm text-foreground/50">{period}</span>}
+                {period && <span className="text-sm text-foreground/60">{period}</span>}
             </div>
-            <p className={`mt-1.5 min-h-5 ${strongNote ? "text-sm font-medium text-foreground" : "text-xs text-foreground/50"}`}>{note}</p>
-            {alt && <p className="mt-0.5 text-xs text-foreground/50">{alt}</p>}
+            <p className={`mt-1.5 min-h-5 ${strongNote ? "text-sm font-medium text-foreground" : "text-xs text-foreground/60"}`}>{note}</p>
+            {alt && <p className="mt-0.5 text-xs text-foreground/60">{alt}</p>}
         </>
     );
 }
@@ -103,7 +103,7 @@ export default function PricingSection({
                     {/* Free */}
                     <div className="flex flex-col p-6 sm:p-8">
                         <h3 className="text-base font-semibold text-foreground">{FREE_PLAN.name}</h3>
-                        <p className="mt-1 text-sm text-foreground/55">See what&apos;s out there.</p>
+                        <p className="mt-1 text-sm text-foreground/60">See what&apos;s out there.</p>
                         <PlanPrice price={FREE_PLAN.price} note={FREE_PLAN.note} />
                         <PlanFeatures items={FREE_PLAN.features.filter((f) => !f.locked).map((f) => f.text)} />
                         <PlanButton href={`${SIGNUP_HREF}${refParam}`}>Start free</PlanButton>
@@ -112,11 +112,11 @@ export default function PricingSection({
                     {/* Buster — one-off */}
                     <div className="flex flex-col p-6 sm:p-8">
                         <h3 className="text-base font-semibold text-foreground">{buster.name}</h3>
-                        <p className="mt-1 text-sm text-foreground/55">One full cleanup, paid once.</p>
+                        <p className="mt-1 text-sm text-foreground/60">One full cleanup, paid once.</p>
                         <PlanPrice price={buster.price} note={buster.note} />
                         <PlanFeatures items={buster.features} />
                         <PlanButton href={`/login?mode=signup&plan=buster${refParam}`}>{buster.cta}</PlanButton>
-                        <p className="mt-3 text-xs leading-relaxed text-foreground/45">{BUSTER_REFUND_NOTE}</p>
+                        <p className="mt-3 text-xs leading-relaxed text-foreground/60">{BUSTER_REFUND_NOTE}</p>
                     </div>
 
                     {/* Pro — ongoing */}
@@ -136,7 +136,7 @@ export default function PricingSection({
                                         aria-checked={billing === b}
                                         onClick={() => setBilling(b)}
                                         className={`rounded-[5px] px-2.5 py-1 font-medium capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-                                            billing === b ? "bg-foreground text-background" : "text-foreground/55 hover:text-foreground"
+                                            billing === b ? "bg-foreground text-background" : "text-foreground/60 hover:text-foreground"
                                         }`}
                                     >
                                         {b}
@@ -144,18 +144,18 @@ export default function PricingSection({
                                 ))}
                             </div>
                         </div>
-                        <p className="mt-1 text-sm text-foreground/55">Unlimited deletion requests by email, automatic follow-ups and a monthly ghost report.</p>
+                        <p className="mt-1 text-sm text-foreground/60">Unlimited deletion requests by email, automatic follow-ups and a monthly ghost report.</p>
                         <PlanPrice price={proPrice.price} period={proPrice.period} note={proPrice.note} alt={proPrice.alt} strongNote={billing === "annual"} />
                         <PlanFeatures items={proFeatures} />
                         <PlanButton primary href={`/login?mode=signup&plan=${billing}${refParam}`}>{`${pro.cta}, ${pro.price}${pro.period}`}</PlanButton>
                     </div>
                 </div>
 
-                <p className="mt-6 inline-flex items-center gap-2 text-sm text-foreground/50">
+                <p className="mt-6 inline-flex items-center gap-2 text-sm text-foreground/60">
                     <Lock className="h-3.5 w-3.5" aria-hidden />
                     {CHECKOUT_REASSURANCE}
                 </p>
-                <p className="mt-2 text-sm text-foreground/50">{PERSONAL_USE_NOTE}</p>
+                <p className="mt-2 text-sm text-foreground/60">{PERSONAL_USE_NOTE}</p>
             </div>
         </section>
     );

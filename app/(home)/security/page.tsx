@@ -21,7 +21,7 @@ import {
 export const metadata: Metadata = {
     title: "Security & Privacy | How GhostSweep Protects Your Data",
     description:
-        "Learn how GhostSweep securely scans your email using transient, zero-storage analysis, Google OAuth, and privacy-first design.",
+        "Learn how GhostSweep securely scans your email for your accounts, what it keeps, and what it never does with your data.",
     keywords: [
         "email security",
         "privacy protection",
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     openGraph: {
         title: "Security & Privacy | How GhostSweep Protects Your Data",
         description:
-            "Discover how GhostSweep protects your privacy with transient, zero-storage scanning.",
+            "Discover how GhostSweep scans your email, what it keeps, and what it never does with your data.",
         url: "https://www.ghostsweep.com/security",
         type: "website",
     },
@@ -47,7 +47,7 @@ const securityPageSchema = {
     "@type": "WebPage",
     name: "Security & Privacy | How GhostSweep Protects Your Data",
     description:
-        "Learn how GhostSweep securely scans your email using transient, zero-storage analysis.",
+        "Learn how GhostSweep securely scans your email, what it keeps, and what it never does with your data.",
     url: "https://www.ghostsweep.com/security",
     publisher: {
         "@type": "Organization",
@@ -72,18 +72,18 @@ export default function SecurityPage() {
             <div className="mx-auto max-w-4xl px-6 pt-24 pb-20 sm:pt-32 space-y-20">
                 {/* Hero */}
                 <section className="text-center max-w-3xl mx-auto space-y-6">
-                    <div className="inline-flex items-center gap-2 rounded-md border border-foreground/10 bg-foreground/5 px-4 py-1.5 text-xs text-foreground/50">
+                    <div className="inline-flex items-center gap-2 rounded-md border border-foreground/10 bg-foreground/5 px-4 py-1.5 text-xs text-foreground/60">
                         <Shield className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                        Google OAuth · Zero-storage scanning · You control all actions
+                        Google OAuth · We keep what we find, not your full emails · You control all actions
                     </div>
 
                     <h1 className="text-4xl sm:text-6xl font-semibold tracking-tight text-foreground leading-[1.08]">
                         Your security.
                         <br />
-                        <span className="text-foreground/55">Our obsession.</span>
+                        <span className="text-foreground/60">Our obsession.</span>
                     </h1>
 
-                    <p className="mx-auto max-w-xl text-lg text-foreground/65 font-light leading-relaxed">
+                    <p className="mx-auto max-w-xl text-lg text-foreground/65 font-normal leading-relaxed">
                         We help you find money and clean up accounts. That means your
                         security gets treated like a bank would — transient processing,
                         minimal storage, and you control every action.
@@ -156,7 +156,7 @@ export default function SecurityPage() {
                                 timestamps) to build your service list. When you take
                                 action, it only happens with your explicit confirmation.
                             </p>
-                            <div className="grid gap-3 sm:grid-cols-3 text-xs text-foreground/50">
+                            <div className="grid gap-3 sm:grid-cols-3 text-xs text-foreground/60">
                                 {[
                                     "No storing full email bodies.",
                                     "Deletion emails sent only after you preview and approve.",
@@ -205,10 +205,10 @@ export default function SecurityPage() {
 
                             <div className="space-y-5">
                                 <div>
-                                    <h4 className="text-[10px] uppercase tracking-widest text-foreground/50 mb-2">
+                                    <h4 className="text-[10px] uppercase tracking-widest text-foreground/60 mb-2">
                                         For value scanning
                                     </h4>
-                                    <ul className="space-y-2 text-xs text-foreground/50">
+                                    <ul className="space-y-2 text-xs text-foreground/60">
                                         <li className="flex items-start gap-2">
                                             <CheckCircle className="h-3.5 w-3.5 text-emerald-600/60 dark:text-emerald-400/60 mt-0.5 shrink-0" />
                                             Sender addresses
@@ -226,17 +226,17 @@ export default function SecurityPage() {
                                 </div>
 
                                 <div>
-                                    <h4 className="text-[10px] uppercase tracking-widest text-foreground/50 mb-2">
+                                    <h4 className="text-[10px] uppercase tracking-widest text-foreground/60 mb-2">
                                         For deletion requests (optional)
                                     </h4>
-                                    <ul className="space-y-2 text-xs text-foreground/50">
+                                    <ul className="space-y-2 text-xs text-foreground/60">
                                         <li className="flex items-start gap-2">
-                                            <Send className="h-3.5 w-3.5 text-foreground/55 mt-0.5 shrink-0" />
+                                            <Send className="h-3.5 w-3.5 text-foreground/60 mt-0.5 shrink-0" />
                                             Send deletion emails when you click Start
                                             Deletion
                                         </li>
                                         <li className="flex items-start gap-2">
-                                            <Mail className="h-3.5 w-3.5 text-foreground/55 mt-0.5 shrink-0" />
+                                            <Mail className="h-3.5 w-3.5 text-foreground/60 mt-0.5 shrink-0" />
                                             Track deletion request status
                                         </li>
                                     </ul>
@@ -245,10 +245,10 @@ export default function SecurityPage() {
                         </div>
 
                         {/* Cannot access */}
-                        <div className="rounded-2xl border border-red-500/15 bg-red-500/5 p-7 space-y-6">
+                        <div className="rounded-2xl border border-border bg-card p-7 space-y-6">
                             <div className="flex items-center gap-3">
-                                <div className="h-10 w-10 rounded-xl bg-red-500/10 flex items-center justify-center">
-                                    <EyeOff className="h-5 w-5 text-red-600 dark:text-red-400" />
+                                <div className="h-10 w-10 rounded-xl bg-foreground/5 flex items-center justify-center">
+                                    <EyeOff className="h-5 w-5 text-foreground/60" />
                                 </div>
                                 <h3 className="text-sm font-medium text-foreground">
                                     What we never do
@@ -279,12 +279,12 @@ export default function SecurityPage() {
                                         className="rounded-xl bg-background/30 p-3"
                                     >
                                         <p className="text-xs font-medium text-foreground mb-0.5">
-                                            <span className="text-red-600 dark:text-red-400 mr-1.5">
+                                            <span className="text-foreground/60 mr-1.5">
                                                 ✕
                                             </span>
                                             {item.title}
                                         </p>
-                                        <p className="text-xs text-foreground/55 pl-5">
+                                        <p className="text-xs text-foreground/60 pl-5">
                                             {item.text}
                                         </p>
                                     </li>
@@ -329,6 +329,10 @@ export default function SecurityPage() {
                                         detail: "Services appearing in public breach datasets.",
                                     },
                                     {
+                                        label: "Gift cards, subscriptions and offers",
+                                        detail: "The email subject, a short snippet, and any code or amount found.",
+                                    },
+                                    {
                                         label: "Deletion tracking",
                                         detail: "Status, timestamps, and progress.",
                                     },
@@ -342,7 +346,7 @@ export default function SecurityPage() {
                                             <p className="font-medium text-foreground">
                                                 {item.label}
                                             </p>
-                                            <p className="text-foreground/55 mt-0.5">
+                                            <p className="text-foreground/60 mt-0.5">
                                                 {item.detail}
                                             </p>
                                         </div>
@@ -384,7 +388,7 @@ export default function SecurityPage() {
                                             <p className="font-medium text-foreground">
                                                 {item.label}
                                             </p>
-                                            <p className="text-foreground/55 mt-0.5">
+                                            <p className="text-foreground/60 mt-0.5">
                                                 {item.detail}
                                             </p>
                                         </div>
@@ -392,7 +396,7 @@ export default function SecurityPage() {
                                 ))}
                             </ul>
                             <div className="pt-4 border-t border-foreground/10">
-                                <p className="text-[11px] text-foreground/55">
+                                <p className="text-xs text-foreground/60">
                                     Disconnect your email and delete your scan data
                                     anytime. We remove all associated records.
                                 </p>
@@ -498,7 +502,7 @@ export default function SecurityPage() {
                         ))}
                     </div>
 
-                    <p className="text-center text-xs text-foreground/50">
+                    <p className="text-center text-xs text-foreground/60">
                         Providers are used only to operate GhostSweep and are not
                         permitted to use your data for advertising or resale.
                     </p>
@@ -575,9 +579,9 @@ export default function SecurityPage() {
                         </div>
                     </div>
 
-                    <div className="rounded-2xl border border-red-500/15 bg-red-500/5 p-7 space-y-4">
+                    <div className="rounded-2xl border border-border bg-card p-7 space-y-4">
                         <div className="flex items-start gap-3">
-                            <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                            <AlertCircle className="h-5 w-5 text-foreground/60 shrink-0 mt-0.5" />
                             <div>
                                 <h3 className="text-sm font-medium text-foreground mb-2">
                                     Report a security issue
@@ -588,7 +592,7 @@ export default function SecurityPage() {
                                 </p>
                                 <a
                                     href="mailto:support@ghostsweep.com"
-                                    className="text-xs text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 underline transition"
+                                    className="text-xs text-primary hover:text-primary/80 underline transition"
                                 >
                                     support@ghostsweep.com
                                 </a>
@@ -599,7 +603,7 @@ export default function SecurityPage() {
 
                 {/* Final note */}
                 <section className="border-t border-foreground/5 pt-10 text-center">
-                    <p className="text-sm text-foreground/55 max-w-2xl mx-auto leading-relaxed">
+                    <p className="text-sm text-foreground/60 max-w-2xl mx-auto leading-relaxed">
                         GhostSweep exists to give you visibility and control — not to
                         become another data risk. Questions?{" "}
                         <a

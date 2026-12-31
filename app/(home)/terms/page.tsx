@@ -84,7 +84,7 @@ export default function TermsPage() {
             <div className="mx-auto max-w-3xl px-6 pt-24 pb-20 sm:pt-32">
                 {/* Header */}
                 <header className="mb-16">
-                    <p className="text-sm uppercase tracking-[0.2em] text-foreground/50 mb-4">
+                    <p className="text-sm uppercase tracking-[0.2em] text-foreground/60 mb-4">
                         Terms of Service
                     </p>
                     <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-foreground mb-6">
@@ -95,7 +95,7 @@ export default function TermsPage() {
                         creating an account or using the service, you agree to be bound
                         by these Terms.
                     </p>
-                    <p className="text-xs text-foreground/50 mt-4">
+                    <p className="text-xs text-foreground/60 mt-4">
                         Last updated: Dec 22, 2026
                     </p>
                 </header>
@@ -135,7 +135,7 @@ export default function TermsPage() {
                 </div>
 
                 {/* Sections */}
-                <div className="space-y-12 text-sm text-foreground/50 leading-relaxed">
+                <div className="space-y-12 text-sm text-foreground/60 leading-relaxed">
                     <Section title="1. Agreement to Terms">
                         <p>
                             By accessing or using GhostSweep, you agree to be bound by
@@ -379,7 +379,7 @@ export default function TermsPage() {
                                 support@ghostsweep.com
                             </a>
                         </p>
-                        <p className="text-xs text-foreground/50 mt-2">
+                        <p className="text-xs text-foreground/60 mt-2">
                             Please do not send sensitive information (passwords, card
                             numbers) via email.
                         </p>
@@ -390,7 +390,7 @@ export default function TermsPage() {
                 <div className="mt-16 pt-8 border-t border-foreground/5">
                     <Link
                         href="/"
-                        className="inline-flex items-center gap-2 text-sm text-foreground/55 hover:text-foreground transition"
+                        className="inline-flex items-center gap-2 text-sm text-foreground/60 hover:text-foreground transition"
                     >
                         <ArrowRight className="h-3.5 w-3.5 rotate-180" />
                         Back to GhostSweep

@@ -51,7 +51,7 @@ function SiteLogo({ domain, fallback }: { domain: string; fallback: string }) {
       domain={domain}
       name={fallback}
       initials={2}
-      fallbackClassName="text-xs font-semibold text-foreground/55 uppercase"
+      fallbackClassName="text-xs font-semibold text-foreground/60 uppercase"
     />
   );
 }
@@ -88,14 +88,14 @@ function ResultRow({
         <p className="text-[15px] font-medium text-foreground truncate">
           {profile.site_name}
         </p>
-        <p className="text-[13px] text-foreground/50 truncate">{domain}</p>
+        <p className="text-[13px] text-foreground/60 truncate">{domain}</p>
       </div>
 
       <a
         href={profile.profile_url}
         target="_blank"
         rel="noopener noreferrer"
-        className="hidden shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-foreground/55 transition-colors hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex"
+        className="hidden shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-foreground/60 transition-colors hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex"
       >
         View
         <ExternalLink className="h-3 w-3" aria-hidden />
@@ -371,7 +371,7 @@ export default function TeaserScan({
   const quietButton =
     "inline-flex items-center justify-center rounded-md border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground/70 transition-colors hover:bg-muted/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
   const field =
-    "w-full rounded-md border border-border bg-background py-3 pl-10 pr-4 text-[15px] text-foreground placeholder:text-foreground/40 transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/15";
+    "w-full rounded-md border border-border bg-background py-3 pl-10 pr-4 text-[15px] text-foreground placeholder:text-foreground/50 transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/15";
 
   return (
     <div className="w-full" ref={sectionRef}>
@@ -396,7 +396,7 @@ export default function TeaserScan({
           >
             <div className="relative">
               <label htmlFor="teaser-username" className="sr-only">Username</label>
-              <User className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-foreground/40" aria-hidden />
+              <User className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-foreground/60" aria-hidden />
               <input
                 id="teaser-username"
                 type="text"
@@ -411,7 +411,7 @@ export default function TeaserScan({
             </div>
             <div className="relative">
               <label htmlFor="teaser-email" className="sr-only">Email (optional)</label>
-              <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-foreground/40" aria-hidden />
+              <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-foreground/60" aria-hidden />
               <input
                 id="teaser-email"
                 type="email"
@@ -432,7 +432,7 @@ export default function TeaserScan({
             </button>
           </form>
 
-          <p className="mt-4 text-center text-xs text-foreground/45">
+          <p className="mt-4 text-center text-xs text-foreground/60">
             {scansRemaining !== null
               ? `${scansRemaining} free scan${scansRemaining !== 1 ? "s" : ""} remaining today`
               : "3 free scans per day · No account required"}
@@ -446,7 +446,7 @@ export default function TeaserScan({
           {/* Header */}
           <div className="flex items-center gap-3 border-b border-border px-5 py-4">
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">
+              <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">
                 Shadow scan
               </p>
               <p className="mt-0.5 truncate text-[15px] font-semibold text-foreground">
@@ -454,7 +454,7 @@ export default function TeaserScan({
               </p>
             </div>
             {status === "scanning" && (
-              <span className="inline-flex items-center gap-1.5 text-xs text-foreground/55">
+              <span className="inline-flex items-center gap-1.5 text-xs text-foreground/60">
                 <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" aria-hidden />
                 Scanning
               </span>
@@ -464,8 +464,8 @@ export default function TeaserScan({
           {/* Progress area */}
           <div className="space-y-3 border-b border-border px-5 py-4" aria-live="polite">
             <div className="flex items-center justify-between gap-4 text-sm">
-              <span className="truncate text-foreground/55">{currentMessage}</span>
-              <span className="tabular-nums text-foreground/55">
+              <span className="truncate text-foreground/60">{currentMessage}</span>
+              <span className="tabular-nums text-foreground/60">
                 {progress}%
               </span>
             </div>
@@ -501,7 +501,7 @@ export default function TeaserScan({
                   {/* Upgrade overlay */}
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-card/85 px-4 text-center">
                     <p className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground/80">
-                      <Lock className="h-3.5 w-3.5 text-foreground/45" aria-hidden />
+                      <Lock className="h-3.5 w-3.5 text-foreground/60" aria-hidden />
                       {hiddenCount} more profile{hiddenCount !== 1 ? "s" : ""} found. Sign up to see them.
                     </p>
                     <Link
