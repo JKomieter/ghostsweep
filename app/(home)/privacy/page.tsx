@@ -248,6 +248,12 @@ export default function PrivacyPolicyPage() {
                                         Detected services/domains from your inbox signals.
                                     </li>
                                     <li>
+                                        For subscriptions, gift cards, rewards, coupons and
+                                        refunds: the email&apos;s sender, subject, date and
+                                        short preview, plus details such as the price, code or
+                                        PIN. Never the full email.
+                                    </li>
+                                    <li>
                                         Activity indicators (first seen, last seen, message
                                         counts).
                                     </li>

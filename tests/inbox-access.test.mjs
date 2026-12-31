@@ -30,8 +30,10 @@ test("the FAQ structured data matches the visible FAQ, and the buttons it names 
     assert.match(settings, />Disconnect</);
 });
 
-test("the privacy policy names the AI service too, where it covers scanning and sharing", () => {
+test("the privacy policy says the same about AI and saved email details", () => {
     const policy = readFileSync("app/(home)/privacy/page.tsx", "utf8");
     assert.match(policy, /We use Google&apos;s Gemini AI/);
     assert.match(policy, /Google \(Gemini AI\), which receives parts of some emails/);
+    // Same as the found_values row the scanner saves
+    assert.match(policy, /sender, subject, date and\s+short preview, plus details such as the price, code or\s+PIN/);
 });
