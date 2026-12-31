@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Header from "./_components/app_header"
+import { SideNav } from "./_components/app_sidebar"
 import { DashboardProvider } from "./_components/dashboard-provider"
 import PendingPlanRedirect from "./_components/pending-plan-redirect"
 import OutlookSendResult from "./_components/deletion_requests/outlook_send_result"
@@ -30,10 +31,11 @@ export default function DashboardLayout({
 }) {
     return (
         <DashboardProvider>
-            <main className="bg-background relative">
+            <main className="bg-background relative xl:pl-60">
                 <PendingPlanRedirect />
                 <OutlookSendResult />
                 <Header />
+                <SideNav />
                 <PaymentFailedBanner />
                 {children}
             </main>

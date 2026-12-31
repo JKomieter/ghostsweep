@@ -6,7 +6,7 @@ import Loading from "../loading";
 import { useSearchParams, useRouter } from "next/navigation";
 import AccountsTable, { type AccountsResult } from "../_components/accounts/accounts_table";
 import AccountsOverview from "../_components/accounts/accounts_overview";
-import { ACCOUNTS_PAGE_SIZE } from "@/lib/account-paging";
+import { accountsQuery } from "../_components/dashboard_queries";
 import AccountsOverviewSkeleton from "../_components/accounts/accounts_overview_skeleton";
 import DeletionRequestsTable, {
     type DeletionFilter,
@@ -89,22 +89,8 @@ function AccountsPageContent() {
     }, [activeTab, status, sort, debouncedSearch, emailFilter, whitelistedFilter, page, deletionsFilter, router]);
 
     // Fetch accounts data: one page; counts and the score cover every account
-    const { data: accountsResult, status: accountsStatus, isFetching: accountsFetching } = useQuery<AccountsResult>({
-        queryKey: ["accounts", status, sort, debouncedSearch, emailFilter, whitelistedFilter, page],
-        queryFn: async () => {
-            const params = new URLSearchParams();
-            if (status !== "all") params.set("status", status);
-            if (sort !== "risk") params.set("sort", sort);
-            if (debouncedSearch) params.set("search", debouncedSearch);
-            if (emailFilter !== "all") params.set("email", emailFilter);
-            if (whitelistedFilter) params.set("whitelisted", whitelistedFilter);
-            params.set("page", String(page));
-            params.set("pageSize", String(ACCOUNTS_PAGE_SIZE));
-
-            const res = await fetch(`/api/dashboard/accounts?${params.toString()}`);
-            if (!res.ok) throw new Error("Failed to fetch accounts");
-            return res.json();
-        },
+    const { data: accountsResult, status: accountsStatus, isFetching: accountsFetching } = useQuery({
+        ...accountsQuery({ status, sort, search: debouncedSearch, email: emailFilter, whitelisted: whitelistedFilter, page }),
         placeholderData: keepPreviousData,
         refetchOnWindowFocus: false,
     });

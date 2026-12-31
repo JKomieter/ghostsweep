@@ -55,9 +55,8 @@ async function setKept(id: string, kept: boolean) {
     if (!res.ok) throw new Error("Couldn't update Keep");
 }
 
-export default function NextStepPlan() {
-    const queryClient = useQueryClient();
-    const { data, status } = useQuery<ProgressResponse>({
+export function useProgress() {
+    return useQuery<ProgressResponse>({
         queryKey: PROGRESS_QUERY_KEY,
         queryFn: async () => {
             const res = await fetch("/api/dashboard/progress");
@@ -66,6 +65,11 @@ export default function NextStepPlan() {
         },
         staleTime: 60_000,
     });
+}
+
+export default function NextStepPlan() {
+    const queryClient = useQueryClient();
+    const { data, status } = useProgress();
 
     const refresh = () => {
         queryClient.invalidateQueries({ queryKey: PROGRESS_QUERY_KEY });

@@ -12,6 +12,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useQueryClient, useMutation } from "@tanstack/react-query";
+import { loadAccountEarly } from "../dashboard_queries";
+import { useEarlyLoad } from "../use_early_load";
 import { toast } from "sonner";
 import LockedAccountsTeaser, { type LockedSummary } from "./locked_accounts_teaser";
 import { UpgradeTrigger, usePaywall, UpgradeRequiredError, throwIfUpgradeRequired } from "../upgrade_paywall";
@@ -169,6 +171,7 @@ export default function AccountsTable({
     const { openPaywall } = usePaywall();
     const router = useRouter();
     const queryClient = useQueryClient();
+    const earlyLoad = useEarlyLoad();
     // Selection survives paging: kept by id with the row, so bulk actions see rows on other pages
     const [selected, setSelected] = useState<Map<string, AccountRow>>(new Map());
     const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -401,6 +404,7 @@ export default function AccountsTable({
                                     className={`group relative flex cursor-pointer items-center gap-4 px-4 py-4 transition-colors sm:px-5 ${
                                         isSelected ? "bg-primary/[0.04]" : "hover:bg-foreground/[0.02]"
                                     }`}
+                                    {...earlyLoad(() => loadAccountEarly(queryClient, row.id))}
                                     onClick={(e) => {
                                         const target = e.target as HTMLElement;
                                         if (target.closest("button, a, input, [role='checkbox']")) return;
@@ -579,7 +583,7 @@ export default function AccountsTable({
 
             {/* Bulk actions: floats at the bottom while anything is selected */}
             {selectedIds.length > 0 && (
-                <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
+                <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4 xl:left-60">
                     <div
                         role="toolbar"
                         aria-label="Selected accounts"

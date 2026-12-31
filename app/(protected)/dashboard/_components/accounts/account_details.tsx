@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import ServiceLogo from "@/components/service-logo";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import {
@@ -22,6 +23,7 @@ import {
     RotateCcw,
 } from "lucide-react";
 import { toast } from "sonner";
+import { accountDetailsQuery } from "../dashboard_queries";
 import { useMarkDeleted } from "./use_mark_deleted";
 
 import { Button } from "@/components/ui/button";
@@ -123,17 +125,13 @@ type Props = {
 export default function AccountDetailsPage({ accountId }: Props) {
     const { openPaywall } = usePaywall();
     const queryClient = useQueryClient();
+    const router = useRouter();
     const [emailModalOpen, setEmailModalOpen] = useState(false);
     const [sendDialogOpen, setSendDialogOpen] = useState(false);
 
     // Fetch account details
-    const { data: account, status } = useQuery<AccountDetails>({
-        queryKey: ["account_details", accountId],
-        queryFn: async () => {
-            const res = await fetch(`/api/dashboard/accounts/${accountId}`);
-            if (!res.ok) throw new Error("Failed to fetch account details");
-            return res.json();
-        },
+    const { data: account, status } = useQuery({
+        ...accountDetailsQuery<AccountDetails>(accountId),
         enabled: !!accountId,
     });
 
@@ -174,7 +172,7 @@ export default function AccountDetailsPage({ accountId }: Props) {
         onSuccess: () => {
             toast.success("Removed from your list");
             queryClient.invalidateQueries({ queryKey: ["accounts"] });
-            window.location.href = "/dashboard/accounts";
+            router.push("/dashboard/accounts");
         },
         onError: (err: Error) => {
             if (err instanceof UpgradeRequiredError) return openPaywall("accounts");
@@ -210,7 +208,7 @@ export default function AccountDetailsPage({ accountId }: Props) {
             });
             queryClient.invalidateQueries({ queryKey: ["accounts"] });
             queryClient.invalidateQueries({ queryKey: ["excluded_domains"] });
-            window.location.href = "/dashboard/accounts";
+            router.push("/dashboard/accounts");
         },
         onError: (err: Error) => toast.error(err.message),
     });
