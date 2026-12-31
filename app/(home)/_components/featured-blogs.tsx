@@ -9,7 +9,7 @@ export default async function FeaturedBlogs() {
     if (posts.length === 0) return null;
 
     return (
-        <section className="border-t border-border py-20 sm:py-28" id="blog">
+        <section className="border-t border-border py-14 sm:py-20 lg:py-24" id="blog">
             <div className="mx-auto max-w-5xl px-6">
                 <div className="mb-10 flex flex-col gap-4 sm:mb-12 sm:flex-row sm:items-end sm:justify-between">
                     <div className="space-y-3">
@@ -25,7 +25,8 @@ export default async function FeaturedBlogs() {
                     </Link>
                 </div>
 
-                <div className="grid gap-5 md:grid-cols-3">
+                {/* Phones get the first post and the link to the rest: three tall cards were two screens of scrolling */}
+                <div className="grid gap-5 max-md:[&>*:not(:first-child)]:hidden md:grid-cols-3">
                     {posts.map((post) => (
                         <BlogPostCard key={post.id} post={post} />
                     ))}

@@ -33,3 +33,18 @@ test("the homepage and the public stats API don't show a gift card total from us
     assert.doesNotMatch(read("app/(home)/_components/home-page-client.tsx"), /giftCardValue|in gift cards found/);
     assert.doesNotMatch(read("app/api/marketing/stats/route.ts"), /giftCardValue/);
 });
+
+test("the homepage doesn't claim what isn't so", () => {
+    const src = read("app/(home)/_components/home-page-client.tsx");
+    // We read email to scan it, so it isn't end-to-end encrypted; Google requires CASA but doesn't do it;
+    // and we don't know which newsletters someone opened.
+    assert.doesNotMatch(src, /end[- ]to[- ]end|verified by Google|never opened/i);
+    assert.match(src, /Only the company can delete your account/);
+});
+
+test("people see why connecting is safe, and what users say, before the price", () => {
+    const src = read("app/(home)/_components/home-page-client.tsx");
+    const at = (name) => src.lastIndexOf(`<${name} />`);
+    assert.ok(at("PrivacySection") > 0 && at("PrivacySection") < at("TestimonialsSection"));
+    assert.ok(at("TestimonialsSection") < at("PricingSection"));
+});
