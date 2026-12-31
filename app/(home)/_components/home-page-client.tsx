@@ -12,9 +12,7 @@ import {
     ShieldCheck,
     Fingerprint,
     ScanSearch,
-    Search,
     Trash2,
-    Shield,
     Eye,
     AlertTriangle,
     ChevronDown,
@@ -48,7 +46,7 @@ const FAQS = [
     },
     {
         q: "Is GhostSweep safe to use with my email?",
-        a: "Yes. GhostSweep is CASA Tier 2 verified by Google. We use transient, RAM-only processing — your raw email data is never stored, never sold, never shared. You can revoke access at any time from GhostSweep or your Google/Microsoft account.",
+        a: "Yes. GhostSweep has passed CASA Tier 2, the security assessment Google requires for apps that read Gmail. We use transient, RAM-only processing — your raw email data is never stored, never sold, never shared. You can revoke access at any time from GhostSweep or your Google/Microsoft account.",
     },
     {
         q: "Is it really free to start?",
@@ -189,7 +187,8 @@ function CasaBadge() {
 
 // Every line here must stay true and match the FAQ / security page.
 const ACCESS_FACTS = [
-    { label: "Inbox access", value: "Gmail or Outlook, revoke anytime" },
+    { label: "Permission", value: "Read your Gmail or Outlook email, to find sign-ups and receipts" },
+    { label: "Without asking", value: "Nothing is sent, moved or deleted" },
     { label: "Email content", value: "Processed in memory, full emails never kept" },
     { label: "Your data", value: "Never sold, never shared" },
     { label: "Revoking", value: "Anytime, from GhostSweep or your Google / Microsoft account" },
@@ -242,14 +241,15 @@ const SAMPLE_RESULTS: { label: string; value: string; tone?: "red" | "amber" }[]
     { label: "Accounts in known breaches", value: "12", tone: "red" },
     { label: "Shadow profiles on other sites", value: "37" },
     { label: "Gift cards, credits & rewards", value: "$285", tone: "amber" },
-    { label: "Newsletters never opened", value: "18" },
+    { label: "Newsletters you could stop", value: "18" },
 ];
 
+// Wide screens only: on a phone the demo right below shows the same numbers
 function SampleResultsCard() {
     return (
         <aside
             aria-label="Sample scan results"
-            className="overflow-hidden rounded-xl border border-border bg-card text-left shadow-[0_1px_2px_rgba(0,0,0,0.03),0_24px_48px_-24px_rgba(0,0,0,0.12)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.2)]"
+            className="hidden overflow-hidden rounded-xl border border-border bg-card text-left lg:block shadow-[0_1px_2px_rgba(0,0,0,0.03),0_24px_48px_-24px_rgba(0,0,0,0.12)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.2)]"
         >
             <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
                 <h2 className="text-[15px] font-semibold text-foreground">What a scan finds</h2>
@@ -344,12 +344,12 @@ function Hero() {
     ).slice(0, 5);
 
     return (
-        <section className="pb-20 pt-10 sm:pb-28 sm:pt-20 lg:pt-28">
+        <section className="pb-16 pt-10 sm:pb-24 sm:pt-16 lg:pt-20">
             <div className={`${CONTAINER} grid items-center gap-14 lg:grid-cols-[1.1fr_1fr] lg:gap-20`}>
                 <div>
                     <p className={`${EYEBROW} mb-5 sm:mb-7`}>Free breach check · No sign-up</p>
 
-                    <h1 className="text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.025em] text-foreground sm:text-6xl lg:text-7xl">
+                    <h1 className="text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.025em] text-foreground sm:text-6xl">
                         Find every account{" "}
                         <span className="text-foreground/40">you forgot you made.</span>
                     </h1>
@@ -385,7 +385,7 @@ function Hero() {
                                         </div>
                                         <button
                                             type="submit"
-                                            disabled={!email.trim() || status === "loading"}
+                                            disabled={status === "loading"}
                                             className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-6 text-base font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-60"
                                         >
                                             {status === "loading" ? (
@@ -470,12 +470,11 @@ function Hero() {
                                         }}
                                         className="flex w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                                     >
-                                        <GmailLogo className="h-4 w-4 shrink-0" aria-hidden />
                                         Find every account linked to this email
                                         <ArrowRight className="h-4 w-4 shrink-0" />
                                     </Link>
                                     <p className="mt-2.5 text-center text-xs text-foreground/50">
-                                        Free · Never changes your inbox · Revoke anytime
+                                        Free with Gmail or Outlook · Never changes your inbox · Revoke anytime
                                     </p>
                                     <button
                                         type="button"
@@ -545,13 +544,13 @@ function WhatWeDoSection() {
             icon: Inbox,
             title: "Find every account",
             description:
-                "Connect Gmail or Outlook and we surface every service you've ever signed up for, going back years. Import your password manager to add the ones your inbox missed.",
+                "Connect Gmail or Outlook to see the services you've signed up for, going back years. Import your password manager to add any your inbox missed.",
         },
         {
             icon: Fingerprint,
             title: "Uncover shadow profiles",
             description:
-                "We search hundreds of sites for accounts tied to your email, phone, or username, even ones you never created.",
+                "We search hundreds of sites for accounts tied to your email, phone, or username, including ones your inbox never shows.",
         },
         {
             icon: AlertTriangle,
@@ -563,7 +562,7 @@ function WhatWeDoSection() {
             icon: Trash2,
             title: "Delete what you don't need",
             description:
-                "Every account tells you how it's deleted. When a company only takes requests by email, we send it from your Gmail or Outlook once you approve it, track the reply and help you follow up. When it's done on their site, you get the exact page and steps.",
+                "Only the company can delete your account, so we show you how for each one: the exact page and steps, or a request sent from your own email once you approve it.",
         },
         {
             icon: MailX,
@@ -591,8 +590,8 @@ function WhatWeDoSection() {
 
                 <ul className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border bg-border shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:grid-cols-2 lg:grid-cols-3">
                     {capabilities.map((cap) => (
-                        <li key={cap.title} className="bg-card p-6 sm:p-8">
-                            <cap.icon className="mb-6 h-5 w-5 text-primary" aria-hidden />
+                        <li key={cap.title} className="bg-card p-5 sm:p-8">
+                            <cap.icon className="mb-3 h-5 w-5 text-primary sm:mb-6" aria-hidden />
                             <h3 className="mb-2 text-base font-semibold tracking-tight text-foreground">{cap.title}</h3>
                             <p className="text-sm leading-relaxed text-foreground/60">{cap.description}</p>
                         </li>
@@ -678,24 +677,10 @@ function IdentityShadowSection() {
                     description="Type a username you use online. We'll search hundreds of sites for profiles tied to it, live, right here."
                 />
 
-                <div className="mx-auto mb-16 max-w-2xl sm:mb-20">
+                <div className="mx-auto max-w-2xl">
                     <TeaserScan />
                 </div>
 
-                <ul className="grid grid-cols-1 gap-8 border-t border-border pt-10 sm:grid-cols-2 lg:grid-cols-4">
-                    {[
-                        { icon: Search, title: "Web-wide discovery", description: "Hundreds of services searched by email, phone, or username." },
-                        { icon: AlertTriangle, title: "Breach cross-check", description: "See which ghost accounts have already been compromised." },
-                        { icon: Shield, title: "Risk scoring", description: "Know which profiles to deal with first." },
-                        { icon: Trash2, title: "Full remediation", description: "Visit, delete, ignore, or remove from your map." },
-                    ].map((feature) => (
-                        <li key={feature.title}>
-                            <feature.icon className="mb-4 h-5 w-5 text-primary" aria-hidden />
-                            <h3 className="mb-1.5 text-sm font-semibold text-foreground">{feature.title}</h3>
-                            <p className="text-sm leading-relaxed text-foreground/60">{feature.description}</p>
-                        </li>
-                    ))}
-                </ul>
             </div>
         </section>
     );
@@ -732,8 +717,8 @@ function PrivacySection() {
                             },
                             {
                                 icon: Lock,
-                                title: "Encrypted end to end",
-                                text: "256-bit encryption on every connection, in transit and at rest.",
+                                title: "Encrypted",
+                                text: "What we keep is encrypted on its way to us and where it's stored.",
                             },
                         ].map((item) => (
                             <li key={item.title} className="flex gap-4 py-5">
@@ -915,8 +900,8 @@ function StickyMobileCTA() {
 }
 
 // ─── Page ──────────────────────────────────────────────────────
-// Story order: the promise and a personal result, the real product, what it does, how it
-// works, a live try, why it's safe, who built it, the price, then questions and a last ask.
+// Story order: the promise and a personal result, the real product, how it works, why it's safe to connect
+// an inbox (the big ask), what you get, who says so, a live try, who built it, the price, then questions.
 export default function HomePageClient({ featuredBlogs }: { featuredBlogs?: React.ReactNode }) {
     return (
         <main className="min-h-screen bg-background">
@@ -941,13 +926,13 @@ export default function HomePageClient({ featuredBlogs }: { featuredBlogs?: Reac
 
             <Hero />
             <ProductDemo />
-            <WhatWeDoSection />
             <HowItWorksSection />
-            <IdentityShadowSection />
             <PrivacySection />
+            <WhatWeDoSection />
+            <TestimonialsSection />
+            <IdentityShadowSection />
             <FounderSection />
             <PricingSection />
-            <TestimonialsSection />
             <FAQSection />
             {featuredBlogs}
             <FinalCTA />
