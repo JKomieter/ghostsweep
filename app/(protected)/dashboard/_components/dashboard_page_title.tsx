@@ -13,6 +13,7 @@ import ConnectInboxButtons from "./connect_inbox_buttons";
 import { useSignupCheck } from "./use_signup_check";
 import SweepDialog from "./sweep_dialog";
 import { PROGRESS_QUERY_KEY } from "./next_step_plan";
+import { WHATS_NEW_QUERY_KEY } from "./whats_new";
 import ScanFeedbackPrompt from "./scan_feedback_prompt";
 import { useState } from "react";
 import * as pixel from "@/lib/meta-pixels";
@@ -254,6 +255,7 @@ export default function DashboardTitle() {
                 // The totals and the cleanup plan: without these the page still shows zeros after a first scan
                 queryClient.invalidateQueries({ queryKey: ["dashboard-overview"] }),
                 queryClient.invalidateQueries({ queryKey: PROGRESS_QUERY_KEY }),
+                queryClient.invalidateQueries({ queryKey: WHATS_NEW_QUERY_KEY }),
                 queryClient.invalidateQueries({ queryKey: ["accounts"] }),
                 queryClient.invalidateQueries({ queryKey: ["user_services"] }),
                 queryClient.invalidateQueries({ queryKey: ["user_breaches"] }),
@@ -520,7 +522,7 @@ export default function DashboardTitle() {
                         {connectedEmail ? (
                             <span className="inline-flex h-9 min-w-0 max-w-full items-center gap-2 rounded-md border border-border bg-card px-3 text-sm text-foreground/70">
                                 <EmailIcon type={gmailAddress ? "gmail" : "outlook"} />
-                                <span className="max-w-[160px] truncate sm:max-w-[240px]">{connectedEmail}</span>
+                                <span className="max-w-40 truncate sm:max-w-60">{connectedEmail}</span>
                                 {totalAccountsCount > 1 && (
                                     <span className="whitespace-nowrap text-xs text-foreground/50 tabular-nums">
                                         +{totalAccountsCount - 1} more
@@ -575,7 +577,7 @@ export default function DashboardTitle() {
                     <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
                         <div className="min-w-0 space-y-2">
                             <p className="text-xs font-medium uppercase tracking-[0.12em] text-primary">Step 3 of 3</p>
-                            <h2 className="break-words text-2xl font-semibold tracking-tight text-foreground">
+                            <h2 className="wrap-break-word text-2xl font-semibold tracking-tight text-foreground">
                                 Ready to scan {selectedEmail || connectedEmail}
                             </h2>
                             <p className="max-w-xl text-foreground/60">

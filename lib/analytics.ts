@@ -31,6 +31,10 @@ export type FunnelEvent =
     | { name: "inbox_first_connected"; props: { provider: "gmail" | "outlook" } }
     | { name: "sweep_started"; props: { provider: string } }
     | { name: "sweep_completed"; props: { accounts_found: number; breaches_found: number } }
+    // Coming back (lib/whats-new). How long they were away stays a rough label; the date never leaves their browser
+    | { name: "dashboard_returned"; props: { away: string; paid: boolean; has_news: boolean } }
+    | { name: "return_item_clicked"; props: { item: "request" | "expiring" | "accounts" | "breaches" | "money" | "scan" } }
+    | { name: "scan_reminder_added"; props: { calendar: "google" | "file" } }
     | { name: "paywall_opened"; props: { reason: string } }
     | { name: "checkout_started"; props: { plan: PaidPlanId; source: string } }
     | { name: "checkout_canceled"; props: { plan: string } }
