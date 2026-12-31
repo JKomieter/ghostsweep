@@ -105,10 +105,10 @@ export default function ResetPasswordPage() {
         <main className="min-h-screen flex items-center justify-center bg-background text-foreground px-4">
             <div className="w-full max-w-md rounded-lg border border-foreground/5 bg-foreground/2 p-6 shadow-lg">
                 <div className="mb-4 space-y-1">
-                    <p className="text-[11px] font-light uppercase tracking-widest text-foreground/40">
+                    <p className="text-xs font-normal uppercase tracking-widest text-foreground/60">
                         Reset password
                     </p>
-                    <h1 className="text-xl font-light tracking-tight text-foreground">
+                    <h1 className="text-xl font-normal tracking-tight text-foreground">
                         Set a new password
                     </h1>
                     <p className="text-xs text-foreground/60">
@@ -118,7 +118,7 @@ export default function ResetPasswordPage() {
 
                 <form method="post" onSubmit={handleSubmit} className="space-y-4">
                     <div className="space-y-1.5">
-                        <label className="text-xs font-light text-foreground/70">
+                        <label className="text-xs font-normal text-foreground/70">
                             New password
                         </label>
                         <Input
@@ -132,7 +132,7 @@ export default function ResetPasswordPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                        <label className="text-xs font-light text-foreground/70">
+                        <label className="text-xs font-normal text-foreground/70">
                             Confirm new password
                         </label>
                         <Input
@@ -145,32 +145,32 @@ export default function ResetPasswordPage() {
                         />
                     </div>
 
-                    <p className="text-[11px] text-foreground/60">
+                    <p className="text-xs text-foreground/60">
                         Must be at least 12 characters and include one uppercase letter, one
                         lowercase letter, one number, and one symbol.
                     </p>
 
                     {passwordError && (
-                        <p className="text-[11px] text-red-700 dark:text-red-300">{passwordError}</p>
+                        <p className="text-xs text-red-700 dark:text-red-300">{passwordError}</p>
                     )}
                     {generalError && (
-                        <p className="text-[11px] text-red-700 dark:text-red-300">{generalError}</p>
+                        <p className="text-xs text-red-700 dark:text-red-300">{generalError}</p>
                     )}
                     {successMessage && (
-                        <p className="text-[11px] text-emerald-700 dark:text-emerald-300">{successMessage}</p>
+                        <p className="text-xs text-emerald-700 dark:text-emerald-300">{successMessage}</p>
                     )}
 
                     <Button
                         type="submit"
-                        className="mt-2 w-full bg-foreground text-background hover:bg-foreground/90 font-light"
+                        className="mt-2 w-full bg-foreground text-background hover:bg-foreground/90 font-normal"
                         disabled={isSubmitting}
                     >
                         {isSubmitting ? "Updating…" : "Reset password"}
                     </Button>
 
-                    <p className="mt-3 text-center text-[11px] text-foreground/60">
+                    <p className="mt-3 text-center text-xs text-foreground/60">
                         If this link doesn&apos;t work, request a new reset email from the{" "}
-                        <a href="/forgot_password" className="text-foreground hover:underline font-light">
+                        <a href="/forgot_password" className="text-foreground hover:underline font-normal">
                             Forgot password
                         </a>{" "}
                         page.

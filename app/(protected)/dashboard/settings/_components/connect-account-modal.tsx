@@ -99,12 +99,12 @@ export default function ConnectAccountModal({
                                 </span>
                                 <span className="min-w-0 flex-1">
                                     <span className="block text-sm font-medium text-foreground">{title}</span>
-                                    <span className="block text-xs text-foreground/55">{sub}</span>
+                                    <span className="block text-xs text-foreground/60">{sub}</span>
                                 </span>
                                 {connecting === id ? (
-                                    <Loader2 className="h-4 w-4 animate-spin text-foreground/45" />
+                                    <Loader2 className="h-4 w-4 animate-spin text-foreground/60" />
                                 ) : (
-                                    <ChevronRight className="h-4 w-4 text-foreground/35 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground/60" />
+                                    <ChevronRight className="h-4 w-4 text-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground/60" />
                                 )}
                             </button>
                         ))}
@@ -112,7 +112,7 @@ export default function ConnectAccountModal({
 
                     {/* What each permission on Google's or Microsoft's screen is for, in plain words */}
                     <div className="space-y-3">
-                        <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">What you&apos;re allowing, and why</p>
+                        <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">What you&apos;re allowing, and why</p>
                         <ul className="space-y-2.5 text-[13px] leading-relaxed text-foreground/60">
                             <li>
                                 <span className="font-medium text-foreground">Read your email.</span>{" "}
@@ -140,7 +140,7 @@ export default function ConnectAccountModal({
 
                     {/* Trust marks and cancel */}
                     <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground/55">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground/60">
                             <span className="inline-flex items-center gap-1.5">
                                 <Eye className="h-3.5 w-3.5 text-primary" />
                                 Never changes your inbox

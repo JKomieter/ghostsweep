@@ -106,7 +106,7 @@ export default async function ConnectInboxPage({ searchParams }: PageProps) {
                                 </span>
                             )}
                         </div>
-                        <figcaption className="text-xs text-foreground/55">
+                        <figcaption className="text-xs text-foreground/60">
                             Example only. Look for this permission on {company}&apos;s screen.
                         </figcaption>
                     </figure>
@@ -114,7 +114,7 @@ export default async function ConnectInboxPage({ searchParams }: PageProps) {
                     <ol className="space-y-3">
                         {steps.map((step, i) => (
                             <li key={i} className="flex items-start gap-3 text-sm leading-relaxed text-foreground/70">
-                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
                                     {i + 1}
                                 </span>
                                 <span>{step}</span>

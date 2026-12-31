@@ -280,7 +280,7 @@ export default function AccountsTable({
             {/* Toolbar */}
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="relative w-full lg:max-w-sm">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/40" />
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/60" />
                     <Input
                         id="search"
                         placeholder="Search by name or website"
@@ -294,7 +294,7 @@ export default function AccountsTable({
                     {availableEmails.length > 1 && (
                         <Select value={emailFilter} onValueChange={setEmailFilter}>
                             <SelectTrigger className="h-10 w-auto min-w-[180px] max-w-[260px] bg-card text-sm">
-                                <Inbox className="h-4 w-4 text-foreground/45" />
+                                <Inbox className="h-4 w-4 text-foreground/60" />
                                 <SelectValue placeholder="All inboxes" />
                             </SelectTrigger>
                             <SelectContent>
@@ -348,11 +348,11 @@ export default function AccountsTable({
                         <h2 className="truncate text-sm font-semibold text-foreground">
                             {kept ? "Kept accounts" : STATUS_TITLES[status]}
                         </h2>
-                        {!isLoading && <span className="text-sm tabular-nums text-foreground/45">{filteredCount}</span>}
+                        {!isLoading && <span className="text-sm tabular-nums text-foreground/60">{filteredCount}</span>}
                         {(status !== "all" || kept || searching || emailFilter !== "all") && (
                             <button
                                 type="button"
-                                className="ml-1 inline-flex items-center gap-1 text-xs text-foreground/50 hover:text-foreground"
+                                className="ml-1 inline-flex items-center gap-1 text-xs text-foreground/60 hover:text-foreground"
                                 onClick={() => {
                                     setStatus("all");
                                     setWhitelistedFilter("");
@@ -365,7 +365,7 @@ export default function AccountsTable({
                             </button>
                         )}
                     </div>
-                    {isFetching && !isLoading && <Spinner className="h-4 w-4 text-foreground/40" />}
+                    {isFetching && !isLoading && <Spinner className="h-4 w-4 text-foreground/60" />}
                 </header>
 
                 {isLoading ? (
@@ -385,10 +385,10 @@ export default function AccountsTable({
                 ) : accounts.length === 0 ? (
                     <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
                         <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-foreground/[0.04]">
-                            <Search className="h-5 w-5 text-foreground/40" />
+                            <Search className="h-5 w-5 text-foreground/60" />
                         </div>
                         <p className="text-base font-medium text-foreground">{empty.title}</p>
-                        <p className="mt-1 max-w-sm text-sm text-foreground/55">{empty.body}</p>
+                        <p className="mt-1 max-w-sm text-sm text-foreground/60">{empty.body}</p>
                     </div>
                 ) : (
                     <ul className={`divide-y divide-border transition-opacity ${isFetching ? "opacity-60" : ""}`}>
@@ -422,7 +422,7 @@ export default function AccountsTable({
                                             src={row.logo_url}
                                             domain={row.domain}
                                             name={name}
-                                            fallbackClassName="text-foreground/55 text-sm font-semibold"
+                                            fallbackClassName="text-foreground/60 text-sm font-semibold"
                                         />
                                     </div>
 
@@ -430,23 +430,23 @@ export default function AccountsTable({
                                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                             <span className="truncate text-[15px] font-medium text-foreground">{name}</span>
                                             {row.is_breached && !request && (
-                                                <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-medium text-red-700 ring-1 ring-inset ring-red-500/20 dark:text-red-400">
+                                                <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-500/20 dark:text-red-400">
                                                     <AlertTriangle className="h-3 w-3" />
                                                     Breached
                                                 </span>
                                             )}
                                             {unused && !request && (
-                                                <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-inset ring-amber-500/25 dark:text-amber-400">
+                                                <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-500/25 dark:text-amber-400">
                                                     Unused
                                                 </span>
                                             )}
                                             {row.is_whitelisted && (
-                                                <span className="rounded-full bg-primary/[0.08] px-2 py-0.5 text-[11px] font-medium text-primary ring-1 ring-inset ring-primary/20">
+                                                <span className="rounded-full bg-primary/[0.08] px-2 py-0.5 text-xs font-medium text-primary ring-1 ring-inset ring-primary/20">
                                                     Kept
                                                 </span>
                                             )}
                                         </div>
-                                        <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[13px] text-foreground/50">
+                                        <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[13px] text-foreground/60">
                                             <span className="truncate">{row.domain}</span>
                                             {row.email && (
                                                 <>
@@ -496,7 +496,7 @@ export default function AccountsTable({
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
-                                                    className="h-8 w-8 text-foreground/50 hover:text-foreground"
+                                                    className="h-8 w-8 text-foreground/60 hover:text-foreground"
                                                     onClick={() => window.open(`https://${row.domain}`, "_blank", "noopener,noreferrer")}
                                                     title={`Open ${row.domain}`}
                                                     aria-label={`Open ${row.domain}`}
@@ -506,7 +506,7 @@ export default function AccountsTable({
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
-                                                    className={`h-8 w-8 ${row.is_whitelisted ? "text-primary" : "text-foreground/50 hover:text-foreground"}`}
+                                                    className={`h-8 w-8 ${row.is_whitelisted ? "text-primary" : "text-foreground/60 hover:text-foreground"}`}
                                                     onClick={() => toggleWhitelist.mutate({ id: row.id, currentStatus: row.is_whitelisted })}
                                                     title={row.is_whitelisted ? "Kept: we won't suggest deleting it. Click to undo." : "Keep: we won't suggest deleting it"}
                                                     aria-label={row.is_whitelisted ? "Stop keeping" : "Keep"}
@@ -526,7 +526,7 @@ export default function AccountsTable({
                                                     <Button
                                                         variant="ghost"
                                                         size="icon"
-                                                        className="h-8 w-8 text-foreground/35 hover:bg-red-500/5 hover:text-red-600 dark:hover:text-red-400"
+                                                        className="h-8 w-8 text-foreground/60 hover:bg-red-500/5 hover:text-red-600 dark:hover:text-red-400"
                                                         onClick={() => setConfirmDeleteId(row.id)}
                                                         title="Remove from your list"
                                                         aria-label="Remove from your list"
@@ -547,8 +547,8 @@ export default function AccountsTable({
                 {/* Pagination */}
                 {!isLoading && filteredCount > 0 && (
                     <footer className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 sm:px-5">
-                        <p className="text-sm tabular-nums text-foreground/55">
-                            {firstShown}–{lastShown} <span className="text-foreground/40">of</span> {filteredCount}
+                        <p className="text-sm tabular-nums text-foreground/60">
+                            {firstShown}–{lastShown} <span className="text-foreground/60">of</span> {filteredCount}
                         </p>
                         {pageCount > 1 && (
                             <nav className="flex items-center gap-1" aria-label="Pages">
@@ -626,7 +626,7 @@ export default function AccountsTable({
                                 </Button>
                             </>
                         )}
-                        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-foreground/50" onClick={clearSelection} aria-label="Clear selection">
+                        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-foreground/60" onClick={clearSelection} aria-label="Clear selection">
                             <X className="h-4 w-4" />
                         </Button>
                     </div>

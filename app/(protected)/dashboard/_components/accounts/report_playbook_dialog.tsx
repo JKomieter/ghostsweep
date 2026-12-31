@@ -51,7 +51,7 @@ export default function ReportPlaybookDialog({ accountId, serviceName, reported 
 
     if (reported) {
         return (
-            <p className="flex items-center gap-1.5 text-xs text-foreground/50">
+            <p className="flex items-center gap-1.5 text-xs text-foreground/60">
                 <Flag className="h-3.5 w-3.5" />
                 You reported these steps. We&apos;ll recheck them.
             </p>
@@ -63,7 +63,7 @@ export default function ReportPlaybookDialog({ accountId, serviceName, reported 
             <DialogTrigger asChild>
                 <button
                     type="button"
-                    className="flex items-center gap-1.5 text-xs text-foreground/50 underline-offset-4 hover:text-foreground hover:underline"
+                    className="flex items-center gap-1.5 text-xs text-foreground/60 underline-offset-4 hover:text-foreground hover:underline"
                 >
                     <Flag className="h-3.5 w-3.5" />
                     These steps didn&apos;t work?

@@ -319,18 +319,18 @@ export default function DeletionEmailModal({
                         <div className="mt-4 space-y-3 text-xs">
                             <div className="space-y-1">
                                 <div className="text-xs text-muted-foreground">From (your email)</div>
-                                <div className="rounded-md border border-foreground/10 bg-background/60 px-3 py-2 font-mono text-[11px] text-emerald-800 dark:text-emerald-200">
+                                <div className="rounded-md border border-foreground/10 bg-background/60 px-3 py-2 font-mono text-xs text-emerald-800 dark:text-emerald-200">
                                     {userEmail || "—"}
                                 </div>
                             </div>
 
                             <div className="space-y-1">
                                 <div className="text-xs text-muted-foreground">To (service deletion email)</div>
-                                <div className="rounded-md border border-foreground/10 bg-background/60 px-3 py-2 font-mono text-[11px] text-emerald-800 dark:text-emerald-200">
+                                <div className="rounded-md border border-foreground/10 bg-background/60 px-3 py-2 font-mono text-xs text-emerald-800 dark:text-emerald-200">
                                     {toAddress || "No deletion email in playbook yet"}
                                 </div>
                                 {unverified && (
-                                    <p className="flex items-start gap-1.5 rounded-md border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-[11px] leading-relaxed text-amber-800 dark:text-amber-300">
+                                    <p className="flex items-start gap-1.5 rounded-md border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-xs leading-relaxed text-amber-800 dark:text-amber-300">
                                         <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
                                         <span>
                                             We haven&apos;t confirmed this address belongs to {serviceName}. Check it on their privacy
@@ -346,7 +346,7 @@ export default function DeletionEmailModal({
                                     id="subject"
                                     value={subject}
                                     onChange={setSubject}
-                                    className="bg-background/60 border-foreground/10 text-[11px] font-mono"
+                                    className="bg-background/60 border-foreground/10 text-xs font-mono"
                                     placeholder="Subject"
                                 />
                             </div>
@@ -359,7 +359,7 @@ export default function DeletionEmailModal({
                                 <button
                                     type="button"
                                     onClick={() => setEditingProfile(true)}
-                                    className="text-[11px] text-emerald-700 dark:text-emerald-400 hover:underline"
+                                    className="text-xs text-emerald-700 dark:text-emerald-400 hover:underline"
                                 >
                                     Edit name or country
                                 </button>
@@ -367,14 +367,14 @@ export default function DeletionEmailModal({
                             <Textarea
                                 value={body}
                                 onChange={(e) => setBody(e.target.value)}
-                                className="min-h-[220px] max-h-64 bg-background/70 border-foreground/10 text-[11px] font-mono leading-relaxed text-foreground"
+                                className="min-h-[220px] max-h-64 bg-background/70 border-foreground/10 text-xs font-mono leading-relaxed text-foreground"
                                 placeholder="Email body"
                             />
                         </div>
 
                         {/* Actions */}
                         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <p className="text-[11px] text-muted-foreground max-w-xs">
+                            <p className="text-xs text-muted-foreground max-w-xs">
                                 {unverified
                                     ? "Once you've checked the address, send this yourself from your email app."
                                     : senderConnected

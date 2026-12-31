@@ -111,7 +111,7 @@ export default function EmailPreferencesSection() {
                 })}
             </RowGroup>
             <PanelFooter className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-                <p className="text-xs leading-relaxed text-foreground/55">
+                <p className="text-xs leading-relaxed text-foreground/60">
                     Sign-in, billing and security emails, and the results of a scan you start, are always sent.
                     We never send more than one of the emails above a day, or three a week.
                 </p>

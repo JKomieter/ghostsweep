@@ -346,7 +346,7 @@ export default function SettingsPage() {
                             Connected
                         </span>
                         {type === "gmail" && lastScanDate && (
-                            <span className="text-foreground/45">Last scan {lastScanDate}</span>
+                            <span className="text-foreground/60">Last scan {lastScanDate}</span>
                         )}
                     </span>
                 }
@@ -424,7 +424,7 @@ export default function SettingsPage() {
                         </>
                     )}
                 </Panel>
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-1 px-1 text-xs text-foreground/55">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1 px-1 text-xs text-foreground/60">
                     <span className="inline-flex items-center gap-1.5">
                         <Eye className="h-3.5 w-3.5 text-primary" />
                         Never changes your inbox
@@ -516,7 +516,7 @@ export default function SettingsPage() {
                             <Skeleton className="h-4 w-32 bg-foreground/10" />
                         </div>
                     ) : overviewError || !overviewData ? (
-                        <p className="px-5 py-4 text-sm text-foreground/55 sm:px-6">Couldn&apos;t load your data summary.</p>
+                        <p className="px-5 py-4 text-sm text-foreground/60 sm:px-6">Couldn&apos;t load your data summary.</p>
                     ) : (
                         <DetailList
                             items={[
@@ -605,11 +605,11 @@ export default function SettingsPage() {
                         ))}
                     </ul>
                     <PanelFooter className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                        <Link href="/privacy" className="inline-flex items-center gap-1 text-sm text-foreground/55 transition-colors hover:text-foreground">
+                        <Link href="/privacy" className="inline-flex items-center gap-1 text-sm text-foreground/60 transition-colors hover:text-foreground">
                             Privacy Policy
                             <ExternalLink className="h-3.5 w-3.5" />
                         </Link>
-                        <Link href="/terms" className="inline-flex items-center gap-1 text-sm text-foreground/55 transition-colors hover:text-foreground">
+                        <Link href="/terms" className="inline-flex items-center gap-1 text-sm text-foreground/60 transition-colors hover:text-foreground">
                             Terms of Service
                             <ExternalLink className="h-3.5 w-3.5" />
                         </Link>
@@ -630,7 +630,7 @@ export default function SettingsPage() {
                                 ) : (
                                     <span className="inline-flex items-center gap-2">
                                         {currentPlan !== "free" && (
-                                            <span className="text-sm font-normal text-foreground/55">
+                                            <span className="text-sm font-normal text-foreground/60">
                                                 {PAID_PLANS[currentPlan].price} {PAID_PLANS[currentPlan].period}
                                             </span>
                                         )}
@@ -663,7 +663,7 @@ export default function SettingsPage() {
                             </div>
                         ) : currentPlan === "buster" ? (
                             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-                                <p className="text-sm text-foreground/55">
+                                <p className="text-sm text-foreground/60">
                                     Your Buster Pass includes {scanCreditsLabel(BUSTER_SCAN_CREDITS)} and never expires. Go Pro for unlimited scans and always-on monitoring.
                                 </p>
                                 <Button asChild className="shrink-0">

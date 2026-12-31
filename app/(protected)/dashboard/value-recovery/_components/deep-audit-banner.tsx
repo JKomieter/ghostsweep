@@ -68,14 +68,14 @@ export default function DeepAuditBanner() {
             <button
                 type="button"
                 onClick={handleDismiss}
-                className="absolute right-3 top-3 rounded-md p-2 text-foreground/40 transition hover:bg-foreground/[0.05] hover:text-foreground/70"
+                className="absolute right-3 top-3 rounded-md p-2 text-foreground/60 transition hover:bg-foreground/[0.05] hover:text-foreground/70"
                 aria-label="Dismiss"
             >
                 <X className="h-4 w-4" />
             </button>
 
             <div className="space-y-2 p-6 pr-12 sm:p-8 sm:pr-14">
-                <p className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">
+                <p className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">
                     <Search className="h-3.5 w-3.5" />
                     Quick Scan complete
                 </p>
@@ -91,7 +91,7 @@ export default function DeepAuditBanner() {
             <div className="grid gap-px border-y border-border bg-border md:grid-cols-2">
                 <div className="space-y-3 bg-card p-6 sm:px-8">
                     <p className="inline-flex items-center gap-2 text-sm font-medium text-foreground/70">
-                        <Clock className="h-4 w-4 text-foreground/45" />
+                        <Clock className="h-4 w-4 text-foreground/60" />
                         Quick Scan (Free)
                     </p>
                     <ul className="space-y-2 text-sm text-foreground/60">
@@ -122,7 +122,7 @@ export default function DeepAuditBanner() {
                                 <TrendingUp className="h-4 w-4 shrink-0 text-primary" />
                                 <span>
                                     <span className="font-medium tabular-nums text-foreground">{formatCents(foundCents)}</span>{" "}
-                                    <span className="text-foreground/55">already found, ready to claim</span>
+                                    <span className="text-foreground/60">already found, ready to claim</span>
                                 </span>
                             </li>
                         )}
@@ -137,7 +137,7 @@ export default function DeepAuditBanner() {
                         <ArrowRight className="h-4 w-4" />
                     </Button>
                 </UpgradeTrigger>
-                <p className="text-sm text-foreground/55">
+                <p className="text-sm text-foreground/60">
                     From {PAID_PLANS.buster.price} one-time or {PAID_PLANS.pro.price}{PAID_PLANS.pro.period}
                 </p>
             </div>

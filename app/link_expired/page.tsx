@@ -65,20 +65,20 @@ export default async function LinkExpiredPage({
                     <Clock className="h-10 w-10 text-amber-700 dark:text-amber-300" />
                 </div>
 
-                <h1 className="text-2xl font-light tracking-tight text-foreground">{copy.title}</h1>
+                <h1 className="text-2xl font-normal tracking-tight text-foreground">{copy.title}</h1>
 
                 <p className="text-foreground/60 text-sm leading-relaxed">{copy.body}</p>
 
                 <div className="flex flex-col gap-3 w-full">
                     <Link href={copy.actionHref} className="w-full">
-                        <Button className="w-full bg-foreground text-background hover:bg-foreground/90 font-light">
+                        <Button className="w-full bg-foreground text-background hover:bg-foreground/90 font-normal">
                             {copy.actionLabel}
                         </Button>
                     </Link>
                     <Link href="/login" className="w-full">
                         <Button
                             variant="outline"
-                            className="w-full text-sm border-foreground/5 bg-foreground/2 hover:bg-foreground/3 hover:border-foreground/10 font-light text-foreground"
+                            className="w-full text-sm border-foreground/5 bg-foreground/2 hover:bg-foreground/3 hover:border-foreground/10 font-normal text-foreground"
                         >
                             Back to sign in
                         </Button>
@@ -87,7 +87,7 @@ export default async function LinkExpiredPage({
 
                 <p className="text-xs text-foreground/60">
                     Still having trouble?{" "}
-                    <Link href="/help" className="text-foreground hover:underline font-light">
+                    <Link href="/help" className="text-foreground hover:underline font-normal">
                         Visit Help Center
                     </Link>
                 </p>

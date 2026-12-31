@@ -101,7 +101,7 @@ export default function Breaches() {
         <section className="flex h-full min-h-[300px] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
             <header className="space-y-1 border-b border-border px-5 py-4 sm:px-6">
                 <h2 className="text-[15px] font-semibold text-foreground">Recent breaches</h2>
-                <p className="text-sm text-foreground/55">{checkNote}</p>
+                <p className="text-sm text-foreground/60">{checkNote}</p>
             </header>
 
             {showUpgradeBanner && (
@@ -120,12 +120,12 @@ export default function Breaches() {
                 <Table className="min-w-[640px]">
                     <TableHeader>
                         <TableRow className="border-border hover:bg-transparent">
-                            <TableHead className="w-[25%] pl-5 sm:pl-6 h-10 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Breach</TableHead>
-                            <TableHead className="w-[20%] h-10 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Your account</TableHead>
-                            <TableHead className="w-[12%] h-10 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Date</TableHead>
-                            <TableHead className="w-[23%] h-10 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Data exposed</TableHead>
-                            <TableHead className="w-[10%] h-10 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Severity</TableHead>
-                            <TableHead className="w-[10%] pr-5 text-right sm:pr-6 h-10 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50"><span className="sr-only">Actions</span></TableHead>
+                            <TableHead className="w-[25%] pl-5 sm:pl-6 h-10 text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Breach</TableHead>
+                            <TableHead className="w-[20%] h-10 text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Your account</TableHead>
+                            <TableHead className="w-[12%] h-10 text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Date</TableHead>
+                            <TableHead className="w-[23%] h-10 text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Data exposed</TableHead>
+                            <TableHead className="w-[10%] h-10 text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Severity</TableHead>
+                            <TableHead className="w-[10%] pr-5 text-right sm:pr-6 h-10 text-xs font-medium uppercase tracking-[0.12em] text-foreground/60"><span className="sr-only">Actions</span></TableHead>
                         </TableRow>
                     </TableHeader>
 
@@ -134,7 +134,7 @@ export default function Breaches() {
                             <TableRowsSkeleton rows={4} columns={6} />
                         ) : loadFailed ? (
                             <TableRow className="hover:bg-transparent">
-                                <TableCell colSpan={6} className="h-32 text-center text-sm text-foreground/55">
+                                <TableCell colSpan={6} className="h-32 text-center text-sm text-foreground/60">
                                     Couldn&apos;t load your breaches.{" "}
                                     <button className="font-medium text-foreground underline underline-offset-4" onClick={() => refetch()}>Try again</button>
                                 </TableCell>
@@ -142,7 +142,7 @@ export default function Breaches() {
                         ) : gated ? (
                             // Free tier: do NOT show list at all
                             <TableRow className="hover:bg-transparent">
-                                <TableCell colSpan={6} className="h-32 whitespace-normal text-center text-sm text-foreground/55">
+                                <TableCell colSpan={6} className="h-32 whitespace-normal text-center text-sm text-foreground/60">
                                     {totalCount > 0
                                         ? `The breach list is included with Pro. You have ${totalCount} breach${totalCount === 1 ? "" : "es"} detected.`
                                         : "No breaches found."}
@@ -171,7 +171,7 @@ export default function Breaches() {
                                             <div className="flex flex-col gap-0.5">
                                                 <span className="text-sm font-medium text-foreground">{name}</span>
                                                 {breach.domain && (
-                                                    <span className="text-xs text-foreground/50">{breach.domain}</span>
+                                                    <span className="text-xs text-foreground/60">{breach.domain}</span>
                                                 )}
                                             </div>
                                         </TableCell>
@@ -179,7 +179,7 @@ export default function Breaches() {
                                         <TableCell className="py-3.5 align-top">
                                             <div className="flex flex-col gap-0.5">
                                                 <span className="text-sm text-foreground">{ub.service?.name || ub.service?.domain || "Unknown account"}</span>
-                                                {ub.email && <span className="truncate text-xs text-foreground/50">{ub.email}</span>}
+                                                {ub.email && <span className="truncate text-xs text-foreground/60">{ub.email}</span>}
                                             </div>
                                         </TableCell>
 
@@ -189,11 +189,11 @@ export default function Breaches() {
 
                                         <TableCell className="whitespace-normal py-3.5 align-top">
                                             {exposed.length === 0 ? (
-                                                <span className="text-xs text-foreground/50">Not specified</span>
+                                                <span className="text-xs text-foreground/60">Not specified</span>
                                             ) : (
                                                 <span className="text-xs leading-relaxed text-foreground/60">
                                                     {firstFew.join(", ")}
-                                                    {extraCount > 0 && <span className="text-foreground/45"> +{extraCount} more</span>}
+                                                    {extraCount > 0 && <span className="text-foreground/60"> +{extraCount} more</span>}
                                                 </span>
                                             )}
                                         </TableCell>
@@ -220,7 +220,7 @@ export default function Breaches() {
                             })
                         ) : (
                             <TableRow className="hover:bg-transparent">
-                                <TableCell colSpan={6} className="h-32 text-center text-sm text-foreground/55">
+                                <TableCell colSpan={6} className="h-32 text-center text-sm text-foreground/60">
                                     {inboxBreaches.length > 0
                                         ? inboxBreaches.some((ib) => ib.connected)
                                             ? "None of your breaches matched an account we found. They're listed below."
@@ -240,7 +240,7 @@ export default function Breaches() {
             {/* Breaches for a connected address, or the sign-up address, where we didn't find the account in the inbox */}
             {!gated && (inboxBreaches.length > 0 || userBreachesQueryResult?.inboxBreachesError) && (
                 <div className="border-t border-border">
-                    <p className="px-5 pb-1 pt-5 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50 sm:px-6">Your email in other breaches</p>
+                    <p className="px-5 pb-1 pt-5 text-xs font-medium uppercase tracking-[0.12em] text-foreground/60 sm:px-6">Your email in other breaches</p>
                     {userBreachesQueryResult?.inboxBreachesError ? (
                         <p className="px-5 pb-5 pt-2 text-sm text-amber-700 dark:text-amber-400 sm:px-6">Couldn&apos;t load the other breaches for your email addresses. Reload to try again.</p>
                     ) : (
@@ -254,7 +254,7 @@ export default function Breaches() {
                                             <p className="break-words text-sm text-foreground">
                                                 {ib.email} was in the <span className="font-medium">{name}</span> breach{b?.breach_date ? ` (${formatDate(b.breach_date)})` : ""}.
                                             </p>
-                                            <p className="text-sm text-foreground/55">
+                                            <p className="text-sm text-foreground/60">
                                                 {ib.connected ? "We didn't find this account in your inbox." : "Connect this inbox to see if you still have the account."}{(b?.data_classes ?? []).length ? ` Exposed: ${(b?.data_classes ?? []).slice(0, 3).join(", ").toLowerCase()}.` : ""}
                                             </p>
                                         </div>

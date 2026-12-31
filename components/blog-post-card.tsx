@@ -39,7 +39,7 @@ export function BlogPostCard({
             )}
 
             <div className="flex-1 p-6 space-y-3">
-                <div className="flex flex-wrap items-center gap-2 text-[11px] text-foreground/55">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-foreground/60">
                     {post.category && (
                         <span className="rounded-md border border-foreground/5 bg-foreground/3 px-2 py-0.5 text-[10px] uppercase tracking-wider text-foreground/65">
                             {post.category}
@@ -61,7 +61,7 @@ export function BlogPostCard({
             </div>
 
             <div className="px-6 pb-5">
-                <span className="inline-flex items-center text-xs text-foreground/55 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                <span className="inline-flex items-center text-xs text-foreground/60 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                     Read article
                     <ArrowRight className="ml-1 h-3 w-3 transition-transform group-hover:translate-x-0.5" />
                 </span>

@@ -23,7 +23,7 @@ function StatCard({
     return (
         <div className="rounded-lg border border-foreground/10 bg-card p-4">
             <div className="flex items-start justify-between">
-                <div className="text-xs font-medium text-foreground/55">
+                <div className="text-xs font-medium text-foreground/60">
                     {label}
                 </div>
                 <div className={`h-1 w-1 rounded-full ${dotColor}`} />

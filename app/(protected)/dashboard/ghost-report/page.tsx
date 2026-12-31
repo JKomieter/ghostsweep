@@ -59,7 +59,7 @@ export default function GhostReportPage() {
             ) : error instanceof UpgradeRequiredError ? (
                 <Panel flush>
                     <div className="space-y-2 p-6 sm:p-8">
-                        <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Pro</p>
+                        <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Pro</p>
                         <h2 className="text-2xl font-semibold tracking-tight text-foreground">
                             Your footprint changes every month. Pro keeps track.
                         </h2>
@@ -120,7 +120,7 @@ export default function GhostReportPage() {
                                             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                                             r.id === report.id
                                                 ? "bg-card font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-border"
-                                                : "text-foreground/55 hover:text-foreground",
+                                                : "text-foreground/60 hover:text-foreground",
                                         )}
                                     >
                                         {reportMonth(r.period_start)}
@@ -161,14 +161,14 @@ function ReportView({ report }: { report: GhostReport }) {
         <div className="space-y-6">
             <Panel flush>
                 <div className="px-6 pt-6 pb-5 sm:px-8 sm:pt-8">
-                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Report for</p>
+                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Report for</p>
                     <h2 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">{reportMonth(report.period_start)}</h2>
                 </div>
                 {/* gap-px over the border colour draws the hairlines between cells */}
                 <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-4">
                     {stats.map((s) => (
                         <div key={s.label} className="flex flex-col gap-3 bg-card p-5 sm:p-6">
-                            <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">{s.label}</span>
+                            <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">{s.label}</span>
                             <span
                                 className={cn(
                                     "text-3xl font-semibold tracking-tight tabular-nums",
@@ -266,7 +266,7 @@ function Section({
             flush
             title={
                 <span className="flex items-center gap-2">
-                    <Icon className={cn("h-4 w-4", tone ?? "text-foreground/50")} /> {title}
+                    <Icon className={cn("h-4 w-4", tone ?? "text-foreground/60")} /> {title}
                 </span>
             }
             action={
@@ -291,7 +291,7 @@ function Row({ left, right }: { left: string; right: string }) {
     return (
         <div className="flex items-center justify-between gap-4 px-5 py-3.5 text-sm sm:px-6">
             <span className="min-w-0 truncate font-medium text-foreground">{left}</span>
-            <span className="shrink-0 text-right tabular-nums text-foreground/55">{right}</span>
+            <span className="shrink-0 text-right tabular-nums text-foreground/60">{right}</span>
         </div>
     );
 }

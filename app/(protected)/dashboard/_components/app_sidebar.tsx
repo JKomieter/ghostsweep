@@ -26,7 +26,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             {NAV_GROUPS.map((group) => (
                 <div key={group.label ?? "main"} className="space-y-0.5">
                     {group.label && (
-                        <p className="px-3 pb-2 text-xs font-medium uppercase tracking-[0.12em] text-foreground/45">{group.label}</p>
+                        <p className="px-3 pb-2 text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">{group.label}</p>
                     )}
                     {group.items.map((item) => {
                         const Icon = item.icon;
@@ -45,7 +45,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
                                         : "text-foreground/65 hover:bg-foreground/[0.035] hover:text-foreground"
                                 )}
                             >
-                                <Icon className={cn("h-4 w-4 shrink-0", active ? "text-primary" : "text-foreground/40")} />
+                                <Icon className={cn("h-4 w-4 shrink-0", active ? "text-primary" : "text-foreground/60")} />
                                 <span>{item.label}</span>
                             </Link>
                         );
@@ -108,7 +108,7 @@ export default function SlidingSidebar() {
                     <button
                         onClick={() => setOpen(false)}
                         aria-label="Close menu"
-                        className="-mr-1.5 rounded-md p-1.5 text-foreground/55 transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
+                        className="-mr-1.5 rounded-md p-1.5 text-foreground/60 transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
                     >
                         <X className="h-4 w-4" />
                     </button>
@@ -116,7 +116,7 @@ export default function SlidingSidebar() {
 
                 {/* Signed-in user */}
                 <div className="border-b border-border px-5 py-4">
-                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/45">Signed in as</p>
+                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Signed in as</p>
                     <p className="mt-1 truncate text-sm text-foreground">{user?.email}</p>
                 </div>
 
@@ -130,7 +130,7 @@ export default function SlidingSidebar() {
                             onClick={handleLogout}
                             className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[15px] text-foreground/65 transition-colors hover:bg-foreground/[0.035] hover:text-foreground"
                         >
-                            <LogOut className="h-4 w-4 shrink-0 text-foreground/40" />
+                            <LogOut className="h-4 w-4 shrink-0 text-foreground/60" />
                             <span>Log out</span>
                         </button>
                     </div>

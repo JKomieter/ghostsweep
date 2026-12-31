@@ -138,7 +138,7 @@ export default function FreemiumUpgradeTeaser() {
         <section className="relative overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
             <button
                 onClick={handleDismiss}
-                className="absolute right-3 top-3 rounded-md p-2 text-foreground/45 transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
+                className="absolute right-3 top-3 rounded-md p-2 text-foreground/60 transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
                 aria-label="Dismiss"
             >
                 <X className="h-4 w-4" />
@@ -146,7 +146,7 @@ export default function FreemiumUpgradeTeaser() {
 
             <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-12">
                 <div className="min-w-0 pr-8 lg:pr-0">
-                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Free scan complete</p>
+                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Free scan complete</p>
                     {headline && (
                         <p className="mt-3 text-sm font-medium text-foreground/70">{headline}</p>
                     )}
@@ -192,7 +192,7 @@ export default function FreemiumUpgradeTeaser() {
                     <thead>
                         <tr className="text-left">
                             <th className="pb-3 font-normal" />
-                            <th className="pb-3 text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Quick Scan</th>
+                            <th className="pb-3 text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Quick Scan</th>
                             <th className="pb-3 text-xs font-medium uppercase tracking-[0.12em] text-primary">Deep Audit</th>
                         </tr>
                     </thead>
@@ -203,7 +203,7 @@ export default function FreemiumUpgradeTeaser() {
                             ["Results", "Preview", "Everything unlocked"],
                         ].map(([label, free, pro]) => (
                             <tr key={label}>
-                                <td className="py-3 pr-3 text-foreground/55">{label}</td>
+                                <td className="py-3 pr-3 text-foreground/60">{label}</td>
                                 <td className="py-3 pr-3 text-foreground/60">{free}</td>
                                 <td className="py-3 font-medium text-foreground">{pro}</td>
                             </tr>
@@ -226,7 +226,7 @@ export default function FreemiumUpgradeTeaser() {
                     {RECOMMENDED.cta} · {ANNUAL_MONTHLY_EQUIVALENT}
                     {pendingPlan !== RECOMMENDED.id && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />}
                 </button>
-                <div className="space-y-1 text-sm text-foreground/55 sm:text-right">
+                <div className="space-y-1 text-sm text-foreground/60 sm:text-right">
                     <p>{RECOMMENDED.price} billed yearly. Unlimited deletion requests by email, follow-ups and daily breach checks.</p>
                     <UpgradeTrigger reason="generic" className="font-medium text-foreground/70 underline decoration-foreground/25 underline-offset-4 hover:text-foreground">
                         Compare plans: monthly or a one-time pass

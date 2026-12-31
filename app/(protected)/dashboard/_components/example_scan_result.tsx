@@ -33,7 +33,7 @@ export default function ExampleScanResult() {
             <dl className="grid grid-cols-3 gap-px border-b border-border bg-border">
                 {TOTALS.map((t) => (
                     <div key={t.label} className="flex flex-col-reverse justify-end gap-1 bg-card px-4 py-4 sm:px-6">
-                        <dt className="text-xs text-foreground/55">{t.label}</dt>
+                        <dt className="text-xs text-foreground/60">{t.label}</dt>
                         <dd className="text-2xl font-semibold tabular-nums tracking-tight text-foreground/75">{t.value}</dd>
                     </div>
                 ))}
@@ -46,13 +46,13 @@ export default function ExampleScanResult() {
                         </span>
                         <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-medium text-foreground">{a.name}</span>
-                            <span className="block text-xs text-foreground/55">{a.lastSeen}</span>
+                            <span className="block text-xs text-foreground/60">{a.lastSeen}</span>
                         </span>
                         {a.breached && <Pill tone="danger">Breached</Pill>}
                     </li>
                 ))}
             </ul>
-            <p className="border-t border-border px-5 py-3 text-xs text-foreground/55 sm:px-6">
+            <p className="border-t border-border px-5 py-3 text-xs text-foreground/60 sm:px-6">
                 The free plan includes one scan a month and shows {FREE_ACCOUNT_PREVIEW} of the accounts it finds.
             </p>
         </Panel>

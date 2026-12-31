@@ -92,7 +92,7 @@ export default function SelectorManager({
     <div className="space-y-4">
       {/* Selector list */}
       {selectors.length === 0 && !isAdding && (
-        <p className="text-sm text-foreground/55">
+        <p className="text-sm text-foreground/60">
           No selectors added yet. Add an email, phone, or username to begin scanning.
         </p>
       )}
@@ -104,18 +104,18 @@ export default function SelectorManager({
               className="group/sel flex items-center justify-between gap-3 px-5 py-2.5 sm:px-6"
             >
               <div className="flex min-w-0 items-center gap-2.5">
-                <TypeIcon type={sel.selector_type} className="h-3.5 w-3.5 shrink-0 text-foreground/40" />
+                <TypeIcon type={sel.selector_type} className="h-3.5 w-3.5 shrink-0 text-foreground/60" />
                 <span className="truncate text-sm text-foreground">
                   {sel.selector_value}
                 </span>
-                <span className="shrink-0 text-xs capitalize text-foreground/45">
+                <span className="shrink-0 text-xs capitalize text-foreground/60">
                   {sel.selector_type}
                 </span>
               </div>
               <button
                 onClick={() => deleteMutation.mutate(sel.id)}
                 aria-label={`Remove ${sel.selector_value}`}
-                className="shrink-0 rounded-md p-1 text-foreground/40 transition-all hover:bg-foreground/[0.05] hover:text-red-600 focus-visible:opacity-100 dark:hover:text-red-400 sm:opacity-0 sm:group-hover/sel:opacity-100"
+                className="shrink-0 rounded-md p-1 text-foreground/60 transition-all hover:bg-foreground/[0.05] hover:text-red-600 focus-visible:opacity-100 dark:hover:text-red-400 sm:opacity-0 sm:group-hover/sel:opacity-100"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -129,7 +129,7 @@ export default function SelectorManager({
         <div className="space-y-2.5">
           <input
             type="text"
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none placeholder:text-foreground/35 focus-visible:ring-2 focus-visible:ring-primary"
+            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none placeholder:text-foreground/50 focus-visible:ring-2 focus-visible:ring-primary"
             value={value}
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && !hasSpace && handleAdd()}
@@ -139,8 +139,8 @@ export default function SelectorManager({
           />
           {detectedType && (
             <div className="space-y-1.5">
-              <p className="flex items-center gap-1.5 text-xs text-foreground/55">
-                <TypeIcon type={detectedType} className="h-3.5 w-3.5 text-foreground/40" />
+              <p className="flex items-center gap-1.5 text-xs text-foreground/60">
+                <TypeIcon type={detectedType} className="h-3.5 w-3.5 text-foreground/60" />
                 Detected as <span className="font-medium text-foreground/75">{detectedType}</span>
               </p>
               {hasSpace && (
@@ -149,7 +149,7 @@ export default function SelectorManager({
                 </p>
               )}
               {detectedType === "username" && !hasSpace && (
-                <p className="text-xs leading-relaxed text-foreground/50">
+                <p className="text-xs leading-relaxed text-foreground/60">
                   Add usernames you actually use online, not your legal name. No spaces; hyphens, underscores and dots are fine (e.g. <span className="font-medium text-foreground/70">john_doe</span>, <span className="font-medium text-foreground/70">j-doe99</span>). Add each username as a separate selector.
                 </p>
               )}

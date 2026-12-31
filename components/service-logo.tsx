@@ -65,7 +65,7 @@ export default function ServiceLogo({
     if (!current) {
         const label = (name || toHostname(domain) || "?").slice(0, initials).toUpperCase()
         return (
-            <span className={cn("text-xs font-bold text-foreground/50", fallbackClassName)} aria-label={name ?? undefined}>
+            <span className={cn("text-xs font-bold text-foreground/60", fallbackClassName)} aria-label={name ?? undefined}>
                 {label}
             </span>
         )

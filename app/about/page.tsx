@@ -40,7 +40,7 @@ export default function AboutPage() {
 
             <main className="py-16 sm:py-24">
                 <article className="mx-auto max-w-[680px] px-6">
-                    <p className="font-mono text-xs uppercase tracking-[0.12em] text-foreground/55 mb-4">
+                    <p className="font-mono text-xs uppercase tracking-[0.12em] text-foreground/60 mb-4">
                         About
                     </p>
                     <h1 className="text-3xl sm:text-4xl font-medium text-foreground leading-tight">

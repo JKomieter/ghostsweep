@@ -150,7 +150,7 @@ export default function ConnectEmailModal({
                                     {gmailAccounts.map((account) => (
                                         <div key={account.id} className="flex items-center justify-between rounded-md border border-foreground/10 bg-background/40 px-3 py-2">
                                             <div className="flex items-center gap-2 flex-1 min-w-0">
-                                                <Mail className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0" />
+                                                <Mail className="h-4 w-4 text-foreground/60 shrink-0" />
                                                 <span className="text-sm text-foreground truncate">{account.gmail_address}</span>
                                             </div>
                                             <Button
@@ -204,14 +204,14 @@ export default function ConnectEmailModal({
                                         </div>
                                     ))}
                                 </div>
-                                <p className="text-[11px] text-muted-foreground">
+                                <p className="text-xs text-muted-foreground">
                                     These accounts are used only for scans you start. You can disconnect any account at any time.
                                 </p>
                             </div>
                         )}
 
                         {status === "error" && (
-                            <p className="text-[11px] text-red-600 dark:text-red-400">
+                            <p className="text-xs text-red-600 dark:text-red-400">
                                 Problem fetching connected email accounts.
                             </p>
                         )}
@@ -276,7 +276,7 @@ export default function ConnectEmailModal({
                         <AlertDialogAction
                             onClick={handleRemoveConnection}
                             disabled={removing}
-                            className="bg-red-600 hover:bg-red-700 text-white inline-flex items-center gap-2"
+                            className="inline-flex items-center gap-2"
                         >
                             {removing ? (
                                 <>
@@ -289,7 +289,7 @@ export default function ConnectEmailModal({
                         </AlertDialogAction>
                     </AlertDialogFooter>
                     {removeError && (
-                        <p className="mt-2 text-[11px] text-red-600 dark:text-red-400">{removeError}</p>
+                        <p className="mt-2 text-xs text-red-600 dark:text-red-400">{removeError}</p>
                     )}
                 </AlertDialogContent>
             </AlertDialog>

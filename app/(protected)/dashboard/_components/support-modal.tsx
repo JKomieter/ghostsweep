@@ -43,7 +43,7 @@ export function SupportModal({ open, onOpenChangeAction }: SupportModalProps) {
                             </div>
                             <div className="space-y-0.5">
                                 <p className="text-xs font-medium">Help Center</p>
-                                <p className="text-[11px] text-muted-foreground">
+                                <p className="text-xs text-muted-foreground">
                                     Browse common questions, troubleshooting steps, and guides on using GhostSweep.
                                 </p>
                             </div>
@@ -61,10 +61,10 @@ export function SupportModal({ open, onOpenChangeAction }: SupportModalProps) {
                             </div>
                             <div className="space-y-0.5">
                                 <p className="text-xs font-medium">Contact Support</p>
-                                <p className="text-[11px] text-muted-foreground">
+                                <p className="text-xs text-muted-foreground">
                                     Email our support team if you&apos;re stuck or something doesn&apos;t behave as expected.
                                 </p>
-                                <p className="text-[11px] text-primary/80">
+                                <p className="text-xs text-primary/80">
                                     support@ghostsweep.com
                                 </p>
                             </div>
@@ -74,12 +74,12 @@ export function SupportModal({ open, onOpenChangeAction }: SupportModalProps) {
                     {/* Report an Issue */}
                     <Link href="/support/report" onClick={() => onOpenChangeAction(false)}>
                         <div className="group flex items-start gap-3 rounded-lg border border-foreground/10 bg-background/40 px-3 py-3 hover:border-primary/60 hover:bg-foreground/5 transition">
-                            <div className="mt-0.5 rounded-md bg-red-500/10 p-1.5">
-                                <Bug className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+                            <div className="mt-0.5 rounded-md bg-foreground/5 p-1.5">
+                                <Bug className="h-3.5 w-3.5 text-foreground/60" />
                             </div>
                             <div className="space-y-0.5">
                                 <p className="text-xs font-medium">Report an issue</p>
-                                <p className="text-[11px] text-muted-foreground">
+                                <p className="text-xs text-muted-foreground">
                                     Found a bug, security concern, or something that feels off? Send us a quick report.
                                 </p>
                             </div>
@@ -90,13 +90,13 @@ export function SupportModal({ open, onOpenChangeAction }: SupportModalProps) {
                 <Separator className="my-3 border-foreground/10" />
 
                 <div className="flex items-center justify-between">
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                         We aim to respond to support requests as quickly as possible.
                     </p>
                     <Button
                         size="sm"
                         variant="ghost"
-                        className="text-[11px]"
+                        className="text-xs"
                         onClick={() => onOpenChangeAction(false)}
                     >
                         Close

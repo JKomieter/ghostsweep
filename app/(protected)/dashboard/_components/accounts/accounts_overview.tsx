@@ -22,7 +22,7 @@ interface AccountsOverviewProps {
 }
 
 function scoreTone(score: number | null) {
-    if (score === null) return { text: "text-foreground/45", stroke: "stroke-foreground/20", word: "Unavailable" };
+    if (score === null) return { text: "text-foreground/60", stroke: "stroke-foreground/20", word: "Unavailable" };
     const word = scoreLevel(score);
     if (word === "At risk") return { text: "text-red-600 dark:text-red-400", stroke: "stroke-red-500", word };
     if (word === "Fair") return { text: "text-amber-700 dark:text-amber-400", stroke: "stroke-amber-500", word };
@@ -55,7 +55,7 @@ function ScoreRing({ score }: { score: number | null }) {
                 <span className={`text-4xl font-semibold tracking-tight tabular-nums ${tone.text}`}>
                     {score === null ? "—" : score}
                 </span>
-                <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-foreground/45">of 100</span>
+                <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">of 100</span>
             </div>
         </div>
     );
@@ -97,7 +97,7 @@ export default function AccountsOverview({
                 <div className="flex items-center gap-6 p-6 sm:p-8 border-b border-border lg:border-b-0 lg:border-r">
                     <ScoreRing score={privacyScore} />
                     <div className="min-w-0 space-y-2">
-                        <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">Privacy Score</p>
+                        <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Privacy Score</p>
                         <p className={`text-xl font-semibold tracking-tight ${tone.text}`}>{nothingToScore ? "No score yet" : tone.word}</p>
                         <p className="text-sm leading-relaxed text-foreground/60">
                             {nothingToScore
@@ -138,12 +138,12 @@ export default function AccountsOverview({
                                 ].join(" ")}
                             >
                                 {selected && <span className="absolute inset-x-5 sm:inset-x-6 top-0 h-0.5 bg-foreground" aria-hidden />}
-                                <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">{s.label}</span>
+                                <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">{s.label}</span>
                                 <span className="space-y-1">
                                     <span className={`block tabular-nums ${typeof s.value === "number" ? "text-3xl font-semibold tracking-tight" : "text-base font-medium"} ${s.tone && s.value !== 0 ? s.tone : "text-foreground"}`}>
                                         {s.value}
                                     </span>
-                                    <span className="block text-xs text-foreground/50">{s.hint}</span>
+                                    <span className="block text-xs text-foreground/60">{s.hint}</span>
                                 </span>
                             </button>
                         );
@@ -161,9 +161,9 @@ export default function AccountsOverview({
                             <div key={f.key} className="space-y-1">
                                 <div className="flex items-baseline justify-between gap-3">
                                     <span className="text-sm font-medium text-foreground">{f.label}</span>
-                                    <span className={`font-mono text-sm tabular-nums ${f.lost > 0 ? "text-red-600 dark:text-red-400" : "text-foreground/45"}`}>
+                                    <span className={`font-mono text-sm tabular-nums ${f.lost > 0 ? "text-red-600 dark:text-red-400" : "text-foreground/60"}`}>
                                         −{f.lost}
-                                        <span className="text-foreground/35"> / {f.max}</span>
+                                        <span className="text-foreground/60"> / {f.max}</span>
                                     </span>
                                 </div>
                                 <div className="h-1 overflow-hidden rounded-full bg-foreground/[0.06]">
@@ -172,7 +172,7 @@ export default function AccountsOverview({
                                         style={{ width: `${f.max ? Math.round((f.lost / f.max) * 100) : 0}%` }}
                                     />
                                 </div>
-                                <p className="text-xs leading-relaxed text-foreground/55">{f.detail}</p>
+                                <p className="text-xs leading-relaxed text-foreground/60">{f.detail}</p>
                                 {f.lost > 0 && <p className="text-xs leading-relaxed text-foreground/75">To raise it: {f.howToRaise}</p>}
                             </div>
                         ))}

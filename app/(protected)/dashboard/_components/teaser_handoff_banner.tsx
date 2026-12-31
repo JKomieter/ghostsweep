@@ -54,14 +54,14 @@ export default function TeaserHandoffBanner() {
         <section className="relative overflow-hidden rounded-xl border border-border bg-card p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-8">
             <button
                 onClick={dismiss}
-                className="absolute right-3 top-3 rounded-md p-2 text-foreground/45 transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
+                className="absolute right-3 top-3 rounded-md p-2 text-foreground/60 transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
                 aria-label="Dismiss"
             >
                 <X className="h-4 w-4" />
             </button>
 
             <div className="max-w-2xl space-y-3 pr-8">
-                <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/50">From your homepage scan</p>
+                <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">From your homepage scan</p>
                 <h2 className="text-2xl font-semibold tracking-tight text-foreground">
                     We found <span className="tabular-nums">{n}</span> public profile{n === 1 ? "" : "s"} for{" "}
                     <span className="break-all">@{handoff.username}</span>
