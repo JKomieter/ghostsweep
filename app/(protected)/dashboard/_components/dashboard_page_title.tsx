@@ -7,7 +7,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { toast } from "sonner";
 import { Loader2, AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { connectInboxUrl, isMissingReadPermission, providerFromScanError } from "@/lib/connect-inbox";
+import { connectInboxUrl, isMissingReadPermission, isNoInboxError, providerFromScanError } from "@/lib/connect-inbox";
 import { PageHeader, Panel, Pill } from "@/components/app/surface";
 import ConnectInboxButtons from "./connect_inbox_buttons";
 import { useSignupCheck } from "./use_signup_check";
@@ -224,6 +224,7 @@ export default function DashboardTitle() {
     const inboxStatuses = latestSweep?.inboxes ?? [];
     const failedSweep = latestSweep?.status === "failed";
     const needsReconnect = failedSweep && isReconnectError(latestSweep?.errorMessage);
+    const noInbox = failedSweep && isNoInboxError(latestSweep?.errorMessage);
     const missingRead = needsReconnect && isMissingReadPermission(latestSweep?.errorMessage);
     const failedProvider = providerFromScanError(latestSweep?.errorMessage);
     const failedProviderName = failedProvider === "outlook" ? "Outlook" : "Gmail";
@@ -322,6 +323,8 @@ export default function DashboardTitle() {
                         },
                     },
                 });
+            } else if (isNoInboxError(latestSweep.errorMessage)) {
+                toast.error("This account has no Gmail inbox", { description: latestSweep.errorMessage });
             } else {
                 toast.error("Your scan didn't finish", {
                     description: "Nothing was lost, and it didn't count toward your scans. Try again from the dashboard.",
@@ -685,10 +688,16 @@ export default function DashboardTitle() {
                                 </p>
                             </div>
                         </div>
-                        <Button onClick={onSweep} className="ml-8 shrink-0 gap-2 sm:ml-0">
-                            <RefreshCw className="h-4 w-4" />
-                            Scan again
-                        </Button>
+                        {noInbox ? (
+                            <Button asChild className="ml-8 shrink-0 sm:ml-0">
+                                <a href={connectInboxUrl("gmail", "no_inbox")}>See what to do</a>
+                            </Button>
+                        ) : (
+                            <Button onClick={onSweep} className="ml-8 shrink-0 gap-2 sm:ml-0">
+                                <RefreshCw className="h-4 w-4" />
+                                Scan again
+                            </Button>
+                        )}
                     </div>
                 </Panel>
             )}

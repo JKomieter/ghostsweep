@@ -40,7 +40,8 @@ export async function GET(request: Request) {
 
         const url = oauth2Client.generateAuthUrl({
             access_type: "offline",
-            prompt: "consent",
+            // choose=1: the account they just used has no inbox, so don't let Google pick it again
+            prompt: searchParams.get("choose") === "1" ? "select_account consent" : "consent",
             scope: sending ? GMAIL_SEND_SCOPES : GMAIL_READ_SCOPES,
             include_granted_scopes: true,
             state,

@@ -22,11 +22,13 @@ export type FunnelEvent =
     | { name: "teaser_signup_clicked"; props: { profiles_found: number; placement: string } }
     | { name: "signup_submitted"; props: { method: "email" } }
     | { name: "google_auth_started"; props: { intent: "signin" | "signup" } }
-    // Where people stop before connecting. `after` is why they're back on the page: "denied" or "missing" (lib/connect-inbox)
+    // Where people stop before connecting. `after` is why they're back on the page: "denied", "missing" or "no_inbox" (lib/connect-inbox)
     | { name: "connect_prompt_clicked"; props: { provider: "gmail" | "outlook"; placement: string } }
-    | { name: "connect_page_opened"; props: { provider: "gmail" | "outlook"; after: "none" | "denied" | "missing"; first_inbox: boolean } }
+    | { name: "connect_page_opened"; props: { provider: "gmail" | "outlook"; after: "none" | "denied" | "missing" | "no_inbox"; first_inbox: boolean } }
     | { name: "connect_continued"; props: { provider: "gmail" | "outlook"; first_inbox: boolean } }
     | { name: "connect_skipped"; props: { provider: "gmail" | "outlook"; first_inbox: boolean } }
+    // Which inbox people without Gmail or Outlook would like us to support
+    | { name: "inbox_support_wanted"; props: { inbox: "yahoo" | "icloud" | "other" } }
     // The user's first inbox ever (set by the OAuth callbacks): our "real signup" for ad optimisation
     | { name: "inbox_first_connected"; props: { provider: "gmail" | "outlook" } }
     | { name: "sweep_started"; props: { provider: string } }
