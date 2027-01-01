@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import ServiceLogo from "@/components/service-logo";
 import { ExternalLink, AlertTriangle, X, Check, Trash2, Ban, Undo2, Lock, ArrowRight, Receipt, Calendar, ArrowDownUp } from "lucide-react";
 import { toast } from "sonner";
-import { formatCents } from "@/lib/subscriptions";
+import { NO_MONEY, formatMoney, formatSum, hasTotal, sumMoney, type MoneySum } from "@/lib/money";
 import { keepWhileSorting, subscriptionsQuery } from "../_components/dashboard_queries";
 import { usePaywall, UpgradeRequiredError, throwIfUpgradeRequired } from "../_components/upgrade_paywall";
 import { PageShell, PageHeader, Panel, Pill, EmptyState } from "@/components/app/surface";
@@ -21,6 +21,8 @@ type Subscription = {
   service_name: string;
   /** All money is integer cents from the API (lib/subscriptions.ts) */
   amount_cents: number;
+  /** null until a scan reads it */
+  currency: string | null;
   monthly_cents: number;
   annual_cents: number;
   billing_frequency: string | null;
@@ -51,9 +53,9 @@ type SubscriptionsQueryResult = {
   blurred: boolean;
   previewOnly: boolean;
   previewCount: number | null;
-  monthlyCents: number;
-  annualCents: number;
-  possibleMonthlyCents: number;
+  monthly: MoneySum;
+  annual: MoneySum;
+  possibleMonthly: MoneySum;
   /** Confident subscriptions in the monthly total */
   activeCount: number;
   possibleCount: number;
@@ -61,7 +63,7 @@ type SubscriptionsQueryResult = {
   keptCount: number;
   notSubscriptionCount: number;
   subscriptions: Subscription[];
-  lifetimeSavingsCents: number;
+  lifetimeSavings: MoneySum;
 };
 
 const TABS = [
@@ -229,21 +231,20 @@ export default function SubscriptionsPage() {
 
   // UI helpers
   const previewOnly = data?.previewOnly;
-  const monthlyCents = data?.monthlyCents ?? 0;
-  const possibleMonthlyCents = data?.possibleMonthlyCents ?? 0;
+  const monthly = data?.monthly ?? NO_MONEY;
+  const possibleMonthly = data?.possibleMonthly ?? NO_MONEY;
   const possibleCount = data?.possibleCount ?? 0;
-  const annualCents = data?.annualCents ?? 0;
+  const annual = data?.annual ?? NO_MONEY;
   const activeCount = data?.activeCount ?? 0;
   const canceledCount = data?.canceledCount ?? 0;
   const keptCount = data?.keptCount ?? 0;
   const notSubscriptionCount = data?.notSubscriptionCount ?? 0;
-  const lifetimeSavingsCents = data?.lifetimeSavingsCents ?? 0;
+  const lifetimeSavings = data?.lifetimeSavings ?? NO_MONEY;
   const previewCount = data?.previewCount || 0;
 
-  const selectedSavings = selected.reduce((sum, id) => {
-    const sub = data?.subscriptions?.find(s => s.id === id);
-    return sum + (sub ? sub.annual_cents : 0);
-  }, 0);
+  const selectedSavings = sumMoney(
+    (data?.subscriptions ?? []).filter(s => selected.includes(s.id)).map(s => ({ amount: s.annual_cents, currency: s.currency })),
+  );
 
   const getTabCount = (tabKey: string) => {
     switch (tabKey) {
@@ -275,19 +276,20 @@ export default function SubscriptionsPage() {
             {loading ? (
               <Skeleton className="h-12 w-44" />
             ) : (
-              <p className="text-5xl font-semibold tracking-tight tabular-nums text-foreground">{formatCents(monthlyCents)}</p>
+              <p className="text-5xl font-semibold tracking-tight tabular-nums text-foreground">{formatSum(monthly)}</p>
             )}
             {loading ? (
               <Skeleton className="h-4 w-56" />
             ) : (
               <p className="text-sm text-foreground/60">
-                <span className="tabular-nums">{formatCents(annualCents)}</span> a year across{" "}
+                {hasTotal(annual) && <><span className="tabular-nums">{formatSum(annual)}</span> a year across{" "}</>}
                 <span className="tabular-nums">{activeCount}</span> active subscription{activeCount === 1 ? "" : "s"}
+                {hasTotal(monthly) && monthly.unknown > 0 && `, ${monthly.unknown} not in the total: no currency yet`}
               </p>
             )}
             {!loading && possibleCount > 0 && (
               <Pill tone="warning">
-                Possible: {possibleCount} more{possibleMonthlyCents > 0 ? `, ${formatCents(possibleMonthlyCents)}/mo` : ""} to check below
+                Possible: {possibleCount} more{hasTotal(possibleMonthly) ? `, ${formatSum(possibleMonthly)}/mo` : ""} to check below
               </Pill>
             )}
           </div>
@@ -298,7 +300,7 @@ export default function SubscriptionsPage() {
               <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Potential savings</span>
               <span className="space-y-1">
                 <span className="block text-2xl font-semibold tracking-tight tabular-nums text-primary">
-                  {loading ? <Skeleton className="h-7 w-24" /> : formatCents(annualCents)}
+                  {loading ? <Skeleton className="h-7 w-24" /> : formatSum(annual)}
                 </span>
                 <span className="block text-xs text-foreground/60">A year, if you cancel them all</span>
               </span>
@@ -307,7 +309,7 @@ export default function SubscriptionsPage() {
               <span className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Lifetime saved</span>
               <span className="space-y-1">
                 <span className="block text-2xl font-semibold tracking-tight tabular-nums text-foreground">
-                  {loading ? <Skeleton className="h-7 w-24" /> : formatCents(lifetimeSavingsCents)}
+                  {loading ? <Skeleton className="h-7 w-24" /> : formatSum(lifetimeSavings)}
                 </span>
                 <span className="block text-xs text-foreground/60">From cancellations</span>
               </span>
@@ -423,7 +425,7 @@ export default function SubscriptionsPage() {
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className="text-base font-semibold tabular-nums text-foreground">{formatCents(monthlyAmount)}</p>
+                      <p className="text-base font-semibold tabular-nums text-foreground">{formatMoney(monthlyAmount, sub.currency)}</p>
                       <button type="button" onClick={() => openPaywall("generic")} className="text-xs font-medium text-primary hover:underline underline-offset-2">
                         Upgrade to see it
                       </button>
@@ -487,16 +489,16 @@ export default function SubscriptionsPage() {
 
                       <div className="shrink-0 text-right">
                         <p className="text-lg font-semibold tracking-tight tabular-nums text-foreground">
-                          {formatCents(monthlyAmount)}
+                          {formatMoney(monthlyAmount, sub.currency)}
                           <span className="text-sm font-normal text-foreground/60">/mo</span>
                         </p>
-                        <p className="text-xs tabular-nums text-foreground/60">{formatCents(annualAmount)} a year</p>
+                        <p className="text-xs tabular-nums text-foreground/60">{formatMoney(annualAmount, sub.currency)} a year</p>
                       </div>
                     </div>
 
                     {(isHighValue || isUnused) && (
                       <div className="flex flex-wrap gap-1.5">
-                        {isHighValue && <Pill tone="warning" icon={<AlertTriangle className="h-3 w-3" />}>High value: {formatCents(annualAmount)}/yr</Pill>}
+                        {isHighValue && <Pill tone="warning" icon={<AlertTriangle className="h-3 w-3" />}>High value: {formatMoney(annualAmount, sub.currency)}/yr</Pill>}
                         {isUnused && <Pill tone="neutral">Possibly unused: last charge {daysSinceLastBill}d ago</Pill>}
                       </div>
                     )}
@@ -587,7 +589,7 @@ export default function SubscriptionsPage() {
             <div className="max-w-xl space-y-2">
               <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">See the full list</p>
               <h3 className="text-xl font-semibold tracking-tight text-foreground">
-                {activeCount} subscription{activeCount === 1 ? "" : "s"} costing you <span className="tabular-nums">{formatCents(annualCents)}</span> a year
+                {activeCount} subscription{activeCount === 1 ? "" : "s"} {hasTotal(annual) ? <>costing you <span className="tabular-nums">{formatSum(annual)}</span> a year</> : "found in your email"}
               </h3>
               <p className="text-sm text-foreground/60">
                 {activeCount + possibleCount > previewCount && <>We&apos;re showing the merchant for {previewCount} of them. </>}
@@ -612,7 +614,7 @@ export default function SubscriptionsPage() {
           >
             <span className="whitespace-nowrap text-sm font-medium tabular-nums text-foreground">{selected.length} selected</span>
             <span className="hidden whitespace-nowrap text-sm text-foreground/60 sm:inline">
-              · saves <span className="font-medium tabular-nums text-primary">{formatCents(selectedSavings)}/year</span> if canceled
+              {hasTotal(selectedSavings) && <>· saves <span className="font-medium tabular-nums text-primary">{formatSum(selectedSavings)}/year</span> if canceled</>}
             </span>
             <span className="mx-1 h-5 w-px bg-border" aria-hidden />
             <Button size="sm" className="gap-1.5 whitespace-nowrap" onClick={bulkCancel}>
@@ -641,7 +643,7 @@ export default function SubscriptionsPage() {
                       <DialogTitle className="text-xl font-semibold tracking-tight text-foreground">{modalSub.service_name}</DialogTitle>
                       {modalSub.plan_details && <p className="text-sm text-foreground/60">{modalSub.plan_details}</p>}
                       <DialogDescription className="text-sm font-medium text-primary">
-                        Save <span className="tabular-nums">{formatCents(modalSub.annual_cents)}</span>/year
+                        Save <span className="tabular-nums">{formatMoney(modalSub.annual_cents, modalSub.currency)}</span>/year
                       </DialogDescription>
                     </div>
                   </div>

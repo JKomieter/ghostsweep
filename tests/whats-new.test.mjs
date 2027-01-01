@@ -36,8 +36,8 @@ test("the first scan's own results aren't new", () => {
     const first = ago(10);
     const since = newSince(first, NOW);
     assert.equal(since, new Date(Date.parse(first) + HOUR).toISOString());
-    const value = (at) => ({ id: at, type: "gift_card", amount: 2500, status: "active", confidence: "high", expiry_state: "active", created_at: at, expiry_date: null, service_name: "Shop" });
-    assert.deepEqual(foundMoney([value(first), value(ago(2))], since), [{ at: ago(2), cents: 2500 }]);
+    const value = (at) => ({ id: at, type: "gift_card", amount: 2500, currency: "USD", status: "active", confidence: "high", expiry_state: "active", created_at: at, expiry_date: null, service_name: "Shop" });
+    assert.deepEqual(foundMoney([value(first), value(ago(2))], since), [{ at: ago(2), cents: 2500, currency: "USD" }]);
     // Never further back than 90 days
     assert.equal(newSince(ago(400), NOW), ago(90));
 });
@@ -76,13 +76,14 @@ test("only what happened after the last visit is listed, and nothing when nothin
 
 test("expiring money: real amounts in the total, soonest first, and no merchant for free users", () => {
     const v = (id, days, over = {}) => ({
-        id, type: "gift_card", amount: 2500, status: "active", confidence: "high", expiry_state: "active", created_at: ago(50),
+        id, type: "gift_card", amount: 2500, currency: "USD", status: "active", confidence: "high", expiry_state: "active", created_at: ago(50),
         expiry_date: new Date(NOW.getTime() + days * DAY).toISOString().slice(0, 10), service_name: "Shop", ...over,
     });
     const rows = [v("late", 20), v("soon", 1), v("past", -1), v("far", 45), v("free", 5, { amount: 0 }), v("unsure", 5, { confidence: "low" })];
     const paid = expiringItems(rows, true, NOW);
     assert.deepEqual(paid.map((i) => i.id), ["value:soon", "value:late"]);
     assert.equal(paid[0].title, "Shop $25 gift card expires tomorrow");
+    assert.equal(expiringItems([v("x", 1, { currency: null })], true, NOW)[0].title, "Shop gift card expires tomorrow");
     for (const i of expiringItems(rows, false, NOW)) assert.doesNotMatch(JSON.stringify(i), /Shop/);
 });
 

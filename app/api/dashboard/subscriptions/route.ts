@@ -1,11 +1,12 @@
 
+import { times } from "@/lib/money";
 import { createClient } from "@/utils/supabase/server";
 import { FREE_SUBSCRIPTION_PREVIEW } from "@/lib/plans";
 import { getUserPlan } from "@/lib/entitlements";
 import { newestFirst, pickPreviewIds, upgradeRequired } from "@/lib/free-preview";
 import { NextRequest, NextResponse } from "next/server";
 import { type ValueUserLabel } from "@/lib/found-values";
-import { summarizeSubscriptions, type SubscriptionRow } from "@/lib/subscriptions";
+import { summarizeSubscriptions, sumGroups, type SubscriptionRow } from "@/lib/subscriptions";
 import { saveValueLabels, VALUE_LABELS } from "@/lib/value-feedback";
 
 /** "Netflix <info@mailer.netflix.com>" → "mailer.netflix.com" */
@@ -93,6 +94,7 @@ export async function GET(req: NextRequest) {
       status: sub.status,
       billing_frequency: sub.billing_frequency ?? null,
       amount_cents: amountCents,
+      currency: sub.currency ?? null,
       monthly_cents: g.monthlyCents,
       annual_cents: g.monthlyCents * 12,
       counted: g.bucket === "counted",
@@ -114,28 +116,27 @@ export async function GET(req: NextRequest) {
   });
 
   // Savings from canceled subscriptions: monthly cost x months since canceled (at least 1)
-  const lifetimeSavingsCents = summary.canceled.reduce((sum, g) => {
+  const lifetimeSavings = sumGroups(summary.canceled, (g) => {
     const recovered = g.row.recovered_at as string | null | undefined;
-    const months = recovered ? Math.max(1, Math.floor((Date.now() - new Date(recovered).getTime()) / (1000 * 60 * 60 * 24 * 30))) : 1;
-    return sum + g.monthlyCents * months;
-  }, 0);
+    return recovered ? Math.max(1, Math.floor((Date.now() - new Date(recovered).getTime()) / (1000 * 60 * 60 * 24 * 30))) : 1;
+  });
 
   return NextResponse.json({
     plan,
     blurred: !hasPaidAccess,
     previewOnly: !hasPaidAccess,
     previewCount: hasPaidAccess ? null : FREE_SUBSCRIPTION_PREVIEW,
-    // Totals over the same groups the Active tab lists, in cents
-    monthlyCents: summary.monthlyCents,
-    annualCents: summary.monthlyCents * 12,
-    possibleMonthlyCents: summary.possibleMonthlyCents,
+    // Totals over the same groups the Active tab lists
+    monthly: summary.monthly,
+    annual: times(summary.monthly, 12),
+    possibleMonthly: summary.possibleMonthly,
     activeCount: summary.activeCount,
     possibleCount: summary.possibleCount,
     canceledCount: summary.canceled.length,
     keptCount: summary.kept.length,
     notSubscriptionCount: summary.notSubscription.length,
     subscriptions,
-    lifetimeSavingsCents,
+    lifetimeSavings,
   });
 }
 

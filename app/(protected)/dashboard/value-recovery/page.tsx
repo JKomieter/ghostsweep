@@ -12,7 +12,7 @@ import ServiceLogo from "@/components/service-logo";
 import { Copy, ExternalLink, CheckCircle2, Download, AlertTriangle, ShieldCheck, ShieldAlert, ShieldQuestion, Lock, Gift, Ban, Check, Undo2, Eye, EyeOff, ChevronRight, ArrowRight, ArrowDownUp, ListFilter } from "lucide-react";
 import type { FoundValue, RiskLevel, ValueView } from "@/queryTypes";
 import { toast } from "sonner";
-import { formatCents } from "@/lib/subscriptions";
+import { NO_MONEY, formatMoney, formatSum, hasMoney, hasTotal, type MoneySum } from "@/lib/money";
 import { maskSecret } from "@/lib/found-values";
 import { keepWhileSorting, valueQuery } from "../_components/dashboard_queries";
 import DeepAuditBanner from "./_components/deep-audit-banner";
@@ -258,10 +258,10 @@ export default function ValueRecoveryPage() {
   const exportCsv = () => {
     const rows = data?.values ?? [];
     if (!rows.length) return;
-    const header = ["Service", "Type", "Amount (USD)", "Status", "Confidence", "Code", "PIN", "Redemption link", "Expires", "Received", "Found in scan"];
+    const header = ["Service", "Type", "Amount", "Currency", "Status", "Confidence", "Code", "PIN", "Redemption link", "Expires", "Received", "Found in scan"];
     const escape = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const lines = rows.map((v) => [
-      v.service_name, v.type, v.amount, v.status, v.confidence, v.code, v.pin, v.redemption_url, v.expiry_date, v.email_date, v.detected_at,
+      v.service_name, v.type, v.amount, v.currency, v.status, v.confidence, v.code, v.pin, v.redemption_url, v.expiry_date, v.email_date, v.detected_at,
     ].map(escape).join(","));
     const blob = new Blob([[header.map(escape).join(","), ...lines].join("\n")], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
@@ -276,8 +276,8 @@ export default function ValueRecoveryPage() {
   const { openPaywall } = usePaywall();
   const previewOnly = data?.previewOnly;
   const previewCount = data?.previewCount || 0;
-  const total = data?.totalCents || 0;
-  const possible = data?.possibleCents || 0;
+  const total = data?.total ?? NO_MONEY;
+  const possible = data?.possible ?? NO_MONEY;
   const recovered = data?.recoveredCount || 0;
   const count = data?.totalCount || 0;
   const progress = count ? Math.round((recovered / count) * 100) : 0;
@@ -310,7 +310,7 @@ export default function ValueRecoveryPage() {
               {loading ? (
                 <Skeleton className="h-12 w-44" />
               ) : (
-                <p className="text-5xl font-semibold tracking-tight tabular-nums text-foreground">{formatCents(total)}</p>
+                <p className="text-5xl font-semibold tracking-tight tabular-nums text-foreground">{formatSum(total)}</p>
               )}
             </div>
             {!loading && (
@@ -319,19 +319,25 @@ export default function ValueRecoveryPage() {
                 We can&apos;t see gift card balances, so if you&apos;ve already used one, mark it <span className="font-medium text-foreground/80">Already used</span> and it leaves the total.
               </p>
             )}
+            {!loading && total.unknown > 0 && (
+              <p className="max-w-lg text-sm leading-relaxed text-foreground/60">
+                {total.unknown === 1 ? "One amount has" : `${total.unknown} amounts have`} no currency yet, so {total.unknown === 1 ? "it's" : "they're"} not in
+                the total. Your next scan will look for it in the full email.
+              </p>
+            )}
             <div className="flex flex-wrap items-center gap-3">
-              {!loading && possible > 0 && (
+              {!loading && hasMoney(possible) && (
                 <button type="button" onClick={() => setView("possible")} className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <Pill tone="warning" className="transition-colors hover:bg-amber-500/15">
-                    Possible: <span className="tabular-nums">{formatCents(possible)}</span> to check
+                    Possible: <span className="tabular-nums">{formatSum(possible)}</span>{hasTotal(possible) ? " to check" : ""}
                     <ArrowRight className="h-3 w-3" />
                   </Pill>
                 </button>
               )}
-              {previewOnly && total > 0 && (
+              {previewOnly && hasTotal(total) && (
                 <Button className="gap-2" onClick={() => openPaywall("value")}>
                   <Lock className="h-4 w-4" />
-                  {formatCents(total)} found, unlock to claim
+                  {formatSum(total)} found, unlock to claim
                 </Button>
               )}
             </div>
@@ -481,7 +487,7 @@ export default function ValueRecoveryPage() {
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
-                        <p className="text-lg font-semibold tracking-tight tabular-nums text-foreground">{formatCents(itemCents(item))}</p>
+                        <p className="text-lg font-semibold tracking-tight tabular-nums text-foreground">{formatMoney(itemCents(item), item.currency)}</p>
                         <ChevronRight className="h-4 w-4 text-foreground/25 transition-transform group-hover:translate-x-0.5" aria-hidden />
                       </div>
                     </div>
@@ -549,8 +555,8 @@ export default function ValueRecoveryPage() {
                 More in your history
               </p>
               <h3 className="text-xl font-semibold tracking-tight text-foreground">
-                {total > 0 ? (
-                  <>Your Quick Scan found <span className="tabular-nums">{formatCents(total)}</span> across {count} items</>
+                {hasTotal(total) ? (
+                  <>Your Quick Scan found <span className="tabular-nums">{formatSum(total)}</span> across {count} items</>
                 ) : (
                   <>Your Quick Scan found {count} items from the last 2 years</>
                 )}
@@ -561,7 +567,7 @@ export default function ValueRecoveryPage() {
               </p>
             </div>
             <Button className="shrink-0 gap-2 self-start sm:self-auto" onClick={() => openPaywall("value")}>
-              {total > 0 ? `Unlock to claim ${formatCents(total)}` : `Unlock all ${count} items`}
+              {hasTotal(total) ? `Unlock to claim ${formatSum(total)}` : `Unlock all ${count} items`}
               <ArrowRight className="h-4 w-4" />
             </Button>
           </div>
@@ -588,7 +594,7 @@ export default function ValueRecoveryPage() {
 
                 <div className="space-y-1">
                   <p className="text-xs font-medium uppercase tracking-[0.12em] text-foreground/60">Estimated value</p>
-                  <p className="text-4xl font-semibold tracking-tight tabular-nums text-foreground">{formatCents(itemCents(modalValue))}</p>
+                  <p className="text-4xl font-semibold tracking-tight tabular-nums text-foreground">{formatMoney(itemCents(modalValue), modalValue.currency)}</p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -650,7 +656,7 @@ export default function ValueRecoveryPage() {
                       <span className="text-sm font-medium">Code and redemption link locked</span>
                     </div>
                     <p className="text-xs text-foreground/60">
-                      We found the code for this {formatCents(itemCents(modalValue))} {typeLabel(modalValue.type)}. Unlock it, and every other item we found, to redeem it.
+                      We found the code for this {modalValue.currency ? `${formatMoney(itemCents(modalValue), modalValue.currency)} ` : ""}{typeLabel(modalValue.type)}. Unlock it, and every other item we found, to redeem it.
                     </p>
                     <Button size="sm" onClick={() => { setModalValue(null); openPaywall("value"); }}>
                       Unlock code

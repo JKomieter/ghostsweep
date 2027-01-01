@@ -1,6 +1,6 @@
 "use client";
 
-import { formatCents } from "@/lib/subscriptions";
+import { NO_MONEY, formatSum, hasTotal, type MoneySum } from "@/lib/money";
 import { breachCountLabel, type BreachCheckStatus } from "@/lib/breaches";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -44,7 +44,7 @@ const COPY: Record<PaywallReason, { title: string; subtitle: string }> = {
     },
 };
 
-type OverviewData = { valueCents: number; accounts: number };
+type OverviewData = { value: MoneySum; accounts: number };
 type BreachSummary = { total: number | null; check: BreachCheckStatus };
 
 type PaywallContextValue = { openPaywall: (reason?: PaywallReason) => void };
@@ -99,10 +99,10 @@ function UpgradePaywall({ reason, onClose }: { reason: PaywallReason | null; onC
     });
 
     // Money is the strongest reason to upgrade: lead with the user's own total whenever there is one
-    const claimable = Math.round((overview?.valueCents ?? 0) / 100);
+    const claimable = overview?.value ?? NO_MONEY;
     const accountsFound = overview?.accounts ?? 0;
     // The general and deletion prompts lead with everything this user's scan found
-    const headline = scanHeadline({ accounts: accountsFound, breaches: breaches?.total ?? null, valueCents: overview?.valueCents ?? 0 });
+    const headline = scanHeadline({ accounts: accountsFound, breaches: breaches?.total ?? null, value: claimable });
     const personal =
         headline && (reason === "generic" || reason === "deletions")
             ? {
@@ -114,9 +114,9 @@ function UpgradePaywall({ reason, onClose }: { reason: PaywallReason | null; onC
               }
             : null;
     const copy =
-        reason === "value" && claimable > 0
+        reason === "value" && hasTotal(claimable)
             ? {
-                  title: `$${claimable.toLocaleString()} found — unlock to claim it`,
+                  title: `${formatSum(claimable)} found — unlock to claim it`,
                   subtitle: "Get every code, PIN and redemption link, plus the rest of what your scan found.",
               }
             : reason === "accounts" && accountsFound > FREE_ACCOUNT_PREVIEW
@@ -131,7 +131,7 @@ function UpgradePaywall({ reason, onClose }: { reason: PaywallReason | null; onC
         { icon: Shield, value: breaches ? breachCountLabel(breaches.total, breaches.check) : "…", label: "breaches", tone: "text-red-600 dark:text-red-400" },
         {
             icon: Gift,
-            value: overview?.valueCents ? formatCents(overview.valueCents) : 0,
+            value: hasTotal(claimable) ? formatSum(claimable) : 0,
             label: "unclaimed value",
             tone: "text-emerald-600 dark:text-emerald-400",
         },

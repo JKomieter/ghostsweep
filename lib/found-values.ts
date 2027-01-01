@@ -2,15 +2,18 @@
 // Mirrors isCounted / isPossible in ghostsweep-api/src/utils/value-rules.ts, which also decides
 // each item's confidence and expiry_state. Keep the two in step.
 
+import { sumMoney, type MoneySum } from "@/lib/money";
+
 /** found_values types that are money the user can get back (subscriptions are money going out). */
 export const RECOVERABLE_VALUE_TYPES = ["gift_card", "coupon", "rewards", "refund"] as const;
 
-/** Columns the totals need: select these wherever claimableCents / possibleCents are used. */
-export const VALUE_TOTAL_COLUMNS = "type, amount, status, risk_level, confidence, expiry_state, merged_into, user_label, used_detected_at";
+/** Columns the totals need: select these wherever claimable / possible are used. */
+export const VALUE_TOTAL_COLUMNS = "type, amount, currency, status, risk_level, confidence, expiry_state, merged_into, user_label, used_detected_at";
 
 export type ValueRow = {
     type?: string | null;
     amount: unknown;
+    currency?: string | null;
     status?: string | null;
     risk_level?: string | null;
     confidence?: string | null;
@@ -58,17 +61,11 @@ export function isPossible(r: ValueRow): boolean {
     return (r.confidence ?? "medium") !== "low" || r.user_label === "correct";
 }
 
-const cents = (r: ValueRow) => Number(r.amount) || 0;
+/** The headline total, per currency. */
+export const claimable = (rows: ValueRow[]): MoneySum => sumMoney(rows.filter(isCounted));
 
-/** Cents in the headline total. */
-export function claimableCents(rows: ValueRow[]): number {
-    return rows.filter(isCounted).reduce((sum, r) => sum + cents(r), 0);
-}
-
-/** Cents worth checking, shown separately from the headline total. */
-export function possibleCents(rows: ValueRow[]): number {
-    return rows.filter(isPossible).reduce((sum, r) => sum + cents(r), 0);
-}
+/** Worth checking, shown separately from the headline total. */
+export const possible = (rows: ValueRow[]): MoneySum => sumMoney(rows.filter(isPossible));
 
 /** In the monthly subscription total: High confidence (or confirmed), active, a real price. Mirrors the API. */
 export function isCountedSubscription(r: ValueRow): boolean {

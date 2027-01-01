@@ -4,7 +4,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { monthlyCents, summarizeSubscriptions, formatCents, subscriptionKey } = await import("../lib/subscriptions.ts");
+const { monthlyCents, summarizeSubscriptions, subscriptionKey } = await import("../lib/subscriptions.ts");
+const { formatSum } = await import("../lib/money.ts");
 const { countUserServices, fetchAllRows } = await import("../lib/user-counts.ts");
 const { pickPreviewIds, newestFirst } = await import("../lib/free-preview.ts");
 const { showReadyToScan } = await import("../lib/onboarding.ts");
@@ -13,6 +14,7 @@ const { showReadyToScan } = await import("../lib/onboarding.ts");
 
 let n = 0;
 const sub = (o) => ({
+    currency: "USD",
     id: `s${++n}`,
     type: "subscription",
     status: "active",
@@ -50,10 +52,9 @@ test("monthly equivalents are whole cents", () => {
 
 test("the subscription total is whole cents and formats as currency (not 154.39666666666665)", () => {
     const s = summarizeSubscriptions(testerRows());
-    assert.ok(Number.isInteger(s.monthlyCents));
-    assert.equal(s.monthlyCents, 600 + 1242 + 1999 + 9600);
-    assert.equal(formatCents(s.monthlyCents), "$134.41");
-    assert.match(formatCents(15439.67), /^\$154\.4\d$/);
+    assert.ok(Number.isInteger(s.monthly.totals.USD));
+    assert.equal(s.monthly.totals.USD, 600 + 1242 + 1999 + 9600);
+    assert.equal(formatSum(s.monthly), "$134.41");
 });
 
 test("the same service under two spellings counts once", () => {
@@ -69,7 +70,7 @@ test("the count and total come from the same rows the Active tab lists", () => {
     const s = summarizeSubscriptions(testerRows());
     const activeTab = [...s.counted, ...s.possible];
     assert.equal(s.activeCount, s.counted.length);
-    assert.equal(s.monthlyCents, s.counted.reduce((t, g) => t + g.monthlyCents, 0));
+    assert.equal(s.monthly.totals.USD, s.counted.reduce((t, g) => t + g.monthlyCents, 0));
     assert.equal(activeTab.length, s.activeCount + s.possibleCount);
     assert.ok(activeTab.length > 0);
     // Expired rows are in no tab and no total
@@ -105,7 +106,7 @@ test("'Not a subscription' and cancelled rows leave the total", () => {
         sub({ service_name: "B", amount: 2000, user_label: "not_recoverable" }),
         sub({ service_name: "C", amount: 3000, status: "canceled" }),
     ]);
-    assert.equal(s.monthlyCents, 1000);
+    assert.equal(s.monthly.totals.USD, 1000);
     assert.equal(s.notSubscription.length, 1);
     assert.equal(s.canceled.length, 1);
 });

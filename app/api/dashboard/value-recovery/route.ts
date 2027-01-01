@@ -4,7 +4,7 @@ import { getUserPlan } from "@/lib/entitlements";
 import { newestFirst, pickPreviewIds } from "@/lib/free-preview";
 import { NextRequest, NextResponse } from "next/server";
 import { saveValueLabels, VALUE_LABELS } from "@/lib/value-feedback";
-import { RECOVERABLE_VALUE_TYPES, claimableCents, isCounted, isDetectedUsed, isPossible, possibleCents, type ValueUserLabel } from "@/lib/found-values";
+import { RECOVERABLE_VALUE_TYPES, claimable, isCounted, isDetectedUsed, isPossible, possible, type ValueUserLabel } from "@/lib/found-values";
 import { fetchAllRows } from "@/lib/user-counts";
 
 type Row = Record<string, unknown> & {
@@ -88,12 +88,11 @@ export async function GET(req: NextRequest) {
 
   // Totals over everything, not just the current view or preview
   const centsOf = (v: { amount: unknown }) => Number(v.amount) || 0;
-  // Same function as the dashboard card (lib/found-values claimableCents): the headline is exactly
+  // Same function as the dashboard card (lib/found-values claimable): the headline is exactly
   // the sum of the "recoverable" list. Integer cents; the page formats them.
-  const totalCents = claimableCents(items);
-  const possibleTotalCents = possibleCents(items);
+  const total = claimable(items);
+  const possibleTotal = possible(items);
   const recoveredRows = items.filter((v) => v.status === "recovered");
-  const recoveredCents = recoveredRows.reduce((sum, v) => sum + centsOf(v), 0);
   const openCount = items.filter((v) => inView(v, "open")).length;
 
   let list = items.filter((v) => inView(v, view) && (!type || v.type === type));
@@ -164,9 +163,8 @@ export async function GET(req: NextRequest) {
     previewCount: isFree ? FREE_VALUE_PREVIEW : null,
     // Real totals for everyone (over all items, not just the preview): seeing the full amount is
     // what makes the upgrade worth it; paying unlocks the rest of the list and recovery
-    totalCents,
-    possibleCents: possibleTotalCents,
-    recoveredCents,
+    total,
+    possible: possibleTotal,
     totalCount: openCount,
     recoveredCount: recoveredRows.length,
     values,
