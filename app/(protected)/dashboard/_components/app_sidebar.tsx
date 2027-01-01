@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { logout } from "@/utils/client-logout";
 import { useQueryClient } from "@tanstack/react-query";
-import { Menu, X, LogOut } from "lucide-react";
+import { Menu, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -78,40 +79,24 @@ export default function SlidingSidebar() {
         }
     };
 
+    // Sheet opens at the end of the page. Inside the header, its blur kept the click-outside layer to the top bar,
+    // so clicking the page didn't close the menu.
     return (
-        <>
-            {/* Trigger Button */}
-            <Button variant="ghost" size="icon" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)} className="text-foreground/70 hover:text-foreground xl:hidden">
-                <Menu className="h-[18px] w-[18px]" />
-            </Button>
+        <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label="Open menu" className="text-foreground/70 hover:text-foreground xl:hidden">
+                    <Menu className="h-[18px] w-[18px]" />
+                </Button>
+            </SheetTrigger>
 
-            {/* Backdrop */}
-            <div
-                className={`fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px] transition-opacity duration-200 ${
-                    open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-                }`}
-                onClick={() => setOpen(false)}
-                aria-hidden
-            />
-
-            {/* Sidebar */}
-            <aside
-                className={`fixed inset-y-0 left-0 z-50 flex h-screen w-72 max-w-[85vw] flex-col border-r border-border bg-background transition-transform duration-200 ease-out ${
-                    open ? "translate-x-0 shadow-[0_0_40px_rgba(0,0,0,0.08)]" : "-translate-x-full"
-                }`}
-                aria-label="Main menu"
-                inert={!open}
+            <SheetContent
+                side="left"
+                aria-describedby={undefined}
+                className="w-72 max-w-[85vw] gap-0 border-border data-[state=closed]:duration-200 data-[state=open]:duration-200 sm:max-w-[85vw]"
             >
                 {/* Header */}
-                <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-5">
-                    <span className="text-[17px] font-semibold tracking-tight text-foreground">GhostSweep</span>
-                    <button
-                        onClick={() => setOpen(false)}
-                        aria-label="Close menu"
-                        className="-mr-1.5 rounded-md p-1.5 text-foreground/60 transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
-                    >
-                        <X className="h-4 w-4" />
-                    </button>
+                <div className="flex h-14 shrink-0 items-center border-b border-border px-5">
+                    <SheetTitle className="text-[17px] tracking-tight">GhostSweep</SheetTitle>
                 </div>
 
                 {/* Signed-in user */}
@@ -135,7 +120,7 @@ export default function SlidingSidebar() {
                         </button>
                     </div>
                 </nav>
-            </aside>
-        </>
+            </SheetContent>
+        </Sheet>
     );
 }
