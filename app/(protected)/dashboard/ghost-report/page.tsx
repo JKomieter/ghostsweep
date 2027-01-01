@@ -5,7 +5,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, Ghost, Gift, TrendingUp, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, Ghost, History, Gift, TrendingUp, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -18,7 +18,7 @@ const money = (cents: number) =>
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
 const COVERS = [
-    { icon: Ghost, text: "New accounts found since your last scan" },
+    { icon: Ghost, text: "New accounts tied to your email" },
     { icon: AlertTriangle, text: "New breaches involving your accounts" },
     { icon: TrendingUp, text: "Subscriptions that went up in price" },
     { icon: Gift, text: "Gift cards and credits about to expire" },
@@ -242,6 +242,23 @@ function ReportView({ report }: { report: GhostReport }) {
                     {d.deletionsConfirmed.map((c, i) => (
                         <Row key={i} left={c.service} right={`confirmed deleted ${day(c.date)}`} />
                     ))}
+                </Section>
+            )}
+
+            {(d.olderFound.accounts > 0 || d.olderFound.breaches > 0) && (
+                <Section icon={History} title="Also found in your scans" action={{ href: "/dashboard/accounts", label: "See accounts" }}>
+                    {d.olderFound.accounts > 0 && (
+                        <Row
+                            left={`${d.olderFound.accounts} existing account${d.olderFound.accounts === 1 ? "" : "s"}`}
+                            right="Older, or start date unknown"
+                        />
+                    )}
+                    {d.olderFound.breaches > 0 && (
+                        <Row
+                            left={`${d.olderFound.breaches} past breach${d.olderFound.breaches === 1 ? "" : "es"}`}
+                            right={`Public before ${reportMonth(report.period_start)}`}
+                        />
+                    )}
                 </Section>
             )}
         </div>
