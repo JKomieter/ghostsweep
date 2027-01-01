@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 const { consentText, CONSENT_TEXT } = await import("../lib/deletion-requests-v2.ts");
 const { followUpDue } = await import("../lib/deletion-status.ts");
 const { buildDeletionReport, requestLines, summarise, pdfSafe } = await import("../lib/deletion-report.ts");
-const { isQuietMonth, nextReportDate, reportMonth } = await import("../lib/ghost-report.ts");
+const { isQuietMonth, nextReportDate, priceRise, reportMonth } = await import("../lib/ghost-report.ts");
 const { PAID_PLANS } = await import("../lib/plans.ts");
 
 test("consent: without automatic follow-ups it's unchanged; with them it covers the one follow-up", () => {
@@ -90,6 +90,8 @@ test("ghost report helpers", () => {
     assert.equal(isQuietMonth(quiet), true);
     assert.equal(isQuietMonth({ ...quiet, priceIncreases: [{ service: "Netflix", oldCents: 1549, newCents: 1799, frequency: "monthly" }] }), false);
     assert.equal(isQuietMonth({ ...quiet, olderFound: { accounts: 3, breaches: 0 } }), false);
+    assert.equal(priceRise({ oldCents: 1998, newCents: 2098 }), "5%");
+    assert.doesNotMatch(readFileSync(new URL("../app/(protected)/dashboard/ghost-report/page.tsx", import.meta.url), "utf8"), /currency|foundCents/);
     assert.equal(reportMonth("2026-11-01"), "November 2026");
     assert.equal(nextReportDate(new Date("2026-12-17T12:00:00Z")).toISOString(), "2027-01-01T00:00:00.000Z");
 });

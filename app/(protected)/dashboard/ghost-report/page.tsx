@@ -10,11 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { PageShell, PageHeader, Panel, EmptyState } from "@/components/app/surface";
-import { isQuietMonth, nextReportDate, reportMonth, type GhostReport } from "@/lib/ghost-report";
+import { isQuietMonth, nextReportDate, priceRise, reportMonth, type GhostReport } from "@/lib/ghost-report";
 import { usePaywall, UpgradeRequiredError, throwIfUpgradeRequired } from "../_components/upgrade_paywall";
 
-const money = (cents: number) =>
-    (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: cents % 100 ? 2 : 0 });
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
 const COVERS = [
@@ -180,19 +178,6 @@ function ReportView({ report }: { report: GhostReport }) {
                         </div>
                     ))}
                 </div>
-                {d.foundCents > 0 && (
-                    <div className="flex flex-col gap-2 border-t border-border bg-primary/[0.04] px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-                        <p className="text-sm text-foreground/80">
-                            <span className="font-semibold tabular-nums text-foreground">{money(d.foundCents)}</span> in gift cards, credits and refunds found.
-                        </p>
-                        <Link
-                            href="/dashboard/value-recovery"
-                            className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline underline-offset-4"
-                        >
-                            Claim it <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
-                    </div>
-                )}
             </Panel>
 
             {d.newBreaches.length > 0 && (
@@ -209,7 +194,7 @@ function ReportView({ report }: { report: GhostReport }) {
                         <Row
                             key={i}
                             left={p.service}
-                            right={`${money(p.oldCents)} → ${money(p.newCents)}${p.frequency ? ` ${p.frequency}` : ""}`}
+                            right={`up ${priceRise(p)}`}
                         />
                     ))}
                 </Section>
@@ -218,7 +203,7 @@ function ReportView({ report }: { report: GhostReport }) {
             {d.expiringSoon.length > 0 && (
                 <Section icon={Gift} title="Expiring soon" tone="text-primary" action={{ href: "/dashboard/value-recovery", label: "Use them" }}>
                     {d.expiringSoon.map((g, i) => (
-                        <Row key={i} left={g.service} right={`${g.cents ? money(g.cents) + " · " : ""}expires ${day(g.date)}`} />
+                        <Row key={i} left={g.service} right={`expires ${day(g.date)}`} />
                     ))}
                 </Section>
             )}
