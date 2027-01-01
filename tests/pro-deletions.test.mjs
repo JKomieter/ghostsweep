@@ -86,9 +86,10 @@ test("deletion report: builds a PDF, across pages, with non-Latin names", async 
 });
 
 test("ghost report helpers", () => {
-    const quiet = { newAccounts: { count: 0, names: [] }, newBreaches: [], priceIncreases: [], expiringSoon: [], deletionsSent: 0, deletionsConfirmed: [], foundCents: 0 };
+    const quiet = { newAccounts: { count: 0, names: [] }, newBreaches: [], olderFound: { accounts: 0, breaches: 0 }, priceIncreases: [], expiringSoon: [], deletionsSent: 0, deletionsConfirmed: [], foundCents: 0 };
     assert.equal(isQuietMonth(quiet), true);
     assert.equal(isQuietMonth({ ...quiet, priceIncreases: [{ service: "Netflix", oldCents: 1549, newCents: 1799, frequency: "monthly" }] }), false);
+    assert.equal(isQuietMonth({ ...quiet, olderFound: { accounts: 3, breaches: 0 } }), false);
     assert.equal(reportMonth("2026-11-01"), "November 2026");
     assert.equal(nextReportDate(new Date("2026-12-17T12:00:00Z")).toISOString(), "2027-01-01T00:00:00.000Z");
 });

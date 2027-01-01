@@ -1,12 +1,14 @@
 // The monthly ghost report (Pro): what changed in the user's footprint over one calendar month. Written by
-// ghostsweep-api (src/digest/ghost-report.ts, run by scripts/weekly-digest.ts) into ghost_reports.data, and
+// ghostsweep-api (src/digest/ghost-report.ts, run by scripts/monthly-ghost-report.ts) into ghost_reports.data, and
 // shown at /dashboard/ghost-report. Keep this type in step with GhostReportData there. Safe for client components.
 
 export type GhostReportData = {
-    /** Accounts first found during the month */
+    /** Accounts that first emailed the user during the month */
     newAccounts: { count: number; names: string[] };
-    /** Breaches involving the user's accounts, added during the month */
+    /** Breaches that happened or became public during the month */
     newBreaches: { service: string; breach: string; passwords: boolean }[];
+    /** Found during the month but not new then, or (imported accounts) with no known start */
+    olderFound: { accounts: number; breaches: number };
     /** Subscriptions whose price went up during the month (cents) */
     priceIncreases: { service: string; oldCents: number; newCents: number; frequency: string | null }[];
     /** Gift cards and credits expiring in the 30 days after the month ends */
@@ -41,7 +43,9 @@ export function isQuietMonth(d: GhostReportData): boolean {
         d.expiringSoon.length === 0 &&
         d.deletionsSent === 0 &&
         d.deletionsConfirmed.length === 0 &&
-        d.foundCents === 0
+        d.foundCents === 0 &&
+        d.olderFound.accounts === 0 &&
+        d.olderFound.breaches === 0
     );
 }
 
