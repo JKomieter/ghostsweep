@@ -17,7 +17,7 @@ export type GhostReportData = {
     deletionsSent: number;
     /** Companies that confirmed a deletion during the month */
     deletionsConfirmed: { service: string; date: string }[];
-    /** Gift cards, credits and refunds found during the month (cents) */
+    /** Gift cards, credits and refunds found during the month (cents). Not shown: it has no currency. */
     foundCents: number;
 };
 
@@ -43,10 +43,14 @@ export function isQuietMonth(d: GhostReportData): boolean {
         d.expiringSoon.length === 0 &&
         d.deletionsSent === 0 &&
         d.deletionsConfirmed.length === 0 &&
-        d.foundCents === 0 &&
         d.olderFound.accounts === 0 &&
         d.olderFound.breaches === 0
     );
+}
+
+/** "5%": amounts are stored without a currency, and a percentage is right in all of them. */
+export function priceRise(p: { oldCents: number; newCents: number }): string {
+    return `${Math.max(1, Math.round(((p.newCents - p.oldCents) / p.oldCents) * 100))}%`;
 }
 
 /** The first day of the month after `now` (UTC), when the next report is written. */
