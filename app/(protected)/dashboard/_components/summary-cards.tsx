@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { formatCents } from "@/lib/subscriptions";
+import { NO_MONEY, formatMoney, formatSum, hasMoney, hasTotal, type MoneySum } from "@/lib/money";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import type { PlanResponse } from "@/lib/plans";
@@ -7,9 +7,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 
 // Always two decimals: subscription totals are averaged to monthly and can have more
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-type RecentFind = { id: string; type: string; amount: number; service_name: string | null; email_date: string | null };
+type RecentFind = { id: string; type: string; amount: number; currency: string | null; service_name: string | null; email_date: string | null };
 
 // One panel, hairline-divided cells, quiet labels, big figures. Each cell opens its page.
 // Colour only marks meaning, never decoration.
@@ -55,10 +54,10 @@ export default function SummaryCards() {
 
     const isLoading = status === "pending";
     const failed = status === "error";
-    // All money from the API is integer cents (lib/subscriptions.ts, lib/found-values.ts)
-    const valueCents: number = data?.valueCents ?? 0;
+    // All money from the API is integer cents per currency (lib/money.ts)
+    const value: MoneySum = data?.value ?? NO_MONEY;
     const subsCount: number = data?.subscriptionsCount ?? 0;
-    const subsMonthlyCents: number = data?.subscriptionsMonthlyCents ?? 0;
+    const subsMonthly: MoneySum = data?.subscriptionsMonthly ?? NO_MONEY;
     const newsletters = data?.newsletters ?? 0;
     const accounts = data?.accounts ?? 0;
     const show = (v: React.ReactNode) =>
@@ -71,18 +70,18 @@ export default function SummaryCards() {
             <div className="grid grid-cols-1 gap-px bg-border min-[420px]:grid-cols-2 lg:grid-cols-4">
                 <StatCell
                     label="Value found"
-                    value={show(formatCents(valueCents))}
-                    tone={valueCents > 0 ? "success" : "default"}
+                    value={show(formatSum(value))}
+                    tone={hasMoney(value) ? "success" : "default"}
                     href="/dashboard/value-recovery"
                     sub={
-                        planData?.current_plan === "free" && valueCents > 0 && !isLoading && !failed ? (
+                        planData?.current_plan === "free" && hasMoney(value) && !isLoading && !failed ? (
                             <span className="font-medium text-primary">Unlock to claim</span>
                         ) : undefined
                     }
                 />
                 <StatCell
                     label="Subscriptions"
-                    value={show(<>{formatCents(subsMonthlyCents)}<span className="text-base font-medium text-foreground/60">/mo</span></>)}
+                    value={show(<>{formatSum(subsMonthly)}{(hasTotal(subsMonthly) || !subsMonthly.unknown) && <span className="text-base font-medium text-foreground/60">/mo</span>}</>)}
                     sub={!isLoading && !failed ? `${subsCount.toLocaleString()} active` : undefined}
                     href="/dashboard/subscriptions"
                 />
@@ -115,7 +114,7 @@ export default function SummaryCards() {
                                         </span>
                                     )}
                                 </span>
-                                <span className="shrink-0 font-medium tabular-nums text-foreground">{usd.format(item.amount / 100)}</span>
+                                <span className="shrink-0 font-medium tabular-nums text-foreground">{formatMoney(item.amount, item.currency)}</span>
                             </li>
                         ))}
                     </ul>

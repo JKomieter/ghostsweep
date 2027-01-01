@@ -3,7 +3,8 @@ import { createClient } from "@/utils/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 import stripe from "@/lib/stripe";
-import { RECOVERABLE_VALUE_TYPES, VALUE_TOTAL_COLUMNS, claimableCents } from "@/lib/found-values";
+import { formatSum, hasTotal, sumMoney } from "@/lib/money";
+import { RECOVERABLE_VALUE_TYPES, VALUE_TOTAL_COLUMNS, isCounted } from "@/lib/found-values";
 import { isAccountRow } from "@/lib/account-risk";
 import { PAID_PLANS } from "@/lib/plans";
 
@@ -15,7 +16,7 @@ export type RetentionOffer = "pause" | "discount" | "annual";
 export type RetentionResponse = {
     interval: "month" | "year";
     offers: RetentionOffer[];
-    value: { foundDollars: number; accounts: number; closed: number };
+    value: { /** "$120 + £45", or null */ found: string | null; accounts: number; closed: number };
 };
 
 const PAUSE_DAYS = 30;
@@ -87,14 +88,13 @@ export async function GET() {
     ]);
     // Claimable now plus what they've already recovered, by the same rule as the dashboard
     const foundRows = values.data ?? [];
-    const foundCents = claimableCents(foundRows)
-        + foundRows.filter((v) => v.status === "recovered" && v.risk_level !== "high_risk").reduce((sum, v) => sum + (Number(v.amount) || 0), 0);
+    const found = sumMoney(foundRows.filter((v) => isCounted(v) || (v.status === "recovered" && v.risk_level !== "high_risk")));
 
     const payload: RetentionResponse = {
         interval: subscription.items.data[0]?.price.recurring?.interval === "year" ? "year" : "month",
         offers: offersFor(customer, subscription),
         value: {
-            foundDollars: Math.round(foundCents / 100),
+            found: hasTotal(found) ? formatSum(found) : null,
             accounts: (services.data ?? []).filter((s) => isAccountRow(s, s.services)).length,
             closed: deletions.count ?? 0,
         },

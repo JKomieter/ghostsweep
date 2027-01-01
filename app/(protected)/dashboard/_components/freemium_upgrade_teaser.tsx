@@ -1,6 +1,6 @@
 "use client";
 
-import { formatCents } from "@/lib/subscriptions";
+import { NO_MONEY, formatMoney, formatSum, hasMoney, hasTotal, type MoneySum } from "@/lib/money";
 import { useQuery } from "@tanstack/react-query";
 import { X, ArrowRight, Loader2 } from "lucide-react";
 import { useState, useMemo } from "react";
@@ -19,11 +19,11 @@ type PlanData = PlanResponse;
 // buy the wrong one. The other plans are a click away in the upgrade dialog, which explains each.
 const RECOMMENDED = PAID_PLANS.sentinel;
 
-type ValueItem = { id: string; amount: number; type: string; service_name: string | null; locked: boolean };
+type ValueItem = { id: string; amount_cents: number; currency: string | null; type: string; service_name: string | null; locked: boolean };
 
 // app/api/dashboard/overview: the same numbers the dashboard cards and Settings show
 type OverviewData = {
-    valueCents: number;
+    value: MoneySum;
     newsletters: number;
     accounts: number;
 };
@@ -71,7 +71,7 @@ export default function FreemiumUpgradeTeaser() {
     });
 
     // The biggest finds, for the blurred preview: amounts show, where they are doesn't (withheld server-side)
-    const showValue = planData?.current_plan === "free" && (overviewData?.valueCents ?? 0) > 0;
+    const showValue = planData?.current_plan === "free" && hasMoney(overviewData?.value ?? NO_MONEY);
     const { data: valueData } = useQuery<{ values: ValueItem[] }>({
         queryKey: ["value-recovery", "teaser"],
         queryFn: async () => {
@@ -81,7 +81,7 @@ export default function FreemiumUpgradeTeaser() {
         },
         enabled: showValue,
     });
-    const topFinds = (valueData?.values ?? []).filter((v) => v.amount > 0).slice(0, 3);
+    const topFinds = (valueData?.values ?? []).filter((v) => v.amount_cents > 0).slice(0, 3);
 
     // The same breach count as the dashboard and the upgrade dialog (lib/breaches.ts)
     const { data: breachData } = useQuery<{ total: number | null }>({
@@ -124,7 +124,7 @@ export default function FreemiumUpgradeTeaser() {
     // const isBusterAudited = planData?.current_plan === "buster" && (planData?.scan_credits_remaining ?? 0) === 0;
     const isFree = planData?.current_plan === "free";
     const sweepCompleted = sweepData?.status === "completed";
-    const hasData = (overviewData?.valueCents || 0) > 0 ||
+    const hasData = hasMoney(overviewData?.value ?? NO_MONEY) ||
                    (overviewData?.newsletters || 0) > 0 ||
                    (overviewData?.accounts || 0) > 0;
 
@@ -132,8 +132,8 @@ export default function FreemiumUpgradeTeaser() {
         return null;
     }
 
-    const valueCents = overviewData?.valueCents || 0;
-    const headline = scanHeadline({ accounts: overviewData?.accounts ?? 0, breaches: breachData?.total ?? null, valueCents });
+    const value = overviewData?.value ?? NO_MONEY;
+    const headline = scanHeadline({ accounts: overviewData?.accounts ?? 0, breaches: breachData?.total ?? null, value });
     return (
         <section className="relative overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
             <button
@@ -151,10 +151,12 @@ export default function FreemiumUpgradeTeaser() {
                         <p className="mt-3 text-sm font-medium text-foreground/70">{headline}</p>
                     )}
                     {/* Money first: recovering cash converts better than privacy */}
-                    {valueCents > 0 ? (
+                    {hasMoney(value) ? (
                         <>
                             <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
-                                We found <span className="tabular-nums text-primary">{formatCents(valueCents)}</span> in gift cards and credits. Unlock to see where.
+                                We found{" "}
+                                <span className="tabular-nums text-primary">{hasTotal(value) ? formatSum(value) : value.unknown}</span>{" "}
+                                {hasTotal(value) ? "in gift cards and credits" : value.unknown === 1 ? "gift card or credit" : "gift cards and credits"}. Unlock to see where.
                             </h2>
                             {topFinds.length > 0 && (
                                 <ul className="mt-5 max-w-md divide-y divide-border rounded-lg border border-border" aria-label="Your biggest finds">
@@ -168,7 +170,7 @@ export default function FreemiumUpgradeTeaser() {
                                                 <span className="truncate text-foreground">{v.service_name}</span>
                                             )}
                                             <span className="font-medium tabular-nums text-primary">
-                                                ${v.amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                                                {formatMoney(v.amount_cents, v.currency)}
                                             </span>
                                         </li>
                                     ))}

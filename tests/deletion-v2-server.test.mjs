@@ -92,8 +92,8 @@ test("one request per account at a time", () => {
 test("safety check: money left, active subscription, sensitive category, recent use", () => {
     const c = toCandidate(account({ last_seen_at: "2026-12-07T12:00:00Z", services: service({ category: "Financial & Payments" }) }), senders, null);
     const values = [
-        { service_id: "svc-1", type: "gift_card", amount: 2500, status: "active", confidence: "high", expiry_state: "active" },
-        { service_id: "svc-1", type: "rewards", amount: 250, status: "active", confidence: "medium" },
+        { service_id: "svc-1", type: "gift_card", amount: 2500, currency: "USD", status: "active", confidence: "high", expiry_state: "active" },
+        { service_id: "svc-1", type: "rewards", amount: 250, currency: "USD", status: "active", confidence: "medium" },
         { service_id: "svc-1", type: "subscription", amount: 999, status: "active", confidence: "high" },
         { service_id: "svc-2", type: "gift_card", amount: 10000, status: "active", confidence: "high" }, // another service
         { service_id: "svc-1", type: "gift_card", amount: 5000, status: "recovered", confidence: "high" }, // already used

@@ -1,6 +1,6 @@
 "use client";
 
-import { formatCents } from "@/lib/subscriptions";
+import { formatSum, hasTotal, type MoneySum } from "@/lib/money";
 import { DELETED_ITEMS, KEPT_ITEMS } from "@/lib/scanned-data";
 import { breachCountLabel } from "@/lib/breaches";
 import type { UserBreachesQueryResult } from "@/queryTypes";
@@ -69,9 +69,9 @@ type PlanData = PlanResponse;
 
 // Same response the dashboard cards read (app/api/dashboard/overview), so both show the same numbers
 type OverviewData = {
-    valueCents: number;
+    value: MoneySum;
     subscriptionsCount: number;
-    subscriptionsMonthlyCents: number;
+    subscriptionsMonthly: MoneySum;
     newsletters: number;
     accounts: number;
 };
@@ -520,10 +520,10 @@ export default function SettingsPage() {
                     ) : (
                         <DetailList
                             items={[
-                                { label: "Found values", value: formatCents(overviewData.valueCents) },
+                                { label: "Found values", value: formatSum(overviewData.value) },
                                 {
                                     label: "Subscriptions",
-                                    value: `${overviewData.subscriptionsCount} tracked (${formatCents(overviewData.subscriptionsMonthlyCents)}/mo)`,
+                                    value: `${overviewData.subscriptionsCount} tracked (${formatSum(overviewData.subscriptionsMonthly)}${hasTotal(overviewData.subscriptionsMonthly) ? "/mo" : ""})`,
                                 },
                                 { label: "Newsletters", value: overviewData.newsletters },
                                 { label: "Accounts", value: overviewData.accounts },

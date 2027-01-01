@@ -1,3 +1,4 @@
+import type { MoneySum } from "@/lib/money";
 import type { BreachCheckStatus } from "@/lib/breaches";
 // Value Recovery types
 export type RiskLevel = "safe" | "caution" | "high_risk" | "unknown";
@@ -44,6 +45,8 @@ export type FoundValue = {
     counted?: boolean;
     /** The amount in integer cents (amount is dollars, kept for old callers) */
     amount_cents?: number;
+    /** null until a scan reads it */
+    currency?: string | null;
     /** Whether the balance was checked with the merchant (never, today): shown instead of "High confidence" */
     balance_checked?: boolean;
     /** A later email shows the code was redeemed: out of the totals until the user says it isn't */
@@ -61,10 +64,10 @@ export interface ValueRecoveryQueryResult {
     previewOnly: boolean;
     previewCount: number | null;
     /** Headline total in cents: exactly the sum of the "recoverable" list */
-    totalCents: number;
-    recoveredCents: number;
+    /** Per currency (lib/money.ts) */
+    total: MoneySum;
     /** Medium items and likely-expired ones: "Possible: $X to check" (cents) */
-    possibleCents: number;
+    possible: MoneySum;
     totalCount: number;
     recoveredCount: number;
     values: FoundValue[];

@@ -97,12 +97,12 @@ export default function CancelFlowDialog({ open, onOpenChange }: { open: boolean
                     <p className="text-sm text-foreground/60">We couldn&apos;t load your offers. You can still cancel below.</p>
                 ) : (
                     <>
-                        {value && (value.foundDollars > 0 || value.accounts > 0) && (
+                        {value && (value.found || value.accounts > 0) && (
                             <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-4">
-                                {value.foundDollars > 0 && (
+                                {value.found && (
                                     <p className="flex items-center gap-2 text-base font-semibold text-foreground">
                                         <Gift className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                                        We&apos;ve found ${value.foundDollars.toLocaleString()} for you
+                                        We&apos;ve found {value.found} for you
                                     </p>
                                 )}
                                 <p className="mt-1 text-sm text-foreground/65">

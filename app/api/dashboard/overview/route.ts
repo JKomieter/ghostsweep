@@ -1,6 +1,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { NextResponse } from "next/server";
-import { RECOVERABLE_VALUE_TYPES, VALUE_TOTAL_COLUMNS, claimableCents, isCounted, type ValueRow } from "@/lib/found-values";
+import { RECOVERABLE_VALUE_TYPES, VALUE_TOTAL_COLUMNS, claimable, isCounted, type ValueRow } from "@/lib/found-values";
+import type { MoneySum } from "@/lib/money";
 import { summarizeSubscriptions, type SubscriptionRow } from "@/lib/subscriptions";
 import { fetchAllRows, loadUserServiceCounts } from "@/lib/user-counts";
 import { getUserPlan } from "@/lib/entitlements";
@@ -19,8 +20,8 @@ export async function GET() {
       }
 
   // Every number here comes from the same shared helpers the detail pages use, so the dashboard,
-  // Settings and the Accounts / Subscriptions pages agree. Money is integer cents.
-  let valueCents: number, subs: ReturnType<typeof summarizeSubscriptions>, counts: Awaited<ReturnType<typeof loadUserServiceCounts>>;
+  // Settings and the Accounts / Subscriptions pages agree. Money is integer cents per currency (lib/money.ts).
+  let value: MoneySum, subs: ReturnType<typeof summarizeSubscriptions>, counts: Awaited<ReturnType<typeof loadUserServiceCounts>>;
   try {
     const [valueRows, subRows, serviceCounts] = await Promise.all([
       // Money the user can claim (not subscriptions, which are money going out)
@@ -29,11 +30,11 @@ export async function GET() {
           .in("type", [...RECOVERABLE_VALUE_TYPES]).eq("status", "active").order("id").range(from, to) as unknown as PromiseLike<{ data: ValueRow[] | null; error: unknown }>),
       fetchAllRows<SubscriptionRow>((from, to) =>
         supabase.from("found_values")
-          .select("id, type, status, amount, billing_frequency, service_name, confidence, merged_into, user_label, email_date, detected_at")
+          .select("id, type, status, amount, currency, billing_frequency, service_name, confidence, merged_into, user_label, email_date, detected_at")
           .eq("user_id", user.id).eq("type", "subscription").order("id").range(from, to) as unknown as PromiseLike<{ data: SubscriptionRow[] | null; error: unknown }>),
       loadUserServiceCounts(supabase, user.id),
     ]);
-    valueCents = claimableCents(valueRows);
+    value = claimable(valueRows);
     subs = summarizeSubscriptions(subRows);
     counts = serviceCounts;
   } catch (err) {
@@ -62,16 +63,17 @@ export async function GET() {
       id: r.id,
       type: r.type,
       amount: Number(r.amount) || 0, // cents
+      currency: r.currency ?? null,
       service_name: hasPaidAccess ? r.service_name : null,
       email_date: r.email_date,
     }));
 
   return NextResponse.json({
-    /** Claimable gift cards, rewards, refunds and coupons, in cents */
-    valueCents,
+    /** Claimable gift cards, rewards, refunds and coupons */
+    value,
     /** Subscriptions in the monthly total (same as the Subscriptions page header) */
     subscriptionsCount: subs.activeCount,
-    subscriptionsMonthlyCents: subs.monthlyCents,
+    subscriptionsMonthly: subs.monthly,
     newsletters: counts.newsletters,
     /** Accounts (same as the Accounts page) */
     accounts: counts.accounts,

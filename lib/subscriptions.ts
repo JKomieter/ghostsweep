@@ -4,6 +4,7 @@
 //
 // Money stays in integer cents. Monthly equivalents are rounded per subscription.
 
+import { sumMoney, type MoneySum } from "@/lib/money";
 import { isCountedSubscription, isPossibleSubscription, type ValueRow } from "@/lib/found-values";
 
 export interface SubscriptionRow extends ValueRow {
@@ -81,12 +82,16 @@ export interface SubscriptionSummary<T extends SubscriptionRow = SubscriptionRow
     canceled: SubscriptionGroup<T>[];
     kept: SubscriptionGroup<T>[];
     notSubscription: SubscriptionGroup<T>[];
-    monthlyCents: number;
-    possibleMonthlyCents: number;
+    monthly: MoneySum;
+    possibleMonthly: MoneySum;
     /** Number of counted subscriptions (what "N active subscriptions" means) */
     activeCount: number;
     possibleCount: number;
 }
+
+/** Monthly cost of some subscriptions, per currency (times `months` of each, for savings so far). */
+export const sumGroups = (groups: SubscriptionGroup[], months: (g: SubscriptionGroup) => number = () => 1): MoneySum =>
+    sumMoney(groups.map((g) => ({ amount: g.monthlyCents * months(g), currency: g.row.currency })));
 
 /**
  * Group rows by service within each bucket, newest email first. A service counted once in "counted"
@@ -118,14 +123,10 @@ export function summarizeSubscriptions<T extends SubscriptionRow>(rows: T[]): Su
         canceled: of("canceled"),
         kept: of("kept"),
         notSubscription: of("not_subscription"),
-        monthlyCents: counted.reduce((s, g) => s + g.monthlyCents, 0),
-        possibleMonthlyCents: possible.reduce((s, g) => s + g.monthlyCents, 0),
+        monthly: sumGroups(counted),
+        possibleMonthly: sumGroups(possible),
         activeCount: counted.length,
         possibleCount: possible.length,
     };
 }
 
-/** "$154.40" from 15440 cents. */
-export function formatCents(cents: number): string {
-    return (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
-}

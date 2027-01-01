@@ -2,6 +2,7 @@
 // is waiting on them, and when they can scan again. Only real, dated events: the first scan's own results
 // aren't "new", and nothing is made up to fill a quiet week. Pure; loaded by app/api/dashboard/whats-new.
 
+import { formatMoney, formatSum, hasTotal, sumMoney } from "@/lib/money";
 import { breachKey } from "@/lib/breaches";
 import { needsAttention, nextStep, type DeletionRequestState } from "@/lib/deletion-status";
 import { RECOVERABLE_VALUE_TYPES, isCounted, type ValueRow } from "@/lib/found-values";
@@ -18,7 +19,7 @@ export const RESCAN_AFTER_DAYS = 7;
 
 export type NewAccount = { at: string; name: string | null };
 export type FoundBreach = { at: string; name: string; year: string | null; passwords: boolean };
-export type FoundMoney = { at: string; cents: number };
+export type FoundMoney = { at: string; cents: number; currency: string | null };
 export type WaitingItem = { id: string; kind: "request" | "expiring"; title: string; detail: string; href: string };
 export type ScanStatus = {
     state: "ready" | "running" | "used" | "unlimited";
@@ -79,11 +80,10 @@ const isMoney = (v: DatedValue) => (RECOVERABLE_VALUE_TYPES as readonly string[]
 
 /** Money in the dashboard's own total that was found after `since`. */
 export function foundMoney(values: DatedValue[], since: string): FoundMoney[] {
-    return values.filter((v) => isMoney(v) && v.created_at > since).map((v) => ({ at: v.created_at, cents: Math.round(Number(v.amount)) }));
+    return values.filter((v) => isMoney(v) && v.created_at > since).map((v) => ({ at: v.created_at, cents: Math.round(Number(v.amount)), currency: v.currency ?? null }));
 }
 
 const VALUE_NAME: Record<string, string> = { gift_card: "gift card", coupon: "coupon", rewards: "reward", refund: "refund" };
-const dollars = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** Free users see that something expires and what it's worth, not where it is: the same as the value page. */
@@ -95,7 +95,7 @@ export function expiringItems(values: DatedValue[], paid: boolean, now: Date): W
         .sort((a, b) => a.expiry_date!.localeCompare(b.expiry_date!))
         .map((v) => {
             const days = Math.round((Date.parse(v.expiry_date!.slice(0, 10)) - Date.parse(today)) / DAY);
-            const what = `${dollars(Math.round(Number(v.amount)))} ${VALUE_NAME[v.type ?? ""] ?? "credit"}`;
+            const what = `${v.currency ? `${formatMoney(Number(v.amount), v.currency)} ` : ""}${VALUE_NAME[v.type ?? ""] ?? "credit"}`;
             return {
                 id: `value:${v.id}`,
                 kind: "expiring" as const,
@@ -189,9 +189,10 @@ export function changesSince(data: Pick<WhatsNewResponse, "accounts" | "breaches
         });
     }
     if (money.length) {
+        const sum = sumMoney(money.map((m) => ({ amount: m.cents, currency: m.currency })));
         out.push({
             key: "money",
-            title: `${dollars(money.reduce((sum, m) => sum + m.cents, 0))} found`,
+            title: hasTotal(sum) ? `${formatSum(sum)} found` : `${money.length} ${money.length === 1 ? "gift card or credit" : "gift cards or credits"} found`,
             detail: `In gift cards, rewards and refunds: ${plural(money.length, "item")} to claim.`,
             href: "/dashboard/value-recovery",
         });

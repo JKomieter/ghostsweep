@@ -6,7 +6,7 @@ import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { UpgradeTrigger } from "../../_components/upgrade_paywall";
 import { PAID_PLANS } from "@/lib/plans";
-import { formatCents } from "@/lib/subscriptions";
+import { NO_MONEY, formatSum, hasTotal, type MoneySum } from "@/lib/money";
 
 type PlanData = {
     current_plan: "free" | "buster" | "pro";
@@ -15,7 +15,7 @@ type PlanData = {
 
 type ValueRecoveryData = {
     totalCount: number;
-    totalCents: number;
+    total: MoneySum;
     previewOnly?: boolean;
 };
 
@@ -61,7 +61,7 @@ export default function DeepAuditBanner() {
         return null;
     }
 
-    const foundCents = valueData?.totalCents || 0;
+    const found = valueData?.total ?? NO_MONEY;
 
     return (
         <section className="relative overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
@@ -117,11 +117,11 @@ export default function DeepAuditBanner() {
                             <Check className="h-4 w-4 shrink-0 text-primary" />
                             Every code &amp; redemption link unlocked
                         </li>
-                        {foundCents > 0 && (
+                        {hasTotal(found) && (
                             <li className="flex items-center gap-2">
                                 <TrendingUp className="h-4 w-4 shrink-0 text-primary" />
                                 <span>
-                                    <span className="font-medium tabular-nums text-foreground">{formatCents(foundCents)}</span>{" "}
+                                    <span className="font-medium tabular-nums text-foreground">{formatSum(found)}</span>{" "}
                                     <span className="text-foreground/60">already found, ready to claim</span>
                                 </span>
                             </li>

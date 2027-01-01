@@ -1,6 +1,7 @@
 // Deletion requests v2: which accounts GhostSweep can send a request for, what to warn about before it
 // does, and the drafts. Shared by POST /api/deletion_requests/preview and /queue, so the queue re-checks
 // exactly what the preview showed. Pure apart from loadCandidates (which takes the caller's client).
+import { formatSum, hasTotal, sumMoney } from "@/lib/money";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { canSendTo, emailTrust } from "@/lib/playbook-trust";
 import { blocksNewRequest } from "@/lib/deletion-send-policy";
@@ -221,20 +222,16 @@ export type Warning = { kind: "money" | "subscription" | "sensitive" | "recent";
 
 export type ValueForService = ValueRow & { service_id: string | null };
 
-function dollars(cents: number) {
-    return `$${(cents / 100).toFixed(2).replace(/\.00$/, "")}`;
-}
-
 /** Reasons to think twice before deleting an account. Money comes from the Value Recovery data. */
 export function safetyWarnings(c: Candidate, values: ValueForService[], now: Date): Warning[] {
     const warnings: Warning[] = [];
     const mine = values.filter((v) => c.service_id && v.service_id === c.service_id);
 
-    const moneyCents = mine.filter((v) => isCounted(v) || isPossible(v)).reduce((s, v) => s + (Number(v.amount) || 0), 0);
-    if (moneyCents > 0) {
+    const money = sumMoney(mine.filter((v) => isCounted(v) || isPossible(v)));
+    if (hasTotal(money)) {
         warnings.push({
             kind: "money",
-            message: `You may have ${dollars(moneyCents)} in gift cards, credit or rewards with ${c.service_name}. Use it before the account is deleted: it's usually lost.`,
+            message: `You may have ${formatSum(money)} in gift cards, credit or rewards with ${c.service_name}. Use it before the account is deleted: it's usually lost.`,
         });
     } else if (mine.some((v) => v.type !== "subscription" && (isCounted(v) || isPossible(v)))) {
         warnings.push({ kind: "money", message: `You may have gift cards, credit or rewards with ${c.service_name}. Use them before the account is deleted.` });

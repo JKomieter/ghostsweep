@@ -1,3 +1,4 @@
+import { formatSum, hasTotal, sumMoney } from "@/lib/money";
 import { createClient } from "@/utils/supabase/server";
 import { NextResponse } from "next/server";
 import { RECOVERABLE_VALUE_TYPES, VALUE_TOTAL_COLUMNS, isCounted } from "@/lib/found-values";
@@ -54,7 +55,7 @@ export type ProgressResponse = {
   month: {
     accountsClosed: number;
     newslettersUnsubscribed: number;
-    valueClaimed: number; // dollars
+    /** "$25 + £10", or null */ valueClaimed: string | null;
     riskReducedPercent: number; // share of this month's risky accounts the user has closed
   };
   checklist: ChecklistItem[];
@@ -127,6 +128,7 @@ export async function GET() {
   const valueRows = (values.data ?? []).filter((v) => v.risk_level !== "high_risk");
   const claimedRows = valueRows.filter((v) => v.status === "recovered");
   const claimableRows = valueRows.filter(isCounted);
+  const claimedSum = sumMoney(claimedRows.filter((v) => (v.recovered_at ?? "") >= monthStart));
 
   const inboxes = (gmail.count ?? 0) + (outlook.count ?? 0);
 
@@ -189,9 +191,7 @@ export async function GET() {
     month: {
       accountsClosed: accounts.filter(closedThisMonth).length,
       newslettersUnsubscribed: unsubscribed.filter((r) => (r.updated_at ?? "") >= monthStart).length,
-      valueClaimed: claimedRows
-        .filter((v) => (v.recovered_at ?? "") >= monthStart)
-        .reduce((sum, v) => sum + (Number(v.amount) || 0), 0) / 100, // cents → dollars
+      valueClaimed: hasTotal(claimedSum) ? formatSum(claimedSum) : null,
       riskReducedPercent: riskyOpenAtMonthStart ? Math.round((riskyClosedThisMonth / riskyOpenAtMonthStart) * 100) : 0,
     },
     checklist,

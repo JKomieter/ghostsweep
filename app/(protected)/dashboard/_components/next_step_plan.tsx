@@ -24,7 +24,7 @@ function winMessage(m: ProgressResponse["month"]) {
     const parts: string[] = [];
     if (m.accountsClosed > 0) parts.push(`closed ${plural(m.accountsClosed, "account")}`);
     if (m.newslettersUnsubscribed > 0) parts.push(`unsubscribed from ${plural(m.newslettersUnsubscribed, "newsletter")}`);
-    if (m.valueClaimed > 0) parts.push(`claimed $${Math.round(m.valueClaimed).toLocaleString()}`);
+    if (m.valueClaimed) parts.push(`claimed ${m.valueClaimed}`);
     if (parts.length === 0) return null;
     const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
     const risk = m.riskReducedPercent > 0 ? `, risk down ${m.riskReducedPercent}%` : "";
