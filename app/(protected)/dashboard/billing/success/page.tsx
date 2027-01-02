@@ -6,7 +6,9 @@ import { redirect } from "next/navigation";
 import type Stripe from "stripe";
 import stripe from "@/lib/stripe";
 import TrackFunnelEvent from "@/components/track-funnel-event";
+import { BEFORE_FIRST_RESULTS, WITH_RESULTS } from "@/lib/first-results";
 import { PAID_PLANS, type PaidPlanId } from "@/lib/plans";
+import { createClient } from "@/utils/supabase/server";
 import { ArrowUpRight, Check, Info, X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -59,12 +61,6 @@ const ICON_TONES: Record<StatusTone, string> = {
     neutral: "bg-foreground/[0.06] text-foreground/60",
     danger: "bg-red-500/10 text-red-600 dark:text-red-400",
 };
-
-const NEXT_STEPS = [
-    "Go to your accounts list and start cleaning up the highest-risk services.",
-    "Tick the accounts you don’t use and send deletion requests: we send them from your inbox and track the replies.",
-    "If your plan doesn’t update in 1–2 minutes, refresh the dashboard.",
-];
 
 function shortId(id: string) {
     if (!id) return "—";
@@ -120,6 +116,15 @@ export default async function SuccessPage({
 
     const StatusIcon = ui.icon;
 
+    // If this can't be read, the page works as it did before
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    const finished = user
+        ? await supabase.from("sweep_events").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("status", "completed")
+        : null;
+    if (finished?.error) console.error("Couldn't check for a finished scan:", finished.error.message);
+    const hasResults = !finished || !!finished.error || (finished.count ?? 0) > 0;
+
     return (
         <PageShell narrow>
             <div className="mx-auto max-w-2xl space-y-8">
@@ -165,9 +170,12 @@ export default async function SuccessPage({
                     <Button asChild size="lg" className="sm:min-w-44">
                         <Link href="/dashboard">Go to dashboard</Link>
                     </Button>
-                    <Button asChild size="lg" variant="outline" className="sm:min-w-44">
-                        <Link href="/dashboard/accounts">View accounts</Link>
-                    </Button>
+                    {/* Nothing in the list before the first scan */}
+                    {hasResults && (
+                        <Button asChild size="lg" variant="outline" className="sm:min-w-44">
+                            <Link href="/dashboard/accounts">View accounts</Link>
+                        </Button>
+                    )}
                 </div>
 
                 {isFailure && (
@@ -183,7 +191,7 @@ export default async function SuccessPage({
                 {(isSuccess || isProcessing) && (
                     <Panel title="What to do next" flush>
                         <ol className="divide-y divide-border">
-                            {NEXT_STEPS.map((step, i) => (
+                            {(hasResults ? WITH_RESULTS : BEFORE_FIRST_RESULTS).map((step, i) => (
                                 <li key={step} className="flex items-start gap-4 px-5 py-4 sm:px-6">
                                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-foreground/[0.05] text-xs font-medium tabular-nums text-foreground/60">
                                         {i + 1}

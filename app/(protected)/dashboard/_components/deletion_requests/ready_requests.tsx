@@ -3,7 +3,7 @@
 // The first deletion requests, picked and ready to approve together. After paying (`bought`) it waits for
 // the plan to switch on; on the dashboard it shows to paid users until they've made their first request.
 // Nothing is sent from here: the button opens the send dialog, which shows every email and asks for consent.
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react";
@@ -13,6 +13,7 @@ import { Spinner } from "@/components/ui/spinner";
 import ServiceLogo from "@/components/service-logo";
 import type { ReadyResponse } from "@/lib/ready-requests";
 import { isPaidPlan, planIsActive, type PaidPlanId, type PlanResponse } from "@/lib/plans";
+import FirstScanStep from "../first_scan_step";
 import { PROGRESS_QUERY_KEY } from "../next_step_plan";
 import SendRequestsDialog from "./send_requests_dialog";
 
@@ -46,7 +47,7 @@ export default function ReadyRequests({ bought }: { bought?: PaidPlanId }) {
         return () => clearTimeout(timer);
     }, [bought, active]);
 
-    const { data, isError } = useQuery<ReadyResponse>({
+    const { data, isError, refetch } = useQuery<ReadyResponse>({
         queryKey: ["ready-requests", bought ? "bought" : "first"],
         queryFn: () => getJson(`/api/deletion_requests/ready${bought ? "" : "?first=1"}`),
         enabled: active,
@@ -54,6 +55,8 @@ export default function ReadyRequests({ bought }: { bought?: PaidPlanId }) {
         refetchOnWindowFocus: false,
         retry: 1,
     });
+
+    const onResults = useCallback(() => void refetch(), [refetch]);
 
     // The page has its own links when this can't help
     if (isError || (slow && !active)) return null;
@@ -85,13 +88,7 @@ export default function ReadyRequests({ bought }: { bought?: PaidPlanId }) {
 
     if (data.ready.length === 0) {
         if (!bought || data.hasAccounts) return null;
-        return (
-            <Panel title="Start with a scan">
-                <p className="text-sm text-foreground/70">
-                    We haven&apos;t found any accounts yet. Run a scan from your dashboard, and we&apos;ll pick the first ones to delete.
-                </p>
-            </Panel>
-        );
+        return <FirstScanStep onResults={onResults} />;
     }
 
     const n = data.ready.length;

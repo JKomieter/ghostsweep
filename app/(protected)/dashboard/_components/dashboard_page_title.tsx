@@ -258,6 +258,8 @@ export default function DashboardTitle() {
                 // The totals and the cleanup plan: without these the page still shows zeros after a first scan
                 queryClient.invalidateQueries({ queryKey: ["dashboard-overview"] }),
                 queryClient.invalidateQueries({ queryKey: PROGRESS_QUERY_KEY }),
+                // Loaded empty if they paid before this scan finished
+                queryClient.invalidateQueries({ queryKey: ["ready-requests"] }),
                 queryClient.invalidateQueries({ queryKey: WHATS_NEW_QUERY_KEY }),
                 queryClient.invalidateQueries({ queryKey: ["accounts"] }),
                 queryClient.invalidateQueries({ queryKey: ["user_services"] }),
