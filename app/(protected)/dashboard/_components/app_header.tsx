@@ -100,7 +100,7 @@ export default function Header() {
         refetchInterval: (query) => {
             const data = query.state.data as LatestSweepResponse | undefined;
             if (!data) return false;
-            return data.status === "pending" || data.status === "processing" || data.status === "cancelled"
+            return data.status === "pending" || data.status === "processing"
                 ? 5000
                 : false;
         },

@@ -56,6 +56,11 @@ export async function POST(
         .update({
             status: "cancelled",
             updated_at: nowIso,
+            // A scan waiting to retry says "we'll retry automatically", and a cancelled one won't
+            error_message: null,
+            next_attempt_at: null,
+            // The user did this themselves: nothing left to announce
+            is_read: true,
         })
         .eq("id", id)
         .eq("user_id", user.id)
