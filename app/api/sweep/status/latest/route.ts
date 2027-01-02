@@ -196,7 +196,7 @@ export async function GET(request: Request) {
         };
 
         // Map DB status -> high-level status + phase fields
-        let status: "pending" | "processing" | "completed" | "failed" | null = null;
+        let status: "pending" | "processing" | "completed" | "failed" | "cancelled" | null = null;
         let phase: string | null = null;
         let phaseLabel: string | null = null;
         let phaseStep: number | null = null;
@@ -204,7 +204,7 @@ export async function GET(request: Request) {
 
         if (rawStatus === "pending") {
             status = "pending";
-        } else if (rawStatus === "completed" || rawStatus === "failed") {
+        } else if (rawStatus === "completed" || rawStatus === "failed" || rawStatus === "cancelled") {
             status = rawStatus;
         } else if (isPhaseKey(rawStatus)) {
             // Any of the phase statuses => treat as processing
@@ -225,7 +225,7 @@ export async function GET(request: Request) {
         // Mark the finished sweep read, so the dashboard shows its "scan complete" notice once. Only the
         // dashboard's own unread check does this: Settings and other screens pass includeRead and must not
         // swallow the notice (marking it read here is what brought back "Step 3 of 3: Ready to scan").
-        if (!includeRead && (status === "completed" || status === "failed") && !sweep.is_read) {
+        if (!includeRead && (status === "completed" || status === "failed" || status === "cancelled") && !sweep.is_read) {
             const { error: updateError } = await supabase
                 .from("sweep_events")
                 .update({ is_read: true })
@@ -238,7 +238,8 @@ export async function GET(request: Request) {
             }
         }
 
-        const errorMessage = sweep.error_message === "Token has been expired or revoked." ? 
+        // Scans cancelled before the message was cleared still say they will be retried
+        const errorMessage = status === "cancelled" ? null : sweep.error_message === "Token has been expired or revoked." ? 
         "Your gmail access token has expired. Please reconnect your Google account to continue the sweep."
         : sweep.error_message ?? null;
         // Waiting to retry after a busy provider or an unread inbox: not failed yet
@@ -246,7 +247,7 @@ export async function GET(request: Request) {
 
         return NextResponse.json({
             sweepId: sweep.id as string,
-            status,                       // "pending" | "processing" | "completed" | "failed"
+            status,                       // "pending" | "processing" | "completed" | "failed" | "cancelled"
             progress: sweep.progress ?? null,
             phase,
             phaseLabel,

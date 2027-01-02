@@ -205,7 +205,7 @@ export default function DashboardTitle() {
         refetchInterval: (query) => {
             const data = query.state.data;
             if (!data) return false;
-            return data.status === "pending" || data.status === "processing" || data.status === "cancelled" || data.anyActive
+            return data.status === "pending" || data.status === "processing" || data.anyActive
                 ? 5000
                 : false;
         },
