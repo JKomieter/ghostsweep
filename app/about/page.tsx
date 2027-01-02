@@ -49,9 +49,8 @@ export default function AboutPage() {
 
                     <div className="mt-10 flex flex-col items-start gap-8 sm:flex-row sm:gap-10">
                         <div className="relative h-36 w-36 shrink-0 overflow-hidden rounded-2xl border border-foreground/10 shadow-sm sm:h-44 sm:w-44">
-                            {/* TODO: add the founder photo at public/images/founder.jpg (file doesn't exist yet). */}
                             <Image
-                                src="https://ghostsweep.t3.storage.dev/f1789004-4f47-4d23-a5c9-d66f62e532f3.jpg"
+                                src="/founder-at-work.jpg"
                                 alt="Joel Komieter, founder of GhostSweep"
                                 fill
                                 sizes="(min-width: 640px) 176px, 144px"

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { AlertTriangle, Check, ShieldCheck } from "lucide-react";
 import { PageHeader, PageShell, Panel } from "@/components/app/surface";
@@ -139,9 +140,38 @@ export default async function ConnectInboxPage({ searchParams }: PageProps) {
 
             <p className="flex items-start gap-2 text-sm text-foreground/60">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                We look for sign-up, receipt and security emails and keep only what we find, never full messages. This permission
-                can&apos;t change or delete your email, and you can disconnect anytime in Settings.
+                <span>
+                    We look for sign-up, receipt and security emails and keep only what we find, never full messages. This
+                    permission can&apos;t change or delete your email.{" "}
+                    {/* A new tab, so nobody loses their place here */}
+                    <a
+                        href="/inbox-access"
+                        target="_blank"
+                        rel="noopener"
+                        className="rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                        See exactly what we read and keep<span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                </span>
             </p>
+
+            {/* The same story as the homepage's founder section */}
+            <figure className="flex items-start gap-4 border-t border-border pt-6">
+                <Image
+                    src="/founder.jpg"
+                    alt="Joel Komieter, founder of GhostSweep"
+                    width={96}
+                    height={96}
+                    className="h-12 w-12 shrink-0 rounded-full border border-border object-cover"
+                />
+                <div className="space-y-1 text-sm leading-relaxed">
+                    <blockquote className="text-foreground/75">
+                        I built GhostSweep after a shopping account I&apos;d forgotten led to someone trying to use my credit
+                        card. Your inbox is yours: you can disconnect it anytime in Settings.
+                    </blockquote>
+                    <figcaption className="text-foreground/60">Joel Komieter, founder</figcaption>
+                </div>
+            </figure>
         </PageShell>
     );
 }

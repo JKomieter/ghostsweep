@@ -793,7 +793,7 @@ function FounderSection() {
                 <figure className="flex flex-col items-center gap-10 md:flex-row md:items-start md:gap-14">
                     <div className="relative h-40 w-40 shrink-0 overflow-hidden rounded-xl border border-border bg-card md:h-48 md:w-48">
                         <Image
-                            src="https://ghostsweep.t3.storage.dev/f1789004-4f47-4d23-a5c9-d66f62e532f3.jpg"
+                            src="/founder-at-work.jpg"
                             alt="Joel Komieter — Founder of GhostSweep"
                             fill
                             sizes="192px"
